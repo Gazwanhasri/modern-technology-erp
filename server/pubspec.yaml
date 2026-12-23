@@ -1,0 +1,20 @@
+name: modern_tech_erp_api
+description: "Modern Technology ERP backend API (customers, suppliers, products)."
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  shelf: ^1.4.2
+  shelf_router: ^1.1.4
+  drift: ^2.36.0
+  sqlite3: ^3.9.3
+  crypto: ^3.0.7
+  uuid: ^4.7.0
+
+dev_dependencies:
+  test: ^1.31.1
+  build_runner: ^2.17.2
+  drift_dev: ^2.36.0

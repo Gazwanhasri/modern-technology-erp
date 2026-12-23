@@ -1,8 +1,17 @@
 # التقنية الحديثة ERP – Modern Technology ERP
 
-تطبيق Flutter لنظامي Windows وAndroid. البنية والمراحل: `docs/ARCHITECTURE.md`.
+تطبيق Flutter لنظامي Windows وAndroid مع نسخة ويب للمعاينة وخادم API مستقل. البنية والمراحل: `docs/ARCHITECTURE.md`.
+
+## حالة التنفيذ
+
+- المرحلتان 1–2: البيئة، الهوية البصرية، التنقل، لوحة التحكم، الإعدادات (مظهر فاتح/داكن).
+- المرحلة 3 (منجزة): قاعدة Drift/SQLite محلية، العملاء والموردون والأصناف (بحث، إضافة، تحرير، أرشفة/استعادة)، المبالغ أعداد صحيحة بأصغر وحدة، مفاتيح UUID.
+- خادم API (منجز): Dart/Shelf + SQLite في `server/` — نفس العمليات عبر HTTP مع مصادقة بمفتاح API.
+- Postman (منجز): مجموعة وبيئتان جاهزتان في `docs/postman/` — انظر `docs/POSTMAN.md`.
+- المتبقي: المرحلة 4 الفواتير والطباعة، 5 الصندوق والمحاسبة، 6 المشاريع والصيانة، 7 WhatsApp، 8 المزامنة والنسخ والأمان، 9 التقارير والإنتاج.
 
 ## التشغيل
+
     flutter pub get
     flutter analyze
     flutter test
@@ -10,8 +19,29 @@
     flutter run                # على جهاز Android موصول
     flutter build apk --release
     flutter build windows --release
+    flutter build web --release --no-web-resources-cdn --no-wasm-dry-run
 
 ## فحص بيئة Windows
+
     powershell -ExecutionPolicy Bypass -File tools\check_env.ps1
 
 نسخة الويب تُستخدم للمعاينة أثناء التطوير فقط. ملف APK الحالي موقّع بمفتاح تجريبي.
+
+## خادم الـ API
+
+    cd server
+    dart pub get
+    dart run build_runner build   # توليد كود Drift عند تغيير الجداول
+    dart test                     # اختبارات التكامل
+    PORT=8080 API_KEY=dev-key-change-me dart run bin/server.dart
+
+المسارات: `GET /health`، و`/api/v1/customers|suppliers|products` (GET/POST/PUT/DELETE + `POST .../restore`). المصادقة: `Authorization: Bearer <API_KEY>` أو `X-Api-Key`. الحذف أرشفة. التفاصيل: `docs/POSTMAN.md`.
+
+## Postman
+
+استورد `docs/postman/modern-tech-erp.postman_collection.json` وبيئة `docs/postman/local.postman_environment.json`، ثم شغّل الطلبات بالترتيب. انظر `docs/POSTMAN.md` للخطوات الكاملة.
+
+## النشر على Railway
+
+- خدمة الواجهة: الجذر الحالي بـ Dockerfile (بناء ويب وتقديم ثابت).
+- خدمة الـ API: خدمة جديدة من نفس المستودع بمسار جذر `server` وملف `server/Dockerfile`، مع متغيرات `API_KEY` (قوي) و`PORT` (يضبطه Railway تلقائيًا) و`DATABASE_PATH=/data/erp.db` على Volume دائم إن أردت بقاء البيانات.

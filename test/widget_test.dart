@@ -4,6 +4,7 @@ import 'package:modern_tech_erp/app/app.dart';
 import 'package:modern_tech_erp/app/app_shell.dart';
 import 'package:modern_tech_erp/app/sections.dart';
 import 'package:modern_tech_erp/app/theme_controller.dart';
+import 'package:modern_tech_erp/data/app_database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<SharedPreferences> pumpApp(WidgetTester tester, Size size) async {
@@ -11,7 +12,12 @@ Future<SharedPreferences> pumpApp(WidgetTester tester, Size size) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final prefs = await SharedPreferences.getInstance();
-  await tester.pumpWidget(ModernTechApp(theme: ThemeController(prefs)));
+  await tester.pumpWidget(
+    ModernTechApp(
+      theme: ThemeController(prefs),
+      database: AppDatabase.inMemory(),
+    ),
+  );
   await tester.pumpAndSettle();
   return prefs;
 }

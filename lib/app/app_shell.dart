@@ -1,8 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/app_database.dart';
+import '../data/parties_repository.dart';
+import '../data/products_repository.dart';
 import '../features/dashboard/dashboard_page.dart';
+import '../features/customers/customers_page.dart';
 import '../features/placeholder/placeholder_page.dart';
+import '../features/products/products_page.dart';
 import '../features/settings/settings_page.dart';
+import '../features/suppliers/suppliers_page.dart';
 import '../shared/brand_logo.dart';
 import 'sections.dart';
 import 'theme.dart';
@@ -10,9 +16,10 @@ import 'theme_controller.dart';
 
 /// الهيكل العام: قائمة جانبية للشاشات الكبيرة وشريط سفلي للهاتف.
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.theme});
+  const AppShell({super.key, required this.theme, required this.database});
 
   final ThemeController theme;
+  final AppDatabase database;
 
   /// أقل عرض تظهر عنده القائمة الجانبية بدل الشريط السفلي.
   static const sidebarBreakpoint = 900.0;
@@ -28,6 +35,10 @@ class _AppShellState extends State<AppShell> {
     Section.customers,
   ];
 
+  late final _customers = CustomersRepository(widget.database);
+  late final _suppliers = SuppliersRepository(widget.database);
+  late final _products = ProductsRepository(widget.database);
+
   Section _current = Section.dashboard;
 
   void _open(Section section) => setState(() => _current = section);
@@ -35,6 +46,9 @@ class _AppShellState extends State<AppShell> {
   Widget _page() => switch (_current) {
     Section.dashboard => DashboardPage(onOpen: _open),
     Section.settings => SettingsPage(theme: widget.theme),
+    Section.customers => CustomersPage(repository: _customers),
+    Section.suppliers => SuppliersPage(repository: _suppliers),
+    Section.products => ProductsPage(repository: _products),
     _ => PlaceholderPage(section: _current),
   };
 

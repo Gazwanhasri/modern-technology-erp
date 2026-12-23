@@ -46,3 +46,9 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Server (Dart API)
+server/.dart_tool/
+server/build/
+server/*.db
+*.db
