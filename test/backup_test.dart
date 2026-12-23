@@ -59,5 +59,36 @@ void main() {
       (broken['tables'] as Map).remove('customers');
       expect(backup.validateBackup(broken), isNotEmpty);
     });
+
+    test('عمود أو جدول مجهول في النسخة يُرفض قبل أي كتابة', () async {
+      await customers.create(
+        const PartyDraft(name: 'عميل الحماية', phone: '0771234567'),
+      );
+      final exported = await backup.exportAll();
+
+      // عمود خارج القائمة المسموحة (محاولة حقن عبر مفتاح)
+      final evilColumn =
+          jsonDecode(jsonEncode(exported)) as Map<String, dynamic>;
+      final rows = (evilColumn['tables'] as Map)['customers'] as List;
+      (rows.single as Map)['name) VALUES (1); DROP TABLE customers; --'] = 'x';
+      expect(backup.validateBackup(evilColumn), isNotEmpty);
+      expect(() => backup.importBackup(evilColumn), throwsArgumentError);
+
+      // جدول غير معروف
+      final evilTable =
+          jsonDecode(jsonEncode(exported)) as Map<String, dynamic>;
+      (evilTable['tables'] as Map)['users'] = <dynamic>[];
+      expect(backup.validateBackup(evilTable), isNotEmpty);
+
+      // معرف غير نصي
+      final badId = jsonDecode(jsonEncode(exported)) as Map<String, dynamic>;
+      ((badId['tables'] as Map)['customers'] as List).single['id'] = 42;
+      expect(backup.validateBackup(badId), isNotEmpty);
+
+      // لم يتغير شيء في القاعدة
+      final all = await customers.watchActive().first;
+      expect(all, hasLength(1));
+      expect(all.single.name, 'عميل الحماية');
+    });
   });
 }

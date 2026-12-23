@@ -2953,6 +2953,298 @@
       ]
     },
     {
+      "name": "التقارير",
+      "item": [
+        {
+          "name": "الملخص المالي",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/summary?range=thisMonth",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "summary"
+              ],
+              "query": [
+                {
+                  "key": "range",
+                  "value": "thisMonth"
+                }
+              ]
+            },
+            "description": "ملخص مالي للفترة (الفواتير الملغاة مستبعدة دائمًا).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{apiKey}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": [],
+                "exec": [
+                  "pm.test('200', function(){ pm.response.to.have.status(200); });",
+                  "var j=pm.response.json(); pm.test('range', function(){ pm.expect(j.data.range).to.eql('thisMonth'); });",
+                  "pm.test('salesTotalMinor عدد', function(){ pm.expect(j.data.salesTotalMinor).to.be.a('number'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "المبيعات الشهرية",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/monthly?months=6",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "monthly"
+              ],
+              "query": [
+                {
+                  "key": "months",
+                  "value": "6"
+                }
+              ]
+            },
+            "description": "مبيعات ومشتريات آخر 6 أشهر.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{apiKey}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": [],
+                "exec": [
+                  "pm.test('200', function(){ pm.response.to.have.status(200); });",
+                  "var j=pm.response.json(); pm.test('6 أشهر', function(){ pm.expect(j.data).to.have.lengthOf(6); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "كبار العملاء",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/top-parties?kind=sale&range=thisMonth&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "top-parties"
+              ],
+              "query": [
+                {
+                  "key": "kind",
+                  "value": "sale"
+                },
+                {
+                  "key": "range",
+                  "value": "thisMonth"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "كبار العملاء تعاملًا في الفترة.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{apiKey}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": [],
+                "exec": [
+                  "pm.test('200', function(){ pm.response.to.have.status(200); });",
+                  "var j=pm.response.json(); pm.test('kind sale', function(){ pm.expect(j.kind).to.eql('sale'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "كبار الموردين",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/top-parties?kind=purchase&range=thisMonth&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "top-parties"
+              ],
+              "query": [
+                {
+                  "key": "kind",
+                  "value": "purchase"
+                },
+                {
+                  "key": "range",
+                  "value": "thisMonth"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "كبار الموردين تعاملًا في الفترة.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{apiKey}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": [],
+                "exec": [
+                  "pm.test('200', function(){ pm.response.to.have.status(200); });",
+                  "var j=pm.response.json(); pm.test('kind purchase', function(){ pm.expect(j.kind).to.eql('purchase'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "المخزون المنخفض",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/low-stock?thresholdMilli=1000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "low-stock"
+              ],
+              "query": [
+                {
+                  "key": "thresholdMilli",
+                  "value": "1000"
+                }
+              ]
+            },
+            "description": "أصناف بمخزون حبة أو أقل مع قيمة المخزون بالتكلفة.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{apiKey}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": [],
+                "exec": [
+                  "pm.test('200', function(){ pm.response.to.have.status(200); });",
+                  "var j=pm.response.json(); pm.test('data مصفوفة', function(){ pm.expect(j.data).to.be.an('array'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "الأخطاء والمصادقة",
       "item": [
         {

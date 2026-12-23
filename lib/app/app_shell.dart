@@ -2,23 +2,26 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/app_database.dart';
 import '../data/accounting_repository.dart';
+import '../data/backup_service.dart';
 import '../data/invoices_repository.dart';
 import '../data/messaging_repository.dart';
 import '../data/operations_repository.dart';
 import '../data/parties_repository.dart';
 import '../data/products_repository.dart';
+import '../data/reports_repository.dart';
 import '../features/accounting/accounting_page.dart';
 import '../features/dashboard/dashboard_page.dart';
 import '../features/customers/customers_page.dart';
 import '../features/invoices/invoices_page.dart';
 import '../features/maintenance/maintenance_page.dart';
 import '../features/projects/projects_page.dart';
-import '../features/placeholder/placeholder_page.dart';
 import '../features/products/products_page.dart';
+import '../features/reports/reports_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/suppliers/suppliers_page.dart';
 import '../features/whatsapp/whatsapp_page.dart';
 import '../shared/brand_logo.dart';
+import '../sync/sync_client.dart';
 import 'sections.dart';
 import 'sync_settings.dart';
 import 'theme.dart';
@@ -62,8 +65,31 @@ class _AppShellState extends State<AppShell> {
   late final _projects = ProjectsRepository(widget.database);
   late final _maintenance = MaintenanceRepository(widget.database);
   late final _messaging = MessagingRepository(widget.database);
+  late final _reports = ReportsRepository(widget.database);
 
   Section _current = Section.dashboard;
+
+  @override
+  void initState() {
+    super.initState();
+    _autoSyncOnOpen();
+  }
+
+  /// المزامنة التلقائية عند فتح التطبيق (المرحلة 8): عند تفعيل الخيار
+  /// ووجود إعدادات خادم مكتملة، تُرفع نسخة كاملة إلى الخادم في
+  /// الخلفية دون حظر الواجهة. أي فشل يُبتلع بصمت؛ العمل المحلي
+  /// يبقى مستقلًا والرفع اليدوي متاح دائمًا من الإعدادات.
+  /// ملاحظة: لا يوجد جلب من الخادم ولا مزامنة تفاضلية بعد.
+  Future<void> _autoSyncOnOpen() async {
+    final settings = widget.syncSettings;
+    if (!settings.autoSync || !settings.isConfigured) return;
+    try {
+      final backup = await BackupService(widget.database).exportAll();
+      await SyncClient(settings).pushBackup(backup);
+    } catch (_) {
+      // صامت عمدًا: انقطاع الشبكة لا يجب أن يعطل فتح التطبيق.
+    }
+  }
 
   void _open(Section section) => setState(() => _current = section);
 
@@ -106,7 +132,7 @@ class _AppShellState extends State<AppShell> {
       messaging: _messaging,
     ),
     Section.whatsapp => WhatsAppPage(messaging: _messaging),
-    _ => PlaceholderPage(section: _current),
+    Section.reports => ReportsPage(reports: _reports),
   };
 
   Future<void> _showMore() async {

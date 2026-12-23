@@ -87,7 +87,9 @@ class SyncClient {
       throw StateError('رفض الخادم النسخة برمز ${response.statusCode}');
     }
     final decoded = jsonDecode(response.body);
-    final imported = decoded is Map ? decoded['imported'] : null;
+    // الخادم يعيد النتيجة داخل غلاف data الموحد: {data: {imported: N}}
+    final data = decoded is Map ? decoded['data'] : null;
+    final imported = data is Map ? data['imported'] : null;
     return imported is int ? imported : 0;
   }
 }

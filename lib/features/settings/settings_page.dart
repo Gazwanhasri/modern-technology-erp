@@ -247,7 +247,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       contentPadding: EdgeInsets.zero,
                       title: const Text('المزامنة التلقائية عند فتح التطبيق'),
                       subtitle: const Text(
-                        'تُحفظ كتفضيل؛ الرفع اليدوي متاح أدناه دائمًا.',
+                        'عند الفتح تُرفع نسخة كاملة إلى الخادم في الخلفية '
+                        'دون جلب أو مزامنة تفاضلية. الرفع اليدوي متاح أدناه دائمًا.',
                       ),
                       value: _autoSync,
                       onChanged: (v) => setState(() => _autoSync = v),

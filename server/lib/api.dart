@@ -1730,6 +1730,60 @@ Handler buildApiHandler(ApiContext ctx) {
     return _created({'data': _messageLogJson(row)});
   });
 
+  // ---------- المرحلة 9: التقارير ----------
+
+  router.get('/api/v1/reports/summary', (Request request) async {
+    _requireAuth(request, ctx);
+    final range = _reportRange(request);
+    final summary = await _financialSummary(ctx.db, range);
+    return _ok({
+      'data': {'range': range, ...summary},
+    });
+  });
+
+  router.get('/api/v1/reports/monthly', (Request request) async {
+    _requireAuth(request, ctx);
+    final monthsParam = _stringQuery(request, 'months');
+    final months = int.tryParse(monthsParam) ?? 6;
+    final points = await _monthlySalesPurchases(
+      ctx.db,
+      months: months < 1 ? 1 : (months > 24 ? 24 : months),
+    );
+    return _ok({'data': points});
+  });
+
+  router.get('/api/v1/reports/top-parties', (Request request) async {
+    _requireAuth(request, ctx);
+    final range = _reportRange(request);
+    final kindRaw = _stringQuery(request, 'kind');
+    final kind = kindRaw.isEmpty ? 'sale' : kindRaw;
+    if (kind != 'sale' && kind != 'purchase') {
+      throw ApiException(
+        400,
+        'validation_error',
+        'نوع الطرف غير صالح',
+        fields: {'kind': 'sale أو purchase'},
+      );
+    }
+    final limitParam = _stringQuery(request, 'limit');
+    final limit = int.tryParse(limitParam) ?? 10;
+    final rows = await _topParties(
+      ctx.db,
+      range,
+      sale: kind == 'sale',
+      limit: limit < 1 ? 1 : (limit > 100 ? 100 : limit),
+    );
+    return _ok({'data': rows, 'range': range, 'kind': kind});
+  });
+
+  router.get('/api/v1/reports/low-stock', (Request request) async {
+    _requireAuth(request, ctx);
+    final thresholdParam = _stringQuery(request, 'thresholdMilli');
+    final threshold = int.tryParse(thresholdParam) ?? 1000;
+    final rows = await _lowStock(ctx.db, thresholdMilli: threshold);
+    return _ok({'data': rows});
+  });
+
   // ---------- المرحلة 8: النسخ الاحتياطي والمزامنة والأمان ----------
 
   router.get('/api/v1/auth/check', (Request request) async {
@@ -2492,10 +2546,12 @@ _InvoiceDraft _parseInvoice(Map<String, dynamic> body) {
       if (name == null) errors['items[$i].name'] = 'اسم البند مطلوب';
       final q = m['quantityMilli'];
       final p = m['unitPriceMinor'];
-      if (q is! int || q <= 0)
+      if (q is! int || q <= 0) {
         errors['items[$i].quantityMilli'] = 'كمية غير صالحة';
-      if (p is! int || p < 0)
+      }
+      if (p is! int || p < 0) {
         errors['items[$i].unitPriceMinor'] = 'سعر غير صالح';
+      }
       if (name != null && q is int && p is int) {
         lines.add(
           _InvoiceLine(
@@ -2509,13 +2565,14 @@ _InvoiceDraft _parseInvoice(Map<String, dynamic> body) {
       }
     }
   }
-  if (errors.isNotEmpty)
+  if (errors.isNotEmpty) {
     throw ApiException(
       400,
       'validation_error',
       'بيانات غير صالحة',
       fields: errors,
     );
+  }
   return _InvoiceDraft(
     kind: kind,
     partyId: partyId!,
@@ -3037,6 +3094,214 @@ const _backupTables = <String>[
   'message_log',
 ];
 
+/// الأعمدة المسموحة لكل جدول (نفس مخطط schemaVersion 5 في التطبيق).
+/// جملة الاستيراد تُبنى من هذه القائمة فقط، لا من مفاتيح النسخة.
+const _backupTableColumns = <String, List<String>>{
+  'customers': [
+    'id',
+    'name',
+    'phone',
+    'email',
+    'address',
+    'notes',
+    'openingBalanceMinor',
+    'createdAt',
+    'updatedAt',
+    'archivedAt',
+  ],
+  'suppliers': [
+    'id',
+    'name',
+    'phone',
+    'email',
+    'address',
+    'notes',
+    'openingBalanceMinor',
+    'createdAt',
+    'updatedAt',
+    'archivedAt',
+  ],
+  'products': [
+    'id',
+    'name',
+    'sku',
+    'unit',
+    'salePriceMinor',
+    'costPriceMinor',
+    'stockMilli',
+    'notes',
+    'createdAt',
+    'updatedAt',
+    'archivedAt',
+  ],
+  'accounts': ['id', 'code', 'name', 'type', 'isSystem', 'createdAt'],
+  'invoices': [
+    'id',
+    'number',
+    'kind',
+    'partyId',
+    'partyName',
+    'issuedAt',
+    'dueAt',
+    'status',
+    'subtotalMinor',
+    'discountMinor',
+    'taxMinor',
+    'totalMinor',
+    'paidMinor',
+    'notes',
+    'createdAt',
+    'updatedAt',
+    'cancelledAt',
+  ],
+  'invoice_items': [
+    'id',
+    'invoiceId',
+    'productId',
+    'name',
+    'unit',
+    'quantityMilli',
+    'unitPriceMinor',
+    'lineTotalMinor',
+  ],
+  'stock_movements': [
+    'id',
+    'productId',
+    'invoiceId',
+    'deltaMilli',
+    'reason',
+    'createdAt',
+  ],
+  'journal_entries': [
+    'id',
+    'kind',
+    'reference',
+    'description',
+    'partyId',
+    'partyKind',
+    'invoiceId',
+    'reversalOfId',
+    'occurredAt',
+    'createdAt',
+  ],
+  'journal_lines': [
+    'id',
+    'entryId',
+    'accountId',
+    'debitMinor',
+    'creditMinor',
+    'memo',
+  ],
+  'cash_movements': [
+    'id',
+    'direction',
+    'amountMinor',
+    'category',
+    'description',
+    'partyId',
+    'partyName',
+    'invoiceId',
+    'journalEntryId',
+    'occurredAt',
+    'createdAt',
+  ],
+  'projects': [
+    'id',
+    'name',
+    'code',
+    'customerId',
+    'customerName',
+    'location',
+    'description',
+    'status',
+    'budgetMinor',
+    'startAt',
+    'dueAt',
+    'completedAt',
+    'createdAt',
+    'updatedAt',
+    'archivedAt',
+  ],
+  'project_tasks': [
+    'id',
+    'projectId',
+    'title',
+    'notes',
+    'isDone',
+    'dueAt',
+    'completedAt',
+    'sortOrder',
+    'createdAt',
+    'updatedAt',
+  ],
+  'project_expenses': [
+    'id',
+    'projectId',
+    'title',
+    'amountMinor',
+    'category',
+    'invoiceId',
+    'occurredAt',
+    'createdAt',
+  ],
+  'project_invoices': ['id', 'projectId', 'invoiceId', 'createdAt'],
+  'maintenance_orders': [
+    'id',
+    'number',
+    'customerId',
+    'customerName',
+    'phone',
+    'device',
+    'serialNumber',
+    'faultDescription',
+    'diagnosis',
+    'status',
+    'estimatedCostMinor',
+    'laborCostMinor',
+    'receivedAt',
+    'promisedAt',
+    'completedAt',
+    'deliveredAt',
+    'invoiceId',
+    'notes',
+    'createdAt',
+    'updatedAt',
+    'archivedAt',
+  ],
+  'maintenance_parts': [
+    'id',
+    'orderId',
+    'productId',
+    'name',
+    'quantityMilli',
+    'unitPriceMinor',
+    'lineTotalMinor',
+    'createdAt',
+  ],
+  'message_templates': [
+    'id',
+    'name',
+    'body',
+    'category',
+    'createdAt',
+    'updatedAt',
+    'archivedAt',
+  ],
+  'message_log': [
+    'id',
+    'templateId',
+    'recipientName',
+    'recipientPhone',
+    'body',
+    'channel',
+    'status',
+    'referenceType',
+    'referenceId',
+    'sentAt',
+    'createdAt',
+  ],
+};
+
 dynamic _backupJsonValue(dynamic value) {
   if (value == null || value is int || value is String || value is double) {
     return value;
@@ -3045,13 +3310,46 @@ dynamic _backupJsonValue(dynamic value) {
   return value.toString();
 }
 
+/// تحويل اسم عمود SQLite (snake_case) إلى اسم Drift (camelCase).
+/// مخرجات SQLite الخام تستخدم snake_case؛ صيغة النسخة الموحدة
+/// تستخدم أسماء Drift حتى تتطابق مع القوائم المسموحة في الطرفين.
+String _backupCamelColumn(String snake) {
+  final parts = snake.split('_');
+  if (parts.length == 1) return snake;
+  final buf = StringBuffer(parts.first);
+  for (final p in parts.skip(1)) {
+    if (p.isEmpty) continue;
+    buf.write(p[0].toUpperCase());
+    buf.write(p.substring(1));
+  }
+  return buf.toString();
+}
+
+/// تحويل اسم عمود Drift (camelCase) إلى اسم SQLite (snake_case).
+String _backupSnakeColumn(String camel) {
+  final buf = StringBuffer();
+  for (var i = 0; i < camel.length; i++) {
+    final ch = camel[i];
+    final code = ch.codeUnitAt(0);
+    if (code >= 65 && code <= 90 && i > 0) {
+      buf.write('_');
+      buf.write(ch.toLowerCase());
+    } else {
+      buf.write(ch);
+    }
+  }
+  return buf.toString();
+}
+
 Future<Map<String, dynamic>> _exportBackup(ApiDatabase db) async {
   final tables = <String, dynamic>{};
   for (final name in _backupTables) {
     final rows = await db.customSelect('SELECT * FROM $name').get();
     tables[name] = [
       for (final row in rows)
-        row.data.map((k, v) => MapEntry(k, _backupJsonValue(v))),
+        row.data.map(
+          (k, v) => MapEntry(_backupCamelColumn(k), _backupJsonValue(v)),
+        ),
     ];
   }
   return {
@@ -3086,6 +3384,11 @@ List<String> _validateBackup(Map<String, dynamic> backup) {
     errors.add('قسم الجداول مفقود');
     return errors;
   }
+  for (final key in tables.keys) {
+    if (!_backupTables.contains(key.toString())) {
+      errors.add('جدول غير معروف في النسخة: $key');
+    }
+  }
   for (final name in _backupTables) {
     final rows = tables[name];
     if (rows == null) {
@@ -3096,12 +3399,29 @@ List<String> _validateBackup(Map<String, dynamic> backup) {
       errors.add('جدول غير صالح: $name');
       continue;
     }
+    final allowed = _backupTableColumns[name]!.toSet();
     for (final row in rows) {
       if (row is! Map) {
         errors.add('صف غير صالح في $name');
         continue;
       }
-      if (row['id'] == null) errors.add('صف بلا معرف في $name');
+      final id = row['id'];
+      if (id is! String || id.isEmpty) {
+        errors.add('صف بلا معرف صالح في $name');
+      }
+      row.forEach((key, value) {
+        final column = key.toString();
+        // تُقبل صيغة النسخة الموحدة (camelCase) وصيغة SQLite الخام
+        // القديمة (snake_case) من النسخ المصدّرة قبل هذا الإصلاح.
+        if (!allowed.contains(column) &&
+            !allowed.contains(_backupCamelColumn(column))) {
+          errors.add('عمود غير معروف: $name.$column');
+          return;
+        }
+        if (value is Map || value is List) {
+          errors.add('قيمة مركبة غير مسموحة في $name.$column');
+        }
+      });
     }
   }
   return errors;
@@ -3114,18 +3434,35 @@ Future<int> _importBackup(ApiDatabase db, Map<String, dynamic> backup) async {
     for (final name in _backupTables) {
       final rows = tables[name] as List;
       for (final raw in rows) {
-        final row = (raw as Map).map((k, v) => MapEntry(k.toString(), v));
-        final columns = row.keys.toList();
+        // تطبيع مفاتيح النسخة إلى أسماء Drift الموحدة أولًا.
+        final row = (raw as Map).map(
+          (k, v) => MapEntry(_backupCamelColumn(k.toString()), v),
+        );
+        // الأعمدة من القائمة المسموحة فقط وبالترتيب الثابت، لا من النسخة.
+        final columns = [
+          for (final c in _backupTableColumns[name]!)
+            if (row.containsKey(c)) c,
+        ];
         final placeholders = columns.map((_) => '?').join(', ');
-        final values = columns.map((c) => row[c]).toList();
+        final values = [
+          for (final c in columns)
+            row[c] is bool ? (row[c] as bool ? 1 : 0) : row[c],
+        ];
+        final sqlColumns = columns.map(_backupSnakeColumn).join(', ');
         final updates = columns
             .where((c) => c != 'id')
-            .map((c) => '$c=excluded.$c')
+            .map(
+              (c) =>
+                  '${_backupSnakeColumn(c)}=excluded.${_backupSnakeColumn(c)}',
+            )
             .join(', ');
+        // صف فيه id فقط: لا شيء لتحديثه عند التعارض.
+        final conflict = updates.isEmpty
+            ? 'ON CONFLICT(id) DO NOTHING'
+            : 'ON CONFLICT(id) DO UPDATE SET $updates';
         await db.customStatement(
-          'INSERT INTO $name (${columns.join(', ')}) '
-          'VALUES ($placeholders) '
-          'ON CONFLICT(id) DO UPDATE SET $updates',
+          'INSERT INTO $name ($sqlColumns) '
+          'VALUES ($placeholders) $conflict',
           values,
         );
         imported++;
@@ -3133,4 +3470,191 @@ Future<int> _importBackup(ApiDatabase db, Map<String, dynamic> backup) async {
     }
   });
   return imported;
+}
+
+// ---------- المرحلة 9: التقارير (نفس منطق مستودع تطبيق Flutter) ----------
+
+/// اسم الفترة من معامل `range` مع قيمة افتراضية هذا الشهر.
+String _reportRange(Request request) {
+  final rawParam = _stringQuery(request, 'range');
+  final raw = rawParam.isEmpty ? 'thisMonth' : rawParam;
+  const allowed = [
+    'all',
+    'today',
+    'thisWeek',
+    'thisMonth',
+    'lastMonth',
+    'thisYear',
+  ];
+  return allowed.contains(raw) ? raw : 'thisMonth';
+}
+
+/// حدود الفترة شاملة الطرفين كفاصل نصف مفتوح [from, to).
+({DateTime? from, DateTime? to}) _rangeBounds(String range) {
+  final n = DateTime.now();
+  final today = DateTime(n.year, n.month, n.day);
+  return switch (range) {
+    'all' => (from: null, to: null),
+    'today' => (from: today, to: today.add(const Duration(days: 1))),
+    'thisWeek' => (
+      from: today.subtract(Duration(days: n.weekday - 1)),
+      to: today.add(const Duration(days: 1)),
+    ),
+    'lastMonth' => (
+      from: DateTime(n.year, n.month - 1, 1),
+      to: DateTime(n.year, n.month, 1),
+    ),
+    'thisYear' => (
+      from: DateTime(n.year, 1, 1),
+      to: DateTime(n.year + 1, 1, 1),
+    ),
+    _ => (
+      from: DateTime(n.year, n.month, 1),
+      to: DateTime(n.year, n.month + 1, 1),
+    ),
+  };
+}
+
+/// فواتير غير ملغاة داخل الفترة.
+Future<List<Invoice>> _reportInvoices(ApiDatabase db, String range) async {
+  final bounds = _rangeBounds(range);
+  final rows = await (db.select(
+    db.invoices,
+  )..orderBy([(t) => OrderingTerm.asc(t.issuedAt)])).get();
+  return rows.where((r) {
+    if (r.cancelledAt != null) return false;
+    if (bounds.from != null && r.issuedAt.isBefore(bounds.from!)) {
+      return false;
+    }
+    if (bounds.to != null && !r.issuedAt.isBefore(bounds.to!)) return false;
+    return true;
+  }).toList();
+}
+
+/// ملخص مالي للفترة كخريطة JSON.
+Future<Map<String, dynamic>> _financialSummary(
+  ApiDatabase db,
+  String range,
+) async {
+  final rows = await _reportInvoices(db, range);
+  final now = DateTime.now();
+  var sales = 0, salesPaid = 0, purchases = 0, purchasesPaid = 0;
+  var salesCount = 0, purchasesCount = 0, openCount = 0, overdue = 0;
+  for (final r in rows) {
+    if (r.kind == 'sale') {
+      sales += r.totalMinor;
+      salesPaid += r.paidMinor;
+      salesCount++;
+    } else {
+      purchases += r.totalMinor;
+      purchasesPaid += r.paidMinor;
+      purchasesCount++;
+    }
+    if (r.paidMinor < r.totalMinor) {
+      openCount++;
+      if (r.dueAt != null && r.dueAt!.isBefore(now)) overdue++;
+    }
+  }
+  return {
+    'salesTotalMinor': sales,
+    'salesPaidMinor': salesPaid,
+    'purchasesTotalMinor': purchases,
+    'purchasesPaidMinor': purchasesPaid,
+    'salesCount': salesCount,
+    'purchasesCount': purchasesCount,
+    'openInvoicesCount': openCount,
+    'overdueCount': overdue,
+    'dueFromCustomersMinor': sales - salesPaid,
+    'dueToSuppliersMinor': purchases - purchasesPaid,
+  };
+}
+
+/// مبيعات ومشتريات آخر [months] أشهر.
+Future<List<Map<String, dynamic>>> _monthlySalesPurchases(
+  ApiDatabase db, {
+  required int months,
+}) async {
+  final now = DateTime.now();
+  final buckets = <(int, int), ({int sales, int purchases})>{};
+  for (var i = months - 1; i >= 0; i--) {
+    final d = DateTime(now.year, now.month - i, 1);
+    buckets[(d.year, d.month)] = (sales: 0, purchases: 0);
+  }
+  final rows = await db.select(db.invoices).get();
+  for (final r in rows) {
+    if (r.cancelledAt != null) continue;
+    final key = (r.issuedAt.year, r.issuedAt.month);
+    final cur = buckets[key];
+    if (cur == null) continue;
+    buckets[key] = r.kind == 'sale'
+        ? (sales: cur.sales + r.totalMinor, purchases: cur.purchases)
+        : (sales: cur.sales, purchases: cur.purchases + r.totalMinor);
+  }
+  return [
+    for (final e in buckets.entries)
+      {
+        'year': e.key.$1,
+        'month': e.key.$2,
+        'salesMinor': e.value.sales,
+        'purchasesMinor': e.value.purchases,
+      },
+  ];
+}
+
+/// كبار الأطراف تعاملًا في الفترة مرتبة تنازليًا بالإجمالي.
+Future<List<Map<String, dynamic>>> _topParties(
+  ApiDatabase db,
+  String range, {
+  required bool sale,
+  required int limit,
+}) async {
+  final rows = (await _reportInvoices(
+    db,
+    range,
+  )).where((r) => sale ? r.kind == 'sale' : r.kind == 'purchase').toList();
+  final byParty = <String, ({String name, int total, int paid, int n})>{};
+  for (final r in rows) {
+    final cur = byParty[r.partyId];
+    byParty[r.partyId] = (
+      name: r.partyName,
+      total: (cur?.total ?? 0) + r.totalMinor,
+      paid: (cur?.paid ?? 0) + r.paidMinor,
+      n: (cur?.n ?? 0) + 1,
+    );
+  }
+  final list = [
+    for (final e in byParty.entries)
+      {
+        'partyId': e.key,
+        'partyName': e.value.name,
+        'totalMinor': e.value.total,
+        'paidMinor': e.value.paid,
+        'remainingMinor': e.value.total - e.value.paid,
+        'count': e.value.n,
+      },
+  ]..sort((a, b) => (b['totalMinor'] as int).compareTo(a['totalMinor'] as int));
+  return list.take(limit).toList();
+}
+
+/// أصناف بمخزون لا يتجاوز [thresholdMilli] مع قيمة مخزونها بالتكلفة.
+Future<List<Map<String, dynamic>>> _lowStock(
+  ApiDatabase db, {
+  required int thresholdMilli,
+}) async {
+  final rows = await (db.select(
+    db.products,
+  )..where((t) => t.archivedAt.isNull())).get();
+  final items = [
+    for (final p in rows)
+      if (p.stockMilli <= thresholdMilli)
+        {
+          'id': p.id,
+          'name': p.name,
+          'sku': p.sku,
+          'stockMilli': p.stockMilli,
+          'costPriceMinor': p.costPriceMinor,
+          'valueMinor': (p.stockMilli * p.costPriceMinor) ~/ 1000,
+        },
+  ]..sort((a, b) => (a['valueMinor'] as int).compareTo(b['valueMinor'] as int));
+  return items;
 }

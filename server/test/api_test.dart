@@ -26,8 +26,8 @@ void main() {
     Map<String, String>? headers,
   }) async {
     final requestHeaders = <String, String>{
-      if (key != null) 'authorization': 'Bearer $key',
-      if (headers != null) ...headers,
+      'authorization': ?key == null ? null : 'Bearer $key',
+      ...?headers,
     };
     final request = Request(
       method,
@@ -679,5 +679,193 @@ void main() {
       body: {'format': 'other', 'formatVersion': 1, 'tables': {}},
     );
     expect(badImport.statusCode, 400);
+  });
+
+  test('استيراد نسخة بعمود أو جدول مجهول يُرفض 400 دون كتابة', () async {
+    final cust = await call(
+      'POST',
+      '/api/v1/customers',
+      body: {'name': 'عميل الحماية'},
+    );
+    final custId = (await jsonBody(cust))['data']['id'] as String;
+    final exported =
+        (await jsonBody(await call('GET', '/api/v1/backup/export')))['data']
+            as Map<String, dynamic>;
+
+    // عمود خارج القائمة المسموحة (محاولة حقن عبر مفتاح)
+    final evilColumn = jsonDecode(jsonEncode(exported)) as Map<String, dynamic>;
+    final rows = (evilColumn['tables'] as Map)['customers'] as List;
+    (rows.single as Map)['name) VALUES (1); DROP TABLE customers; --'] = 'x';
+    final rejectedColumn = await call(
+      'POST',
+      '/api/v1/backup/import',
+      body: evilColumn,
+    );
+    expect(rejectedColumn.statusCode, 400);
+
+    // جدول غير معروف
+    final evilTable = jsonDecode(jsonEncode(exported)) as Map<String, dynamic>;
+    (evilTable['tables'] as Map)['users'] = <dynamic>[];
+    final rejectedTable = await call(
+      'POST',
+      '/api/v1/backup/import',
+      body: evilTable,
+    );
+    expect(rejectedTable.statusCode, 400);
+
+    // معرف غير نصي
+    final badId = jsonDecode(jsonEncode(exported)) as Map<String, dynamic>;
+    ((badId['tables'] as Map)['customers'] as List).single['id'] = 42;
+    final rejectedId = await call('POST', '/api/v1/backup/import', body: badId);
+    expect(rejectedId.statusCode, 400);
+
+    // لم يتغير شيء: العميل الأصلي ما زال موجودًا والجدول سليم
+    final after =
+        (await jsonBody(await call('GET', '/api/v1/customers')))['data']
+            as List;
+    expect(after.where((c) => c['id'] == custId), hasLength(1));
+  });
+
+  test('تقارير: ملخص مالي وشهري وكبار أطراف ومخزون منخفض', () async {
+    final cust = await call(
+      'POST',
+      '/api/v1/customers',
+      body: {'name': 'عميل التقارير'},
+    );
+    final custId = (await jsonBody(cust))['data']['id'] as String;
+    final sup = await call(
+      'POST',
+      '/api/v1/suppliers',
+      body: {'name': 'مورد التقارير'},
+    );
+    final supId = (await jsonBody(sup))['data']['id'] as String;
+
+    await call(
+      'POST',
+      '/api/v1/invoices',
+      body: {
+        'kind': 'sale',
+        'partyId': custId,
+        'partyName': 'عميل التقارير',
+        'items': [
+          {'name': 'خدمة', 'quantityMilli': 2000, 'unitPriceMinor': 100000},
+        ],
+        'paidMinor': 120000,
+      },
+    );
+    final purchase = await call(
+      'POST',
+      '/api/v1/invoices',
+      body: {
+        'kind': 'purchase',
+        'partyId': supId,
+        'partyName': 'مورد التقارير',
+        'items': [
+          {'name': 'بضاعة', 'quantityMilli': 1000, 'unitPriceMinor': 90000},
+        ],
+        'paidMinor': 30000,
+      },
+    );
+    final purchaseId = (await jsonBody(purchase))['data']['id'] as String;
+
+    // فاتورة ملغاة يجب ألا تدخل في أي رقم
+    final doomed = await call(
+      'POST',
+      '/api/v1/invoices',
+      body: {
+        'kind': 'sale',
+        'partyId': custId,
+        'partyName': 'عميل التقارير',
+        'items': [
+          {'name': 'ملغاة', 'quantityMilli': 1000, 'unitPriceMinor': 999000},
+        ],
+      },
+    );
+    final doomedId = (await jsonBody(doomed))['data']['id'] as String;
+    await call('POST', '/api/v1/invoices/$doomedId/cancel');
+
+    await call(
+      'POST',
+      '/api/v1/products',
+      body: {'name': 'صنف منخفض', 'stockMilli': 500, 'costPriceMinor': 50000},
+    );
+    await call(
+      'POST',
+      '/api/v1/products',
+      body: {'name': 'صنف متوفر', 'stockMilli': 50000, 'costPriceMinor': 10000},
+    );
+
+    // الملخص المالي لهذا الشهر
+    final summaryRes = await call(
+      'GET',
+      '/api/v1/reports/summary?range=thisMonth',
+    );
+    expect(summaryRes.statusCode, 200);
+    final summary =
+        (await jsonBody(summaryRes))['data'] as Map<String, dynamic>;
+    expect(summary['range'], 'thisMonth');
+    expect(summary['salesTotalMinor'], 200000);
+    expect(summary['salesPaidMinor'], 120000);
+    expect(summary['dueFromCustomersMinor'], 80000);
+    expect(summary['salesCount'], 1);
+    expect(summary['purchasesTotalMinor'], 90000);
+    expect(summary['dueToSuppliersMinor'], 60000);
+
+    // الشهر الماضي فارغ
+    final lastMonth = (await jsonBody(
+      await call('GET', '/api/v1/reports/summary?range=lastMonth'),
+    ))['data'];
+    expect(lastMonth['salesTotalMinor'], 0);
+
+    // الشهري: آخر نقطة هي الشهر الحالي
+    final monthly =
+        (await jsonBody(
+              await call('GET', '/api/v1/reports/monthly?months=6'),
+            ))['data']
+            as List;
+    expect(monthly, hasLength(6));
+    final now = DateTime.now();
+    expect(monthly.last['year'], now.year);
+    expect(monthly.last['month'], now.month);
+    expect(monthly.last['salesMinor'], 200000);
+    expect(monthly.last['purchasesMinor'], 90000);
+
+    // كبار العملاء والموردين
+    final topCustomers =
+        (await jsonBody(
+              await call('GET', '/api/v1/reports/top-parties?kind=sale'),
+            ))['data']
+            as List;
+    expect(topCustomers, hasLength(1));
+    expect(topCustomers.single['totalMinor'], 200000);
+    expect(topCustomers.single['remainingMinor'], 80000);
+    final topSuppliers =
+        (await jsonBody(
+              await call('GET', '/api/v1/reports/top-parties?kind=purchase'),
+            ))['data']
+            as List;
+    expect(topSuppliers.single['partyName'], 'مورد التقارير');
+
+    // نوع غير صالح يرفض 400
+    final badKind = await call(
+      'GET',
+      '/api/v1/reports/top-parties?kind=aliens',
+    );
+    expect(badKind.statusCode, 400);
+
+    // المخزون المنخفض: صنف واحد فقط بقيمة 25000
+    final lowStock =
+        (await jsonBody(await call('GET', '/api/v1/reports/low-stock')))['data']
+            as List;
+    expect(lowStock, hasLength(1));
+    expect(lowStock.single['name'], 'صنف منخفض');
+    expect(lowStock.single['valueMinor'], 25000);
+
+    // بلا مصادقة: 401
+    final unauth = await call('GET', '/api/v1/reports/summary', key: null);
+    expect(unauth.statusCode, 401);
+
+    // إبقاء purchaseId مستخدمًا حتى لا يتحول الاختبار لفحص تحذير فقط
+    expect(purchaseId, isNotEmpty);
   });
 }
