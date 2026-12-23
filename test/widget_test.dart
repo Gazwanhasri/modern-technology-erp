@@ -1,26 +1,111 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:modern_tech_erp/app/app.dart';
-import 'package:modern_tech_erp/features/home/home_page.dart';
+import 'package:modern_tech_erp/app/app_shell.dart';
+import 'package:modern_tech_erp/app/sections.dart';
+import 'package:modern_tech_erp/app/theme_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<SharedPreferences> pumpApp(WidgetTester tester, Size size) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final prefs = await SharedPreferences.getInstance();
+  await tester.pumpWidget(ModernTechApp(theme: ThemeController(prefs)));
+  await tester.pumpAndSettle();
+  return prefs;
+}
 
 void main() {
-  testWidgets('يعرض اسم النظام باتجاه من اليمين إلى اليسار', (tester) async {
-    await tester.pumpWidget(const ModernTechApp());
-    await tester.pumpAndSettle();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
-    expect(find.text(ModernTechApp.title), findsOneWidget);
-    final context = tester.element(find.byType(HomePage));
-    expect(Directionality.of(context), TextDirection.rtl);
+  testWidgets('الكمبيوتر: قائمة جانبية على اليمين دون شريط سفلي', (
+    tester,
+  ) async {
+    await pumpApp(tester, const Size(1920, 1080));
+
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(
+      Directionality.of(tester.element(find.byType(AppShell))),
+      TextDirection.rtl,
+    );
+    expect(
+      tester.getCenter(find.text('Modern Technology ERP')).dx,
+      greaterThan(1920 / 2),
+    );
   });
 
-  testWidgets('يعرض شاشة هاتف صغيرة دون تجاوز', (tester) async {
-    tester.view.physicalSize = const Size(360, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+  for (final size in const [
+    Size(320, 568),
+    Size(390, 844),
+    Size(900, 600),
+    Size(1280, 800),
+    Size(3840, 2160),
+  ]) {
+    testWidgets('كل الأقسام تظهر دون تجاوز عند $size', (tester) async {
+      await pumpApp(tester, size);
+      final wide = size.width >= AppShell.sidebarBreakpoint;
 
-    await tester.pumpWidget(const ModernTechApp());
-    await tester.pumpAndSettle();
+      for (final section in Section.values.skip(1)) {
+        if (wide) {
+          final item = find.widgetWithText(ListTile, section.label);
+          await tester.ensureVisible(item);
+          await tester.tap(item);
+        } else if (section == Section.invoices ||
+            section == Section.customers) {
+          await tester.tap(
+            find.widgetWithText(NavigationDestination, section.label),
+          );
+        } else {
+          await tester.tap(find.text('المزيد'));
+          await tester.pumpAndSettle();
+          final item = find.widgetWithText(ListTile, section.label);
+          await tester.ensureVisible(item);
+          await tester.pumpAndSettle();
+          await tester.tap(item);
+        }
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: section.label);
+      }
+    });
+  }
+
+  testWidgets('الخط المكبّر على هاتف صغير لا يسبب تجاوزاً', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpApp(tester, const Size(360, 640));
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('بطاقة لوحة التحكم تفتح قسمها، والرجوع يعيد للوحة', (
+    tester,
+  ) async {
+    await pumpApp(tester, const Size(390, 844));
+
+    await tester.tap(find.text('مبيعات اليوم'));
+    await tester.pumpAndSettle();
+    expect(find.text('لم يُنفذ بعد · المرحلة 4'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('مبيعات اليوم'), findsOneWidget);
+  });
+
+  testWidgets('اختيار المظهر الداكن يُطبّق ويبقى بعد إعادة التشغيل', (
+    tester,
+  ) async {
+    final prefs = await pumpApp(tester, const Size(1280, 800));
+
+    await tester.tap(find.widgetWithText(ListTile, 'الإعدادات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('داكن'));
+    await tester.pumpAndSettle();
+
+    expect(
+      Theme.of(tester.element(find.byType(AppShell))).brightness,
+      Brightness.dark,
+    );
+    expect(ThemeController(prefs).value, ThemeMode.dark);
   });
 }

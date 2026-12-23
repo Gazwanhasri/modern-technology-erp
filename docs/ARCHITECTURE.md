@@ -1,7 +1,7 @@
 # بنية التقنية الحديثة ERP
 
 ## المجلدات
-المنفّذ حالياً: `lib/main.dart` و`lib/app/` و`lib/features/home/`. الباقي يُنشأ في مرحلته.
+المنفّذ حالياً: `lib/app/` و`lib/shared/` و`lib/features/{dashboard,settings,placeholder}`. الباقي يُنشأ في مرحلته.
 
     lib/
       app/          التطبيق، السمة، التنقل                     (1، 2)
