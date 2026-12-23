@@ -1576,6 +1576,160 @@ Handler buildApiHandler(ApiContext ctx) {
     return _created({'data': _maintenancePartJson(row)});
   });
 
+  // ---------- المرحلة 7: قوالب وسجل مراسلات WhatsApp ----------
+
+  router.get('/api/v1/message-templates', (Request request) async {
+    _requireAuth(request, ctx);
+    final showArchived = request.url.queryParameters['archived'] == 'true';
+    final q = ctx.db.select(ctx.db.messageTemplates)
+      ..where(
+        (t) => showArchived ? t.archivedAt.isNotNull() : t.archivedAt.isNull(),
+      )
+      ..orderBy([(t) => OrderingTerm.asc(t.name)]);
+    final rows = await q.get();
+    return _ok({'data': rows.map(_messageTemplateJson).toList()});
+  });
+
+  router.post('/api/v1/message-templates', (Request request) async {
+    _requireAuth(request, ctx);
+    final body = await _readJsonObject(request);
+    final name = _optString(body, 'name');
+    final text = _optString(body, 'body');
+    final errors = <String, String>{};
+    if (name == null) errors['name'] = 'اسم القالب مطلوب';
+    if (text == null) errors['body'] = 'نص القالب مطلوب';
+    if (errors.isNotEmpty) {
+      throw ApiException(
+        400,
+        'validation_error',
+        'بيانات غير صالحة',
+        fields: errors,
+      );
+    }
+    final now = DateTime.now();
+    final id = _uuid.v4();
+    await ctx.db
+        .into(ctx.db.messageTemplates)
+        .insert(
+          MessageTemplatesCompanion.insert(
+            id: id,
+            name: name!,
+            body: text!,
+            category: Value(_optString(body, 'category') ?? 'عام'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    final row = await _getMessageTemplate(ctx.db, id);
+    return _created({'data': _messageTemplateJson(row)});
+  });
+
+  router.put('/api/v1/message-templates/<id>', (
+    Request request,
+    String id,
+  ) async {
+    _requireAuth(request, ctx);
+    final body = await _readJsonObject(request);
+    final name = _optString(body, 'name');
+    final text = _optString(body, 'body');
+    final errors = <String, String>{};
+    if (name == null) errors['name'] = 'اسم القالب مطلوب';
+    if (text == null) errors['body'] = 'نص القالب مطلوب';
+    if (errors.isNotEmpty) {
+      throw ApiException(
+        400,
+        'validation_error',
+        'بيانات غير صالحة',
+        fields: errors,
+      );
+    }
+    await _getMessageTemplate(ctx.db, id);
+    await (ctx.db.update(
+      ctx.db.messageTemplates,
+    )..where((t) => t.id.equals(id))).write(
+      MessageTemplatesCompanion(
+        name: Value(name!),
+        body: Value(text!),
+        category: Value(_optString(body, 'category') ?? 'عام'),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    final row = await _getMessageTemplate(ctx.db, id);
+    return _ok({'data': _messageTemplateJson(row)});
+  });
+
+  router.delete('/api/v1/message-templates/<id>', (
+    Request request,
+    String id,
+  ) async {
+    _requireAuth(request, ctx);
+    await _getMessageTemplate(ctx.db, id);
+    await (ctx.db.update(
+      ctx.db.messageTemplates,
+    )..where((t) => t.id.equals(id))).write(
+      MessageTemplatesCompanion(
+        archivedAt: Value(DateTime.now()),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    return _ok({
+      'data': {'id': id, 'archived': true},
+    });
+  });
+
+  router.get('/api/v1/messages', (Request request) async {
+    _requireAuth(request, ctx);
+    final phone = _normalizePhone(request.url.queryParameters['phone']);
+    final q = ctx.db.select(ctx.db.messageLog)
+      ..orderBy([(t) => OrderingTerm.desc(t.sentAt)]);
+    if (phone != null) {
+      q.where((t) => t.recipientPhone.equals(phone));
+    }
+    final rows = await q.get();
+    return _ok({'data': rows.map(_messageLogJson).toList()});
+  });
+
+  router.post('/api/v1/messages', (Request request) async {
+    _requireAuth(request, ctx);
+    final body = await _readJsonObject(request);
+    final phone = _normalizePhone(_optString(body, 'recipientPhone'));
+    final text = _optString(body, 'body');
+    final errors = <String, String>{};
+    if (phone == null) errors['recipientPhone'] = 'رقم هاتف غير صالح';
+    if (text == null) errors['body'] = 'نص الرسالة مطلوب';
+    if (errors.isNotEmpty) {
+      throw ApiException(
+        400,
+        'validation_error',
+        'بيانات غير صالحة',
+        fields: errors,
+      );
+    }
+    final now = DateTime.now();
+    final id = _uuid.v4();
+    await ctx.db
+        .into(ctx.db.messageLog)
+        .insert(
+          MessageLogCompanion.insert(
+            id: id,
+            templateId: Value(_optString(body, 'templateId')),
+            recipientName: Value(_optString(body, 'recipientName')),
+            recipientPhone: phone!,
+            body: text!,
+            channel: Value(_optString(body, 'channel') ?? 'whatsapp'),
+            status: Value(_optString(body, 'status') ?? 'opened'),
+            referenceType: Value(_optString(body, 'referenceType')),
+            referenceId: Value(_optString(body, 'referenceId')),
+            sentAt: now,
+            createdAt: now,
+          ),
+        );
+    final row = await (ctx.db.select(
+      ctx.db.messageLog,
+    )..where((t) => t.id.equals(id))).getSingle();
+    return _created({'data': _messageLogJson(row)});
+  });
+
   return (request) async {
     try {
       final response = await router.call(request);
@@ -2740,4 +2894,55 @@ Map<String, dynamic> _cashJson(CashMovement c) => {
   'journalEntryId': c.journalEntryId,
   'occurredAt': c.occurredAt.toUtc().toIso8601String(),
   'createdAt': c.createdAt.toUtc().toIso8601String(),
+};
+
+/// تنقية رقم هاتف إلى صيغة دولية (967 افتراضيًا) — نفس قاعدة التطبيق.
+String? _normalizePhone(String? raw) {
+  if (raw == null) return null;
+  var digits = raw.replaceAll(RegExp(r'[^0-9+]'), '');
+  if (digits.isEmpty) return null;
+  if (digits.startsWith('+')) {
+    digits = digits.substring(1);
+  } else if (digits.startsWith('00')) {
+    digits = digits.substring(2);
+  } else if (digits.startsWith('0')) {
+    digits = '967${digits.substring(1)}';
+  }
+  if (digits.length < 9 || digits.length > 15) return null;
+  if (!RegExp(r'^[0-9]+$').hasMatch(digits)) return null;
+  return digits;
+}
+
+Future<MessageTemplate> _getMessageTemplate(ApiDatabase db, String id) async {
+  final row = await (db.select(
+    db.messageTemplates,
+  )..where((t) => t.id.equals(id))).getSingleOrNull();
+  if (row == null) {
+    throw ApiException(404, 'not_found', 'قالب الرسالة غير موجود');
+  }
+  return row;
+}
+
+Map<String, dynamic> _messageTemplateJson(MessageTemplate t) => {
+  'id': t.id,
+  'name': t.name,
+  'body': t.body,
+  'category': t.category,
+  'createdAt': t.createdAt.toUtc().toIso8601String(),
+  'updatedAt': t.updatedAt.toUtc().toIso8601String(),
+  'archivedAt': t.archivedAt?.toUtc().toIso8601String(),
+};
+
+Map<String, dynamic> _messageLogJson(MessageLogData m) => {
+  'id': m.id,
+  'templateId': m.templateId,
+  'recipientName': m.recipientName,
+  'recipientPhone': m.recipientPhone,
+  'body': m.body,
+  'channel': m.channel,
+  'status': m.status,
+  'referenceType': m.referenceType,
+  'referenceId': m.referenceId,
+  'sentAt': m.sentAt.toUtc().toIso8601String(),
+  'createdAt': m.createdAt.toUtc().toIso8601String(),
 };

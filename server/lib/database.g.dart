@@ -9928,6 +9928,1148 @@ class MaintenancePartsCompanion extends UpdateCompanion<MaintenancePart> {
   }
 }
 
+class $MessageTemplatesTable extends MessageTemplates
+    with TableInfo<$MessageTemplatesTable, MessageTemplate> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MessageTemplatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 100,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 2000,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('عام'),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _archivedAtMeta = const VerificationMeta(
+    'archivedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> archivedAt = GeneratedColumn<DateTime>(
+    'archived_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    body,
+    category,
+    createdAt,
+    updatedAt,
+    archivedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'message_templates';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MessageTemplate> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('archived_at')) {
+      context.handle(
+        _archivedAtMeta,
+        archivedAt.isAcceptableOrUnknown(data['archived_at']!, _archivedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MessageTemplate map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MessageTemplate(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body'],
+      )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      archivedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}archived_at'],
+      ),
+    );
+  }
+
+  @override
+  $MessageTemplatesTable createAlias(String alias) {
+    return $MessageTemplatesTable(attachedDatabase, alias);
+  }
+}
+
+class MessageTemplate extends DataClass implements Insertable<MessageTemplate> {
+  final String id;
+  final String name;
+  final String body;
+  final String category;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? archivedAt;
+  const MessageTemplate({
+    required this.id,
+    required this.name,
+    required this.body,
+    required this.category,
+    required this.createdAt,
+    required this.updatedAt,
+    this.archivedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['body'] = Variable<String>(body);
+    map['category'] = Variable<String>(category);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || archivedAt != null) {
+      map['archived_at'] = Variable<DateTime>(archivedAt);
+    }
+    return map;
+  }
+
+  MessageTemplatesCompanion toCompanion(bool nullToAbsent) {
+    return MessageTemplatesCompanion(
+      id: Value(id),
+      name: Value(name),
+      body: Value(body),
+      category: Value(category),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      archivedAt: archivedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(archivedAt),
+    );
+  }
+
+  factory MessageTemplate.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MessageTemplate(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      body: serializer.fromJson<String>(json['body']),
+      category: serializer.fromJson<String>(json['category']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      archivedAt: serializer.fromJson<DateTime?>(json['archivedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'body': serializer.toJson<String>(body),
+      'category': serializer.toJson<String>(category),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'archivedAt': serializer.toJson<DateTime?>(archivedAt),
+    };
+  }
+
+  MessageTemplate copyWith({
+    String? id,
+    String? name,
+    String? body,
+    String? category,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> archivedAt = const Value.absent(),
+  }) => MessageTemplate(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    body: body ?? this.body,
+    category: category ?? this.category,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    archivedAt: archivedAt.present ? archivedAt.value : this.archivedAt,
+  );
+  MessageTemplate copyWithCompanion(MessageTemplatesCompanion data) {
+    return MessageTemplate(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      body: data.body.present ? data.body.value : this.body,
+      category: data.category.present ? data.category.value : this.category,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      archivedAt: data.archivedAt.present
+          ? data.archivedAt.value
+          : this.archivedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MessageTemplate(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('body: $body, ')
+          ..write('category: $category, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('archivedAt: $archivedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, name, body, category, createdAt, updatedAt, archivedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MessageTemplate &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.body == this.body &&
+          other.category == this.category &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.archivedAt == this.archivedAt);
+}
+
+class MessageTemplatesCompanion extends UpdateCompanion<MessageTemplate> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> body;
+  final Value<String> category;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> archivedAt;
+  final Value<int> rowid;
+  const MessageTemplatesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.body = const Value.absent(),
+    this.category = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.archivedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MessageTemplatesCompanion.insert({
+    required String id,
+    required String name,
+    required String body,
+    this.category = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.archivedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       body = Value(body),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<MessageTemplate> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? body,
+    Expression<String>? category,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? archivedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (body != null) 'body': body,
+      if (category != null) 'category': category,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (archivedAt != null) 'archived_at': archivedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MessageTemplatesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? body,
+    Value<String>? category,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? archivedAt,
+    Value<int>? rowid,
+  }) {
+    return MessageTemplatesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      body: body ?? this.body,
+      category: category ?? this.category,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      archivedAt: archivedAt ?? this.archivedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (archivedAt.present) {
+      map['archived_at'] = Variable<DateTime>(archivedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MessageTemplatesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('body: $body, ')
+          ..write('category: $category, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('archivedAt: $archivedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MessageLogTable extends MessageLog
+    with TableInfo<$MessageLogTable, MessageLogData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MessageLogTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _templateIdMeta = const VerificationMeta(
+    'templateId',
+  );
+  @override
+  late final GeneratedColumn<String> templateId = GeneratedColumn<String>(
+    'template_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _recipientNameMeta = const VerificationMeta(
+    'recipientName',
+  );
+  @override
+  late final GeneratedColumn<String> recipientName = GeneratedColumn<String>(
+    'recipient_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _recipientPhoneMeta = const VerificationMeta(
+    'recipientPhone',
+  );
+  @override
+  late final GeneratedColumn<String> recipientPhone = GeneratedColumn<String>(
+    'recipient_phone',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 4000,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _channelMeta = const VerificationMeta(
+    'channel',
+  );
+  @override
+  late final GeneratedColumn<String> channel = GeneratedColumn<String>(
+    'channel',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('whatsapp'),
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('opened'),
+  );
+  static const VerificationMeta _referenceTypeMeta = const VerificationMeta(
+    'referenceType',
+  );
+  @override
+  late final GeneratedColumn<String> referenceType = GeneratedColumn<String>(
+    'reference_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _referenceIdMeta = const VerificationMeta(
+    'referenceId',
+  );
+  @override
+  late final GeneratedColumn<String> referenceId = GeneratedColumn<String>(
+    'reference_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sentAtMeta = const VerificationMeta('sentAt');
+  @override
+  late final GeneratedColumn<DateTime> sentAt = GeneratedColumn<DateTime>(
+    'sent_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    templateId,
+    recipientName,
+    recipientPhone,
+    body,
+    channel,
+    status,
+    referenceType,
+    referenceId,
+    sentAt,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'message_log';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MessageLogData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('template_id')) {
+      context.handle(
+        _templateIdMeta,
+        templateId.isAcceptableOrUnknown(data['template_id']!, _templateIdMeta),
+      );
+    }
+    if (data.containsKey('recipient_name')) {
+      context.handle(
+        _recipientNameMeta,
+        recipientName.isAcceptableOrUnknown(
+          data['recipient_name']!,
+          _recipientNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('recipient_phone')) {
+      context.handle(
+        _recipientPhoneMeta,
+        recipientPhone.isAcceptableOrUnknown(
+          data['recipient_phone']!,
+          _recipientPhoneMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_recipientPhoneMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    if (data.containsKey('channel')) {
+      context.handle(
+        _channelMeta,
+        channel.isAcceptableOrUnknown(data['channel']!, _channelMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('reference_type')) {
+      context.handle(
+        _referenceTypeMeta,
+        referenceType.isAcceptableOrUnknown(
+          data['reference_type']!,
+          _referenceTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reference_id')) {
+      context.handle(
+        _referenceIdMeta,
+        referenceId.isAcceptableOrUnknown(
+          data['reference_id']!,
+          _referenceIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sent_at')) {
+      context.handle(
+        _sentAtMeta,
+        sentAt.isAcceptableOrUnknown(data['sent_at']!, _sentAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sentAtMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MessageLogData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MessageLogData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      templateId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}template_id'],
+      ),
+      recipientName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recipient_name'],
+      ),
+      recipientPhone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recipient_phone'],
+      )!,
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body'],
+      )!,
+      channel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}channel'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      referenceType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reference_type'],
+      ),
+      referenceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reference_id'],
+      ),
+      sentAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}sent_at'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $MessageLogTable createAlias(String alias) {
+    return $MessageLogTable(attachedDatabase, alias);
+  }
+}
+
+class MessageLogData extends DataClass implements Insertable<MessageLogData> {
+  final String id;
+  final String? templateId;
+  final String? recipientName;
+  final String recipientPhone;
+  final String body;
+  final String channel;
+  final String status;
+  final String? referenceType;
+  final String? referenceId;
+  final DateTime sentAt;
+  final DateTime createdAt;
+  const MessageLogData({
+    required this.id,
+    this.templateId,
+    this.recipientName,
+    required this.recipientPhone,
+    required this.body,
+    required this.channel,
+    required this.status,
+    this.referenceType,
+    this.referenceId,
+    required this.sentAt,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || templateId != null) {
+      map['template_id'] = Variable<String>(templateId);
+    }
+    if (!nullToAbsent || recipientName != null) {
+      map['recipient_name'] = Variable<String>(recipientName);
+    }
+    map['recipient_phone'] = Variable<String>(recipientPhone);
+    map['body'] = Variable<String>(body);
+    map['channel'] = Variable<String>(channel);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || referenceType != null) {
+      map['reference_type'] = Variable<String>(referenceType);
+    }
+    if (!nullToAbsent || referenceId != null) {
+      map['reference_id'] = Variable<String>(referenceId);
+    }
+    map['sent_at'] = Variable<DateTime>(sentAt);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  MessageLogCompanion toCompanion(bool nullToAbsent) {
+    return MessageLogCompanion(
+      id: Value(id),
+      templateId: templateId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(templateId),
+      recipientName: recipientName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recipientName),
+      recipientPhone: Value(recipientPhone),
+      body: Value(body),
+      channel: Value(channel),
+      status: Value(status),
+      referenceType: referenceType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(referenceType),
+      referenceId: referenceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(referenceId),
+      sentAt: Value(sentAt),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory MessageLogData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MessageLogData(
+      id: serializer.fromJson<String>(json['id']),
+      templateId: serializer.fromJson<String?>(json['templateId']),
+      recipientName: serializer.fromJson<String?>(json['recipientName']),
+      recipientPhone: serializer.fromJson<String>(json['recipientPhone']),
+      body: serializer.fromJson<String>(json['body']),
+      channel: serializer.fromJson<String>(json['channel']),
+      status: serializer.fromJson<String>(json['status']),
+      referenceType: serializer.fromJson<String?>(json['referenceType']),
+      referenceId: serializer.fromJson<String?>(json['referenceId']),
+      sentAt: serializer.fromJson<DateTime>(json['sentAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'templateId': serializer.toJson<String?>(templateId),
+      'recipientName': serializer.toJson<String?>(recipientName),
+      'recipientPhone': serializer.toJson<String>(recipientPhone),
+      'body': serializer.toJson<String>(body),
+      'channel': serializer.toJson<String>(channel),
+      'status': serializer.toJson<String>(status),
+      'referenceType': serializer.toJson<String?>(referenceType),
+      'referenceId': serializer.toJson<String?>(referenceId),
+      'sentAt': serializer.toJson<DateTime>(sentAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  MessageLogData copyWith({
+    String? id,
+    Value<String?> templateId = const Value.absent(),
+    Value<String?> recipientName = const Value.absent(),
+    String? recipientPhone,
+    String? body,
+    String? channel,
+    String? status,
+    Value<String?> referenceType = const Value.absent(),
+    Value<String?> referenceId = const Value.absent(),
+    DateTime? sentAt,
+    DateTime? createdAt,
+  }) => MessageLogData(
+    id: id ?? this.id,
+    templateId: templateId.present ? templateId.value : this.templateId,
+    recipientName: recipientName.present
+        ? recipientName.value
+        : this.recipientName,
+    recipientPhone: recipientPhone ?? this.recipientPhone,
+    body: body ?? this.body,
+    channel: channel ?? this.channel,
+    status: status ?? this.status,
+    referenceType: referenceType.present
+        ? referenceType.value
+        : this.referenceType,
+    referenceId: referenceId.present ? referenceId.value : this.referenceId,
+    sentAt: sentAt ?? this.sentAt,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  MessageLogData copyWithCompanion(MessageLogCompanion data) {
+    return MessageLogData(
+      id: data.id.present ? data.id.value : this.id,
+      templateId: data.templateId.present
+          ? data.templateId.value
+          : this.templateId,
+      recipientName: data.recipientName.present
+          ? data.recipientName.value
+          : this.recipientName,
+      recipientPhone: data.recipientPhone.present
+          ? data.recipientPhone.value
+          : this.recipientPhone,
+      body: data.body.present ? data.body.value : this.body,
+      channel: data.channel.present ? data.channel.value : this.channel,
+      status: data.status.present ? data.status.value : this.status,
+      referenceType: data.referenceType.present
+          ? data.referenceType.value
+          : this.referenceType,
+      referenceId: data.referenceId.present
+          ? data.referenceId.value
+          : this.referenceId,
+      sentAt: data.sentAt.present ? data.sentAt.value : this.sentAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MessageLogData(')
+          ..write('id: $id, ')
+          ..write('templateId: $templateId, ')
+          ..write('recipientName: $recipientName, ')
+          ..write('recipientPhone: $recipientPhone, ')
+          ..write('body: $body, ')
+          ..write('channel: $channel, ')
+          ..write('status: $status, ')
+          ..write('referenceType: $referenceType, ')
+          ..write('referenceId: $referenceId, ')
+          ..write('sentAt: $sentAt, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    templateId,
+    recipientName,
+    recipientPhone,
+    body,
+    channel,
+    status,
+    referenceType,
+    referenceId,
+    sentAt,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MessageLogData &&
+          other.id == this.id &&
+          other.templateId == this.templateId &&
+          other.recipientName == this.recipientName &&
+          other.recipientPhone == this.recipientPhone &&
+          other.body == this.body &&
+          other.channel == this.channel &&
+          other.status == this.status &&
+          other.referenceType == this.referenceType &&
+          other.referenceId == this.referenceId &&
+          other.sentAt == this.sentAt &&
+          other.createdAt == this.createdAt);
+}
+
+class MessageLogCompanion extends UpdateCompanion<MessageLogData> {
+  final Value<String> id;
+  final Value<String?> templateId;
+  final Value<String?> recipientName;
+  final Value<String> recipientPhone;
+  final Value<String> body;
+  final Value<String> channel;
+  final Value<String> status;
+  final Value<String?> referenceType;
+  final Value<String?> referenceId;
+  final Value<DateTime> sentAt;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const MessageLogCompanion({
+    this.id = const Value.absent(),
+    this.templateId = const Value.absent(),
+    this.recipientName = const Value.absent(),
+    this.recipientPhone = const Value.absent(),
+    this.body = const Value.absent(),
+    this.channel = const Value.absent(),
+    this.status = const Value.absent(),
+    this.referenceType = const Value.absent(),
+    this.referenceId = const Value.absent(),
+    this.sentAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MessageLogCompanion.insert({
+    required String id,
+    this.templateId = const Value.absent(),
+    this.recipientName = const Value.absent(),
+    required String recipientPhone,
+    required String body,
+    this.channel = const Value.absent(),
+    this.status = const Value.absent(),
+    this.referenceType = const Value.absent(),
+    this.referenceId = const Value.absent(),
+    required DateTime sentAt,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       recipientPhone = Value(recipientPhone),
+       body = Value(body),
+       sentAt = Value(sentAt),
+       createdAt = Value(createdAt);
+  static Insertable<MessageLogData> custom({
+    Expression<String>? id,
+    Expression<String>? templateId,
+    Expression<String>? recipientName,
+    Expression<String>? recipientPhone,
+    Expression<String>? body,
+    Expression<String>? channel,
+    Expression<String>? status,
+    Expression<String>? referenceType,
+    Expression<String>? referenceId,
+    Expression<DateTime>? sentAt,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (templateId != null) 'template_id': templateId,
+      if (recipientName != null) 'recipient_name': recipientName,
+      if (recipientPhone != null) 'recipient_phone': recipientPhone,
+      if (body != null) 'body': body,
+      if (channel != null) 'channel': channel,
+      if (status != null) 'status': status,
+      if (referenceType != null) 'reference_type': referenceType,
+      if (referenceId != null) 'reference_id': referenceId,
+      if (sentAt != null) 'sent_at': sentAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MessageLogCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? templateId,
+    Value<String?>? recipientName,
+    Value<String>? recipientPhone,
+    Value<String>? body,
+    Value<String>? channel,
+    Value<String>? status,
+    Value<String?>? referenceType,
+    Value<String?>? referenceId,
+    Value<DateTime>? sentAt,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return MessageLogCompanion(
+      id: id ?? this.id,
+      templateId: templateId ?? this.templateId,
+      recipientName: recipientName ?? this.recipientName,
+      recipientPhone: recipientPhone ?? this.recipientPhone,
+      body: body ?? this.body,
+      channel: channel ?? this.channel,
+      status: status ?? this.status,
+      referenceType: referenceType ?? this.referenceType,
+      referenceId: referenceId ?? this.referenceId,
+      sentAt: sentAt ?? this.sentAt,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (templateId.present) {
+      map['template_id'] = Variable<String>(templateId.value);
+    }
+    if (recipientName.present) {
+      map['recipient_name'] = Variable<String>(recipientName.value);
+    }
+    if (recipientPhone.present) {
+      map['recipient_phone'] = Variable<String>(recipientPhone.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (channel.present) {
+      map['channel'] = Variable<String>(channel.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (referenceType.present) {
+      map['reference_type'] = Variable<String>(referenceType.value);
+    }
+    if (referenceId.present) {
+      map['reference_id'] = Variable<String>(referenceId.value);
+    }
+    if (sentAt.present) {
+      map['sent_at'] = Variable<DateTime>(sentAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MessageLogCompanion(')
+          ..write('id: $id, ')
+          ..write('templateId: $templateId, ')
+          ..write('recipientName: $recipientName, ')
+          ..write('recipientPhone: $recipientPhone, ')
+          ..write('body: $body, ')
+          ..write('channel: $channel, ')
+          ..write('status: $status, ')
+          ..write('referenceType: $referenceType, ')
+          ..write('referenceId: $referenceId, ')
+          ..write('sentAt: $sentAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$ApiDatabase extends GeneratedDatabase {
   _$ApiDatabase(QueryExecutor e) : super(e);
   $ApiDatabaseManager get managers => $ApiDatabaseManager(this);
@@ -9954,6 +11096,10 @@ abstract class _$ApiDatabase extends GeneratedDatabase {
   late final $MaintenancePartsTable maintenanceParts = $MaintenancePartsTable(
     this,
   );
+  late final $MessageTemplatesTable messageTemplates = $MessageTemplatesTable(
+    this,
+  );
+  late final $MessageLogTable messageLog = $MessageLogTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -9975,6 +11121,8 @@ abstract class _$ApiDatabase extends GeneratedDatabase {
     projectInvoices,
     maintenanceOrders,
     maintenanceParts,
+    messageTemplates,
+    messageLog,
   ];
 }
 
@@ -14944,6 +16092,592 @@ typedef $$MaintenancePartsTableProcessedTableManager =
       MaintenancePart,
       PrefetchHooks Function()
     >;
+typedef $$MessageTemplatesTableCreateCompanionBuilder =
+    MessageTemplatesCompanion Function({
+      required String id,
+      required String name,
+      required String body,
+      Value<String> category,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> archivedAt,
+      Value<int> rowid,
+    });
+typedef $$MessageTemplatesTableUpdateCompanionBuilder =
+    MessageTemplatesCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> body,
+      Value<String> category,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> archivedAt,
+      Value<int> rowid,
+    });
+
+class $$MessageTemplatesTableFilterComposer
+    extends Composer<_$ApiDatabase, $MessageTemplatesTable> {
+  $$MessageTemplatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MessageTemplatesTableOrderingComposer
+    extends Composer<_$ApiDatabase, $MessageTemplatesTable> {
+  $$MessageTemplatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MessageTemplatesTableAnnotationComposer
+    extends Composer<_$ApiDatabase, $MessageTemplatesTable> {
+  $$MessageTemplatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$MessageTemplatesTableTableManager
+    extends
+        RootTableManager<
+          _$ApiDatabase,
+          $MessageTemplatesTable,
+          MessageTemplate,
+          $$MessageTemplatesTableFilterComposer,
+          $$MessageTemplatesTableOrderingComposer,
+          $$MessageTemplatesTableAnnotationComposer,
+          $$MessageTemplatesTableCreateCompanionBuilder,
+          $$MessageTemplatesTableUpdateCompanionBuilder,
+          (
+            MessageTemplate,
+            BaseReferences<
+              _$ApiDatabase,
+              $MessageTemplatesTable,
+              MessageTemplate
+            >,
+          ),
+          MessageTemplate,
+          PrefetchHooks Function()
+        > {
+  $$MessageTemplatesTableTableManager(
+    _$ApiDatabase db,
+    $MessageTemplatesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MessageTemplatesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MessageTemplatesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MessageTemplatesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> archivedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MessageTemplatesCompanion(
+                id: id,
+                name: name,
+                body: body,
+                category: category,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                archivedAt: archivedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required String body,
+                Value<String> category = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> archivedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MessageTemplatesCompanion.insert(
+                id: id,
+                name: name,
+                body: body,
+                category: category,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                archivedAt: archivedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MessageTemplatesTable, MessageTemplate>(table),
+                  BaseReferences<
+                    _$ApiDatabase,
+                    $MessageTemplatesTable,
+                    MessageTemplate
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MessageTemplatesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$ApiDatabase,
+      $MessageTemplatesTable,
+      MessageTemplate,
+      $$MessageTemplatesTableFilterComposer,
+      $$MessageTemplatesTableOrderingComposer,
+      $$MessageTemplatesTableAnnotationComposer,
+      $$MessageTemplatesTableCreateCompanionBuilder,
+      $$MessageTemplatesTableUpdateCompanionBuilder,
+      (
+        MessageTemplate,
+        BaseReferences<_$ApiDatabase, $MessageTemplatesTable, MessageTemplate>,
+      ),
+      MessageTemplate,
+      PrefetchHooks Function()
+    >;
+typedef $$MessageLogTableCreateCompanionBuilder = MessageLogCompanion Function({
+  required String id,
+  Value<String?> templateId,
+  Value<String?> recipientName,
+  required String recipientPhone,
+  required String body,
+  Value<String> channel,
+  Value<String> status,
+  Value<String?> referenceType,
+  Value<String?> referenceId,
+  required DateTime sentAt,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $$MessageLogTableUpdateCompanionBuilder = MessageLogCompanion Function({
+  Value<String> id,
+  Value<String?> templateId,
+  Value<String?> recipientName,
+  Value<String> recipientPhone,
+  Value<String> body,
+  Value<String> channel,
+  Value<String> status,
+  Value<String?> referenceType,
+  Value<String?> referenceId,
+  Value<DateTime> sentAt,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+class $$MessageLogTableFilterComposer
+    extends Composer<_$ApiDatabase, $MessageLogTable> {
+  $$MessageLogTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get templateId => $composableBuilder(
+    column: $table.templateId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recipientName => $composableBuilder(
+    column: $table.recipientName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recipientPhone => $composableBuilder(
+    column: $table.recipientPhone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get channel => $composableBuilder(
+    column: $table.channel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get referenceType => $composableBuilder(
+    column: $table.referenceType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get referenceId => $composableBuilder(
+    column: $table.referenceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get sentAt => $composableBuilder(
+    column: $table.sentAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MessageLogTableOrderingComposer
+    extends Composer<_$ApiDatabase, $MessageLogTable> {
+  $$MessageLogTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get templateId => $composableBuilder(
+    column: $table.templateId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recipientName => $composableBuilder(
+    column: $table.recipientName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recipientPhone => $composableBuilder(
+    column: $table.recipientPhone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get channel => $composableBuilder(
+    column: $table.channel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get referenceType => $composableBuilder(
+    column: $table.referenceType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get referenceId => $composableBuilder(
+    column: $table.referenceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get sentAt => $composableBuilder(
+    column: $table.sentAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MessageLogTableAnnotationComposer
+    extends Composer<_$ApiDatabase, $MessageLogTable> {
+  $$MessageLogTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get templateId => $composableBuilder(
+    column: $table.templateId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get recipientName => $composableBuilder(
+    column: $table.recipientName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get recipientPhone => $composableBuilder(
+    column: $table.recipientPhone,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<String> get channel =>
+      $composableBuilder(column: $table.channel, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get referenceType => $composableBuilder(
+    column: $table.referenceType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get referenceId => $composableBuilder(
+    column: $table.referenceId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get sentAt =>
+      $composableBuilder(column: $table.sentAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$MessageLogTableTableManager
+    extends
+        RootTableManager<
+          _$ApiDatabase,
+          $MessageLogTable,
+          MessageLogData,
+          $$MessageLogTableFilterComposer,
+          $$MessageLogTableOrderingComposer,
+          $$MessageLogTableAnnotationComposer,
+          $$MessageLogTableCreateCompanionBuilder,
+          $$MessageLogTableUpdateCompanionBuilder,
+          (
+            MessageLogData,
+            BaseReferences<_$ApiDatabase, $MessageLogTable, MessageLogData>,
+          ),
+          MessageLogData,
+          PrefetchHooks Function()
+        > {
+  $$MessageLogTableTableManager(_$ApiDatabase db, $MessageLogTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MessageLogTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MessageLogTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MessageLogTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> templateId = const Value.absent(),
+                Value<String?> recipientName = const Value.absent(),
+                Value<String> recipientPhone = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<String> channel = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> referenceType = const Value.absent(),
+                Value<String?> referenceId = const Value.absent(),
+                Value<DateTime> sentAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MessageLogCompanion(
+                id: id,
+                templateId: templateId,
+                recipientName: recipientName,
+                recipientPhone: recipientPhone,
+                body: body,
+                channel: channel,
+                status: status,
+                referenceType: referenceType,
+                referenceId: referenceId,
+                sentAt: sentAt,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> templateId = const Value.absent(),
+                Value<String?> recipientName = const Value.absent(),
+                required String recipientPhone,
+                required String body,
+                Value<String> channel = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> referenceType = const Value.absent(),
+                Value<String?> referenceId = const Value.absent(),
+                required DateTime sentAt,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => MessageLogCompanion.insert(
+                id: id,
+                templateId: templateId,
+                recipientName: recipientName,
+                recipientPhone: recipientPhone,
+                body: body,
+                channel: channel,
+                status: status,
+                referenceType: referenceType,
+                referenceId: referenceId,
+                sentAt: sentAt,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MessageLogTable, MessageLogData>(table),
+                  BaseReferences<
+                    _$ApiDatabase,
+                    $MessageLogTable,
+                    MessageLogData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MessageLogTableProcessedTableManager =
+    ProcessedTableManager<
+      _$ApiDatabase,
+      $MessageLogTable,
+      MessageLogData,
+      $$MessageLogTableFilterComposer,
+      $$MessageLogTableOrderingComposer,
+      $$MessageLogTableAnnotationComposer,
+      $$MessageLogTableCreateCompanionBuilder,
+      $$MessageLogTableUpdateCompanionBuilder,
+      (
+        MessageLogData,
+        BaseReferences<_$ApiDatabase, $MessageLogTable, MessageLogData>,
+      ),
+      MessageLogData,
+      PrefetchHooks Function()
+    >;
 
 class $ApiDatabaseManager {
   final _$ApiDatabase _db;
@@ -14980,4 +16714,8 @@ class $ApiDatabaseManager {
       $$MaintenanceOrdersTableTableManager(_db, _db.maintenanceOrders);
   $$MaintenancePartsTableTableManager get maintenanceParts =>
       $$MaintenancePartsTableTableManager(_db, _db.maintenanceParts);
+  $$MessageTemplatesTableTableManager get messageTemplates =>
+      $$MessageTemplatesTableTableManager(_db, _db.messageTemplates);
+  $$MessageLogTableTableManager get messageLog =>
+      $$MessageLogTableTableManager(_db, _db.messageLog);
 }

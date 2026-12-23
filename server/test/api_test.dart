@@ -570,4 +570,65 @@ void main() {
     final missing = await call('GET', '/api/v1/projects/غير-موجود');
     expect(missing.statusCode, 404);
   });
+
+  test('مراسلات WhatsApp: قوالب وسجل رسائل مع تنقية الهاتف', () async {
+    final tpl = await call(
+      'POST',
+      '/api/v1/message-templates',
+      body: {'name': 'تذكير', 'body': 'مرحبًا {name}', 'category': 'تذكير'},
+    );
+    expect(tpl.statusCode, 201);
+    final tplId = (await jsonBody(tpl))['data']['id'] as String;
+
+    final bad = await call(
+      'POST',
+      '/api/v1/message-templates',
+      body: {'name': 'ناقص'},
+    );
+    expect(bad.statusCode, 400);
+
+    final upd = await call(
+      'PUT',
+      '/api/v1/message-templates/$tplId',
+      body: {'name': 'تذكير دفع', 'body': 'مرحبًا {name} تذكير'},
+    );
+    expect(upd.statusCode, 200);
+    expect((await jsonBody(upd))['data']['name'], 'تذكير دفع');
+
+    final msg = await call(
+      'POST',
+      '/api/v1/messages',
+      body: {
+        'templateId': tplId,
+        'recipientName': 'أحمد',
+        'recipientPhone': '0771234567',
+        'body': 'مرحبًا أحمد',
+        'referenceType': 'invoice',
+        'referenceId': 'inv-1',
+      },
+    );
+    expect(msg.statusCode, 201);
+    expect((await jsonBody(msg))['data']['recipientPhone'], '967771234567');
+
+    final badPhone = await call(
+      'POST',
+      '/api/v1/messages',
+      body: {'recipientPhone': '12', 'body': 'x'},
+    );
+    expect(badPhone.statusCode, 400);
+
+    final list =
+        (await jsonBody(
+              await call('GET', '/api/v1/messages?phone=+967771234567'),
+            ))['data']
+            as List;
+    expect(list, hasLength(1));
+
+    final del = await call('DELETE', '/api/v1/message-templates/$tplId');
+    expect(del.statusCode, 200);
+    final afterDel =
+        (await jsonBody(await call('GET', '/api/v1/message-templates')))['data']
+            as List;
+    expect(afterDel.where((t) => t['id'] == tplId), isEmpty);
+  });
 }

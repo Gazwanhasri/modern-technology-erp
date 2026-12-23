@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/app_database.dart';
 import '../data/accounting_repository.dart';
 import '../data/invoices_repository.dart';
+import '../data/messaging_repository.dart';
 import '../data/operations_repository.dart';
 import '../data/parties_repository.dart';
 import '../data/products_repository.dart';
@@ -16,6 +17,7 @@ import '../features/placeholder/placeholder_page.dart';
 import '../features/products/products_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/suppliers/suppliers_page.dart';
+import '../features/whatsapp/whatsapp_page.dart';
 import '../shared/brand_logo.dart';
 import 'sections.dart';
 import 'theme.dart';
@@ -52,6 +54,7 @@ class _AppShellState extends State<AppShell> {
   );
   late final _projects = ProjectsRepository(widget.database);
   late final _maintenance = MaintenanceRepository(widget.database);
+  late final _messaging = MessagingRepository(widget.database);
 
   Section _current = Section.dashboard;
 
@@ -74,6 +77,7 @@ class _AppShellState extends State<AppShell> {
       customers: _customers,
       suppliers: _suppliers,
       products: _products,
+      messaging: _messaging,
     ),
     Section.customers => CustomersPage(repository: _customers),
     Section.suppliers => SuppliersPage(repository: _suppliers),
@@ -88,7 +92,9 @@ class _AppShellState extends State<AppShell> {
       customers: _customers,
       products: _products,
       invoices: _invoices,
+      messaging: _messaging,
     ),
+    Section.whatsapp => WhatsAppPage(messaging: _messaging),
     _ => PlaceholderPage(section: _current),
   };
 

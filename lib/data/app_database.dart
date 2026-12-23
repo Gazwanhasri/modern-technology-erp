@@ -6,6 +6,7 @@ import 'tables.dart';
 import 'invoice_tables.dart';
 import 'accounting_tables.dart';
 import 'operations_tables.dart';
+import 'messaging_tables.dart';
 
 part 'app_database.g.dart';
 
@@ -31,6 +32,8 @@ part 'app_database.g.dart';
     ProjectInvoices,
     MaintenanceOrders,
     MaintenanceParts,
+    MessageTemplates,
+    MessageLog,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -54,7 +57,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.withExecutor(super.executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -80,6 +83,10 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(projectInvoices);
         await m.createTable(maintenanceOrders);
         await m.createTable(maintenanceParts);
+      }
+      if (from < 5) {
+        await m.createTable(messageTemplates);
+        await m.createTable(messageLog);
       }
     },
     beforeOpen: (details) async {

@@ -26,6 +26,8 @@ part 'database.g.dart';
     ProjectInvoices,
     MaintenanceOrders,
     MaintenanceParts,
+    MessageTemplates,
+    MessageLog,
   ],
 )
 class ApiDatabase extends _$ApiDatabase {
@@ -39,7 +41,7 @@ class ApiDatabase extends _$ApiDatabase {
   factory ApiDatabase.inMemory() => ApiDatabase(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -65,6 +67,10 @@ class ApiDatabase extends _$ApiDatabase {
         await m.createTable(projectInvoices);
         await m.createTable(maintenanceOrders);
         await m.createTable(maintenanceParts);
+      }
+      if (from < 5) {
+        await m.createTable(messageTemplates);
+        await m.createTable(messageLog);
       }
     },
     beforeOpen: (details) async {

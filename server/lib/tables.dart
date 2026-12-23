@@ -252,3 +252,33 @@ class MaintenanceParts extends Table {
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
+
+// ---------- المرحلة 7: قوالب وسجل مراسلات WhatsApp ----------
+
+class MessageTemplates extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text().withLength(min: 1, max: 100)();
+  TextColumn get body => text().withLength(min: 1, max: 2000)();
+  TextColumn get category => text().withDefault(const Constant('عام'))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get archivedAt => dateTime().nullable()();
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class MessageLog extends Table {
+  TextColumn get id => text()();
+  TextColumn get templateId => text().nullable()();
+  TextColumn get recipientName => text().nullable()();
+  TextColumn get recipientPhone => text()();
+  TextColumn get body => text().withLength(min: 1, max: 4000)();
+  TextColumn get channel => text().withDefault(const Constant('whatsapp'))();
+  TextColumn get status => text().withDefault(const Constant('opened'))();
+  TextColumn get referenceType => text().nullable()();
+  TextColumn get referenceId => text().nullable()();
+  DateTimeColumn get sentAt => dateTime()();
+  DateTimeColumn get createdAt => dateTime()();
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}

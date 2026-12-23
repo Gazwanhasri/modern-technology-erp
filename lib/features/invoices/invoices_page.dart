@@ -7,10 +7,12 @@ import '../../core/validators.dart' as v;
 import '../../data/app_database.dart';
 import '../../data/invoice_tables.dart';
 import '../../data/invoices_repository.dart';
+import '../../data/messaging_repository.dart';
 import '../../data/parties_repository.dart';
 import '../../data/products_repository.dart';
 import '../../printing/invoice_pdf.dart';
 import '../../shared/empty_state.dart';
+import '../../whatsapp/launcher.dart';
 
 /// صفحة الفواتير: تبويبا بيع/شراء، قائمة، إنشاء، تفاصيل، دفع، إلغاء، طباعة.
 class InvoicesPage extends StatefulWidget {
@@ -20,12 +22,14 @@ class InvoicesPage extends StatefulWidget {
     required this.customers,
     required this.suppliers,
     required this.products,
+    required this.messaging,
   });
 
   final InvoicesRepository invoices;
   final CustomersRepository customers;
   final SuppliersRepository suppliers;
   final ProductsRepository products;
+  final MessagingRepository messaging;
 
   @override
   State<InvoicesPage> createState() => _InvoicesPageState();
@@ -178,8 +182,13 @@ class _InvoicesPageState extends State<InvoicesPage> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) =>
-          InvoiceDetailsSheet(repository: widget.invoices, invoiceId: id),
+      builder: (_) => InvoiceDetailsSheet(
+        repository: widget.invoices,
+        invoiceId: id,
+        messaging: widget.messaging,
+        customers: widget.customers,
+        suppliers: widget.suppliers,
+      ),
     );
   }
 }
@@ -565,10 +574,16 @@ class InvoiceDetailsSheet extends StatelessWidget {
     super.key,
     required this.repository,
     required this.invoiceId,
+    required this.messaging,
+    required this.customers,
+    required this.suppliers,
   });
 
   final InvoicesRepository repository;
   final String invoiceId;
+  final MessagingRepository messaging;
+  final CustomersRepository customers;
+  final SuppliersRepository suppliers;
 
   @override
   Widget build(BuildContext context) {
@@ -630,6 +645,11 @@ class InvoiceDetailsSheet extends StatelessWidget {
                       icon: const Icon(Icons.print_outlined),
                       label: const Text('طباعة / PDF'),
                     ),
+                    OutlinedButton.icon(
+                      onPressed: () => _sendWhatsApp(context, inv, remaining),
+                      icon: const Icon(Icons.chat_outlined),
+                      label: const Text('WhatsApp'),
+                    ),
                     if (!cancelled && remaining > 0)
                       OutlinedButton.icon(
                         onPressed: () => _pay(context, inv),
@@ -649,6 +669,71 @@ class InvoiceDetailsSheet extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  /// إرسال تفاصيل الفاتورة عبر WhatsApp: يجلب هاتف الطرف من مستودعه،
+  /// يبني نصًا من القالب الافتراضي، يفتح الرابط، ويسجل الرسالة.
+  Future<void> _sendWhatsApp(
+    BuildContext context,
+    Invoice inv,
+    int remaining,
+  ) async {
+    String? phone;
+    if (inv.kind == 'sale') {
+      final rows = await customers.watchActive().first;
+      final archived = await customers.watchArchived().first;
+      final found = [...rows, ...archived].where((c) => c.id == inv.partyId);
+      if (found.isNotEmpty) phone = found.first.phone;
+    } else {
+      final rows = await suppliers.watchActive().first;
+      final archived = await suppliers.watchArchived().first;
+      final found = [...rows, ...archived].where((c) => c.id == inv.partyId);
+      if (found.isNotEmpty) phone = found.first.phone;
+    }
+    if (!context.mounted) return;
+    final normalized = normalizePhone(phone);
+    if (normalized == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            phone == null
+                ? 'لا يوجد رقم هاتف مسجل لهذا الطرف'
+                : 'رقم هاتف الطرف غير صالح',
+          ),
+        ),
+      );
+      return;
+    }
+    final body = remaining > 0
+        ? renderTemplate(defaultTemplates[1].body, {
+            'name': inv.partyName,
+            'remaining': formatMoney(remaining),
+            'number': inv.number,
+            'total': formatMoney(inv.totalMinor),
+          })
+        : renderTemplate(defaultTemplates[0].body, {
+            'name': inv.partyName,
+            'number': inv.number,
+            'total': formatMoney(inv.totalMinor),
+            'remaining': formatMoney(remaining),
+          });
+    final opened = await openExternal(whatsappUri(normalized, body));
+    if (!context.mounted) return;
+    if (!opened) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر فتح WhatsApp على هذا الجهاز')),
+      );
+      return;
+    }
+    await messaging.logMessage(
+      MessageLogDraft(
+        recipientName: inv.partyName,
+        recipientPhone: normalized,
+        body: body,
+        referenceType: 'invoice',
+        referenceId: inv.id,
+      ),
     );
   }
 

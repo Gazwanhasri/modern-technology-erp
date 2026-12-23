@@ -5,11 +5,13 @@ import '../../core/validators.dart' as v;
 import '../../data/app_database.dart';
 import '../../data/invoice_tables.dart';
 import '../../data/invoices_repository.dart';
+import '../../data/messaging_repository.dart';
 import '../../data/operations_repository.dart';
 import '../../data/operations_tables.dart';
 import '../../data/parties_repository.dart';
 import '../../data/products_repository.dart';
 import '../../shared/entity_list.dart';
+import '../../whatsapp/launcher.dart';
 import '../projects/projects_page.dart' show fmtDate;
 
 String maintenanceStatusLabel(String status) => switch (status) {
@@ -29,12 +31,14 @@ class MaintenancePage extends StatelessWidget {
     required this.customers,
     required this.products,
     required this.invoices,
+    required this.messaging,
   });
 
   final MaintenanceRepository maintenance;
   final CustomersRepository customers;
   final ProductsRepository products;
   final InvoicesRepository invoices;
+  final MessagingRepository messaging;
 
   Future<void> _showForm(
     BuildContext context, {
@@ -70,6 +74,7 @@ class MaintenancePage extends StatelessWidget {
         products: products,
         invoices: invoices,
         customers: customers,
+        messaging: messaging,
         orderId: order.id,
       ),
     );
@@ -401,6 +406,7 @@ class MaintenanceDetailsSheet extends StatelessWidget {
     required this.products,
     required this.invoices,
     required this.customers,
+    required this.messaging,
     required this.orderId,
   });
 
@@ -408,6 +414,7 @@ class MaintenanceDetailsSheet extends StatelessWidget {
   final ProductsRepository products;
   final InvoicesRepository invoices;
   final CustomersRepository customers;
+  final MessagingRepository messaging;
   final String orderId;
 
   @override
@@ -702,6 +709,11 @@ class MaintenanceDetailsSheet extends StatelessWidget {
               ),
               onPressed: () => _createInvoice(context, s),
             ),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.chat_outlined),
+              label: const Text('WhatsApp'),
+              onPressed: () => _sendWhatsApp(context, o),
+            ),
             if (o.invoiceId == null)
               OutlinedButton.icon(
                 icon: const Icon(Icons.link),
@@ -711,6 +723,43 @@ class MaintenanceDetailsSheet extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+
+  /// إشعار العميل عبر WhatsApp: قالب «جاهز للاستلام» عند الجاهزية
+  /// وإلا قالب «استلام الطلب»، بهاتف الطلب المسجل.
+  Future<void> _sendWhatsApp(BuildContext context, MaintenanceOrder o) async {
+    final normalized = normalizePhone(o.phone);
+    if (normalized == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('لا يوجد رقم هاتف صالح في طلب الصيانة')),
+      );
+      return;
+    }
+    final template = o.status == 'ready' || o.status == 'delivered'
+        ? defaultTemplates[2]
+        : defaultTemplates[3];
+    final body = renderTemplate(template.body, {
+      'name': o.customerName ?? 'عميلنا العزيز',
+      'device': o.device,
+      'number': o.number,
+    });
+    final opened = await openExternal(whatsappUri(normalized, body));
+    if (!context.mounted) return;
+    if (!opened) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر فتح WhatsApp على هذا الجهاز')),
+      );
+      return;
+    }
+    await messaging.logMessage(
+      MessageLogDraft(
+        recipientName: o.customerName,
+        recipientPhone: normalized,
+        body: body,
+        referenceType: 'maintenance',
+        referenceId: o.id,
+      ),
     );
   }
 

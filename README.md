@@ -9,9 +9,10 @@
 - المرحلة 4 (منجزة): فواتير البيع والشراء (بنود ديناميكية، خصم وضريبة)، تحديث المخزون وحركاته تلقائيًا، تسجيل الدفعات، إلغاء الفاتورة وعكس المخزون، طباعة PDF عربية RTL بخط Tajawal، ولوحة تحكم بمؤشرات حقيقية ورسم مبيعات/مشتريات آخر 7 أيام.
 - المرحلة 5 (منجزة): محاسبة مزدوجة (شجرة حسابات نظامية، قيود متوازنة تُنشأ تلقائيًا من الفواتير والدفعات والأرصدة الافتتاحية، عكس القيود عند الإلغاء)، صندوق بحركات واردة/صادرة، ميزان مراجعة، وكشوف حساب للعملاء والموردين. منع تجاوز الدفع لإجمالي الفاتورة.
 - المرحلة 6 (منجزة): المشاريع (حالات محكومة، بنود تقدم، مصروفات مباشرة، ربط فواتير، ملخص مالي وهامش ومتابعة ميزانية) والصيانة (أرقام MNT متسلسلة، دورة حالة، تشخيص وعمالة وقطع، ربط بفاتورة بيع، تنبيه متأخرات).
+- المرحلة 7 (منجزة): مراسلات WhatsApp عبر روابط wa.me الرسمية — قوالب عربية جاهزة وقابلة للتحرير بمتغيرات، تنقية أرقام دولية، سجل مراسلات مرتبط بالفواتير والصيانة، وأزرار إرسال سياقية في تفاصيل الفاتورة وطلب الصيانة. الإرسال التلقائي عبر WhatsApp Business API يحتاج حساب Meta (خارج النطاق الحالي).
 - خادم API (منجز): Dart/Shelf + SQLite في `server/` — نفس العمليات عبر HTTP مع مصادقة بمفتاح API، بما فيها مسارات المحاسبة والصندوق والكشوف.
 - Postman (منجز): مجموعة وبيئتان جاهزتان في `docs/postman/` — انظر `docs/POSTMAN.md`.
-- المتبقي: المرحلة 7 WhatsApp، 8 المزامنة والنسخ والأمان، 9 التقارير والإنتاج.
+- المتبقي: المرحلة 8 المزامنة والنسخ والأمان، 9 التقارير والإنتاج.
 
 ## التشغيل
 
@@ -38,7 +39,7 @@
     dart test                     # اختبارات التكامل
     PORT=8080 API_KEY=dev-key-change-me dart run bin/server.dart
 
-المسارات: `GET /health`، و`/api/v1/customers|suppliers|products` (GET/POST/PUT/DELETE + `POST .../restore`)، و`/api/v1/invoices` (GET/POST، و`GET .../{id}` مع البنود، و`POST .../{id}/payments` لتسجيل دفعة، و`POST .../{id}/cancel` للإلغاء وعكس المخزون)، ومسارات المحاسبة: `GET /api/v1/accounts`، و`GET /api/v1/journal-entries`، و`GET|POST /api/v1/cash`، و`GET /api/v1/trial-balance`، و`GET /api/v1/statements/{sale|purchase}/{partyId}`، ومسارات المشاريع والصيانة: `/api/v1/projects` (مع `.../tasks` و`.../expenses` و`.../invoices` و`.../status`) و`/api/v1/maintenance` (مع `.../parts` و`.../diagnosis` و`.../invoice` و`.../status`). المصادقة: `Authorization: Bearer <API_KEY>` أو `X-Api-Key`. الحذف أرشفة. التفاصيل: `docs/POSTMAN.md`.
+المسارات: `GET /health`، و`/api/v1/customers|suppliers|products` (GET/POST/PUT/DELETE + `POST .../restore`)، و`/api/v1/invoices` (GET/POST، و`GET .../{id}` مع البنود، و`POST .../{id}/payments` لتسجيل دفعة، و`POST .../{id}/cancel` للإلغاء وعكس المخزون)، ومسارات المحاسبة: `GET /api/v1/accounts`، و`GET /api/v1/journal-entries`، و`GET|POST /api/v1/cash`، و`GET /api/v1/trial-balance`، و`GET /api/v1/statements/{sale|purchase}/{partyId}`، ومسارات المشاريع والصيانة: `/api/v1/projects` (مع `.../tasks` و`.../expenses` و`.../invoices` و`.../status`) و`/api/v1/maintenance` (مع `.../parts` و`.../diagnosis` و`.../invoice` و`.../status`)، ومسارات المراسلات: `/api/v1/message-templates` (GET/POST/PUT/DELETE) و`/api/v1/messages` (GET مع `?phone=`، POST). المصادقة: `Authorization: Bearer <API_KEY>` أو `X-Api-Key`. الحذف أرشفة. التفاصيل: `docs/POSTMAN.md`.
 
 ## Postman
 
