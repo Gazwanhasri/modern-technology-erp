@@ -1,0 +1,190 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../features/dashboard/dashboard_page.dart';
+import '../features/placeholder/placeholder_page.dart';
+import '../features/settings/settings_page.dart';
+import '../shared/brand_logo.dart';
+import 'sections.dart';
+import 'theme.dart';
+import 'theme_controller.dart';
+
+/// الهيكل العام: قائمة جانبية للشاشات الكبيرة وشريط سفلي للهاتف.
+class AppShell extends StatefulWidget {
+  const AppShell({super.key, required this.theme});
+
+  final ThemeController theme;
+
+  /// أقل عرض تظهر عنده القائمة الجانبية بدل الشريط السفلي.
+  static const sidebarBreakpoint = 900.0;
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  static const _phoneTabs = [
+    Section.dashboard,
+    Section.invoices,
+    Section.customers,
+  ];
+
+  Section _current = Section.dashboard;
+
+  void _open(Section section) => setState(() => _current = section);
+
+  Widget _page() => switch (_current) {
+    Section.dashboard => DashboardPage(onOpen: _open),
+    Section.settings => SettingsPage(theme: widget.theme),
+    _ => PlaceholderPage(section: _current),
+  };
+
+  Future<void> _showMore() async {
+    final picked = await showModalBottomSheet<Section>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final s in Section.values)
+              if (!_phoneTabs.contains(s))
+                ListTile(
+                  leading: Icon(s.icon),
+                  title: Text(s.label),
+                  selected: s == _current,
+                  onTap: () => Navigator.pop(context, s),
+                ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && mounted) _open(picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= AppShell.sidebarBreakpoint;
+    final tab = _phoneTabs.indexOf(_current);
+
+    // زر الرجوع في Android يعيد إلى لوحة التحكم قبل الخروج من التطبيق.
+    return PopScope(
+      canPop: _current == Section.dashboard,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _open(Section.dashboard);
+      },
+      child: Scaffold(
+        appBar: wide
+            ? null
+            : AppBar(
+                backgroundColor: Brand.navy,
+                foregroundColor: Colors.white,
+                title: Row(
+                  children: [
+                    const BrandLogo(size: 32),
+                    const SizedBox(width: 10),
+                    Flexible(child: Text(_current.label)),
+                  ],
+                ),
+              ),
+        body: wide
+            ? Row(
+                children: [
+                  _Sidebar(current: _current, onOpen: _open),
+                  Expanded(child: SafeArea(child: _page())),
+                ],
+              )
+            : _page(),
+        bottomNavigationBar: wide
+            ? null
+            : NavigationBar(
+                selectedIndex: tab < 0 ? _phoneTabs.length : tab,
+                onDestinationSelected: (i) =>
+                    i < _phoneTabs.length ? _open(_phoneTabs[i]) : _showMore(),
+                destinations: [
+                  for (final s in _phoneTabs)
+                    NavigationDestination(
+                      icon: Icon(s.icon),
+                      label: s == Section.dashboard ? 'الرئيسية' : s.label,
+                    ),
+                  const NavigationDestination(
+                    icon: Icon(Icons.menu),
+                    label: 'المزيد',
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class _Sidebar extends StatelessWidget {
+  const _Sidebar({required this.current, required this.onOpen});
+
+  final Section current;
+  final ValueChanged<Section> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Brand.navy,
+      child: SizedBox(
+        width: 250,
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(12),
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(4, 8, 4, 20),
+                child: Row(
+                  children: [
+                    BrandLogo(size: 46),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'التقنية الحديثة',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            'Modern Technology ERP',
+                            textDirection: TextDirection.ltr,
+                            style: TextStyle(color: Brand.gold, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              for (final s in Section.values)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: ListTile(
+                    dense: true,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    leading: Icon(s.icon),
+                    title: Text(s.label, style: const TextStyle(fontSize: 15)),
+                    selected: s == current,
+                    iconColor: Colors.white70,
+                    textColor: Colors.white70,
+                    selectedColor: Brand.gold,
+                    selectedTileColor: Colors.white.withValues(alpha: .10),
+                    onTap: () => onOpen(s),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
