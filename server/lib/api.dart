@@ -943,6 +943,593 @@ Handler buildApiHandler(ApiContext ctx) {
     });
   });
 
+  // ---------- المشاريع والصيانة (المرحلة 6) ----------
+
+  router.get('/api/v1/projects', (Request request) async {
+    _requireAuth(request, ctx);
+    final archived = _boolQuery(request, 'archived');
+    final q = _stringQuery(request, 'q');
+    final rows = await _listProjects(ctx.db, archived: archived);
+    return _ok({
+      'data': rows
+          .where((r) => _matchesQuery(q, [r.name, r.customerName, r.code]))
+          .map(_projectJson)
+          .toList(),
+    });
+  });
+
+  router.post('/api/v1/projects', (Request request) async {
+    _requireAuth(request, ctx);
+    final body = await _readJsonObject(request);
+    final draft = _parseProject(body);
+    final now = DateTime.now();
+    final id = _uuid.v4();
+    await ctx.db
+        .into(ctx.db.projects)
+        .insert(
+          ProjectsCompanion.insert(
+            id: id,
+            name: draft.name,
+            code: Value(draft.code),
+            customerId: Value(draft.customerId),
+            customerName: Value(draft.customerName),
+            location: Value(draft.location),
+            description: Value(draft.description),
+            budgetMinor: Value(draft.budgetMinor),
+            startAt: Value(draft.startAt),
+            dueAt: Value(draft.dueAt),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    final row = await _getProject(ctx.db, id);
+    return _created({'data': _projectJson(row)});
+  });
+
+  router.get('/api/v1/projects/<id>', (Request request, String id) async {
+    _requireAuth(request, ctx);
+    final row = await _getProject(ctx.db, id);
+    final summary = await _projectSummary(ctx.db, id);
+    return _ok({'data': _projectJson(row), 'summary': summary});
+  });
+
+  router.put('/api/v1/projects/<id>', (Request request, String id) async {
+    _requireAuth(request, ctx);
+    final body = await _readJsonObject(request);
+    final draft = _parseProject(body);
+    await _getProject(ctx.db, id);
+    await (ctx.db.update(ctx.db.projects)..where((t) => t.id.equals(id))).write(
+      ProjectsCompanion(
+        name: Value(draft.name),
+        code: Value(draft.code),
+        customerId: Value(draft.customerId),
+        customerName: Value(draft.customerName),
+        location: Value(draft.location),
+        description: Value(draft.description),
+        budgetMinor: Value(draft.budgetMinor),
+        startAt: Value(draft.startAt),
+        dueAt: Value(draft.dueAt),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    final row = await _getProject(ctx.db, id);
+    return _ok({'data': _projectJson(row)});
+  });
+
+  router.post('/api/v1/projects/<id>/status', (
+    Request request,
+    String id,
+  ) async {
+    _requireAuth(request, ctx);
+    final body = await _readJsonObject(request);
+    final status = _optString(body, 'status');
+    const allowed = ['planned', 'active', 'onHold', 'completed', 'cancelled'];
+    if (status == null || !allowed.contains(status)) {
+      throw ApiException(
+        400,
+        'validation_error',
+        'حالة غير صالحة',
+        fields: {'status': 'يجب أن تكون إحدى: ${allowed.join(', ')}'},
+      );
+    }
+    final row = await _getProject(ctx.db, id);
+    if (row.status == 'cancelled' && status != 'planned') {
+      throw ApiException(
+        400,
+        'validation_error',
+        'مشروع ملغى لا يمكن تغيير حالته إلا إلى مخطط',
+      );
+    }
+    if (row.status == 'completed' && status == 'cancelled') {
+      throw ApiException(
+        400,
+        'validation_error',
+        'مشروع مكتمل لا يُلغى؛ أعد فتحه أولًا',
+      );
+    }
+    final now = DateTime.now();
+    await (ctx.db.update(ctx.db.projects)..where((t) => t.id.equals(id))).write(
+      ProjectsCompanion(
+        status: Value(status),
+        completedAt: Value(status == 'completed' ? now : null),
+        updatedAt: Value(now),
+      ),
+    );
+    final updated = await _getProject(ctx.db, id);
+    return _ok({'data': _projectJson(updated)});
+  });
+
+  router.delete('/api/v1/projects/<id>', (Request request, String id) async {
+    _requireAuth(request, ctx);
+    await _getProject(ctx.db, id);
+    await (ctx.db.update(ctx.db.projects)..where((t) => t.id.equals(id))).write(
+      ProjectsCompanion(
+        archivedAt: Value(DateTime.now()),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    return _noContent();
+  });
+
+  router.post('/api/v1/projects/<id>/restore', (
+    Request request,
+    String id,
+  ) async {
+    _requireAuth(request, ctx);
+    await _getProject(ctx.db, id);
+    await (ctx.db.update(ctx.db.projects)..where((t) => t.id.equals(id))).write(
+      ProjectsCompanion(
+        archivedAt: const Value(null),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    final row = await _getProject(ctx.db, id);
+    return _ok({'data': _projectJson(row)});
+  });
+
+  router.get('/api/v1/projects/<id>/tasks', (Request request, String id) async {
+    _requireAuth(request, ctx);
+    await _getProject(ctx.db, id);
+    final rows =
+        await (ctx.db.select(ctx.db.projectTasks)
+              ..where((t) => t.projectId.equals(id))
+              ..orderBy([(t) => OrderingTerm.asc(t.sortOrder)]))
+            .get();
+    return _ok({'data': rows.map(_projectTaskJson).toList()});
+  });
+
+  router.post('/api/v1/projects/<id>/tasks', (
+    Request request,
+    String id,
+  ) async {
+    _requireAuth(request, ctx);
+    final body = await _readJsonObject(request);
+    final title = _optString(body, 'title');
+    if (title == null) {
+      throw ApiException(
+        400,
+        'validation_error',
+        'عنوان البند مطلوب',
+        fields: {'title': 'العنوان مطلوب'},
+      );
+    }
+    await _getProject(ctx.db, id);
+    final siblings = await (ctx.db.select(
+      ctx.db.projectTasks,
+    )..where((t) => t.projectId.equals(id))).get();
+    final now = DateTime.now();
+    final taskId = _uuid.v4();
+    await ctx.db
+        .into(ctx.db.projectTasks)
+        .insert(
+          ProjectTasksCompanion.insert(
+            id: taskId,
+            projectId: id,
+            title: title,
+            notes: Value(_optString(body, 'notes')),
+            dueAt: Value(_parseDate(body['dueAt'], 'dueAt')),
+            sortOrder: Value(siblings.length),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    final row = await (ctx.db.select(
+      ctx.db.projectTasks,
+    )..where((t) => t.id.equals(taskId))).getSingle();
+    return _created({'data': _projectTaskJson(row)});
+  });
+
+  router.post('/api/v1/projects/<id>/tasks/<taskId>', (
+    Request request,
+    String id,
+    String taskId,
+  ) async {
+    _requireAuth(request, ctx);
+    final body = await _readJsonObject(request);
+    final done = body['isDone'];
+    if (done is! bool) {
+      throw ApiException(
+        400,
+        'validation_error',
+        'قيمة isDone يجب أن تكون منطقية',
+        fields: {'isDone': 'true أو false'},
+      );
+    }
+    final now = DateTime.now();
+    await (ctx.db.update(
+      ctx.db.projectTasks,
+    )..where((t) => t.id.equals(taskId) & t.projectId.equals(id))).write(
+      ProjectTasksCompanion(
+        isDone: Value(done),
+        completedAt: Value(done ? now : null),
+        updatedAt: Value(now),
+      ),
+    );
+    final row = await (ctx.db.select(
+      ctx.db.projectTasks,
+    )..where((t) => t.id.equals(taskId))).getSingleOrNull();
+    if (row == null) {
+      throw ApiException(404, 'not_found', 'بند التقدم غير موجود');
+    }
+    return _ok({'data': _projectTaskJson(row)});
+  });
+
+  router.get('/api/v1/projects/<id>/expenses', (
+    Request request,
+    String id,
+  ) async {
+    _requireAuth(request, ctx);
+    await _getProject(ctx.db, id);
+    final rows =
+        await (ctx.db.select(ctx.db.projectExpenses)
+              ..where((t) => t.projectId.equals(id))
+              ..orderBy([(t) => OrderingTerm.desc(t.occurredAt)]))
+            .get();
+    return _ok({'data': rows.map(_projectExpenseJson).toList()});
+  });
+
+  router.post('/api/v1/projects/<id>/expenses', (
+    Request request,
+    String id,
+  ) async {
+    _requireAuth(request, ctx);
+    final body = await _readJsonObject(request);
+    final title = _optString(body, 'title');
+    final amount = body['amountMinor'];
+    final errors = <String, String>{};
+    if (title == null) errors['title'] = 'العنوان مطلوب';
+    if (amount is! int || amount <= 0) {
+      errors['amountMinor'] = 'يجب أن يكون عددًا صحيحًا موجبًا';
+    }
+    if (errors.isNotEmpty) {
+      throw ApiException(
+        400,
+        'validation_error',
+        'بيانات غير صالحة',
+        fields: errors,
+      );
+    }
+    await _getProject(ctx.db, id);
+    final expenseId = _uuid.v4();
+    final now = DateTime.now();
+    await ctx.db
+        .into(ctx.db.projectExpenses)
+        .insert(
+          ProjectExpensesCompanion.insert(
+            id: expenseId,
+            projectId: id,
+            title: title!,
+            amountMinor: amount as int,
+            category: Value(_optString(body, 'category') ?? 'عام'),
+            invoiceId: Value(_optString(body, 'invoiceId')),
+            occurredAt: _parseDate(body['occurredAt'], 'occurredAt') ?? now,
+            createdAt: now,
+          ),
+        );
+    final row = await (ctx.db.select(
+      ctx.db.projectExpenses,
+    )..where((t) => t.id.equals(expenseId))).getSingle();
+    return _created({'data': _projectExpenseJson(row)});
+  });
+
+  router.post('/api/v1/projects/<id>/invoices', (
+    Request request,
+    String id,
+  ) async {
+    _requireAuth(request, ctx);
+    final body = await _readJsonObject(request);
+    final invoiceId = _optString(body, 'invoiceId');
+    if (invoiceId == null) {
+      throw ApiException(
+        400,
+        'validation_error',
+        'معرّف الفاتورة مطلوب',
+        fields: {'invoiceId': 'invoiceId مطلوب'},
+      );
+    }
+    await _getProject(ctx.db, id);
+    await _getInvoice(ctx.db, invoiceId);
+    await ctx.db
+        .into(ctx.db.projectInvoices)
+        .insert(
+          ProjectInvoicesCompanion.insert(
+            id: _uuid.v4(),
+            projectId: id,
+            invoiceId: invoiceId,
+            createdAt: DateTime.now(),
+          ),
+        );
+    return _created({
+      'data': {'projectId': id, 'invoiceId': invoiceId},
+    });
+  });
+
+  router.get('/api/v1/maintenance', (Request request) async {
+    _requireAuth(request, ctx);
+    final archived = _boolQuery(request, 'archived');
+    final q = _stringQuery(request, 'q');
+    final rows = await _listMaintenance(ctx.db, archived: archived);
+    return _ok({
+      'data': rows
+          .where(
+            (r) => _matchesQuery(q, [
+              r.number,
+              r.device,
+              r.customerName,
+              r.serialNumber,
+            ]),
+          )
+          .map(_maintenanceJson)
+          .toList(),
+    });
+  });
+
+  router.post('/api/v1/maintenance', (Request request) async {
+    _requireAuth(request, ctx);
+    final body = await _readJsonObject(request);
+    final draft = _parseMaintenance(body);
+    final now = DateTime.now();
+    final id = _uuid.v4();
+    final countRow = await (ctx.db.selectOnly(
+      ctx.db.maintenanceOrders,
+    )..addColumns([ctx.db.maintenanceOrders.id.count()])).getSingle();
+    final n = (countRow.read(ctx.db.maintenanceOrders.id.count()) ?? 0) + 1;
+    await ctx.db
+        .into(ctx.db.maintenanceOrders)
+        .insert(
+          MaintenanceOrdersCompanion.insert(
+            id: id,
+            number: 'MNT-${n.toString().padLeft(4, '0')}',
+            customerId: Value(draft.customerId),
+            customerName: Value(draft.customerName),
+            phone: Value(draft.phone),
+            device: draft.device,
+            serialNumber: Value(draft.serialNumber),
+            faultDescription: Value(draft.faultDescription),
+            estimatedCostMinor: Value(draft.estimatedCostMinor),
+            receivedAt: now,
+            promisedAt: Value(draft.promisedAt),
+            notes: Value(draft.notes),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    final row = await _getMaintenance(ctx.db, id);
+    return _created({'data': _maintenanceJson(row)});
+  });
+
+  router.get('/api/v1/maintenance/<id>', (Request request, String id) async {
+    _requireAuth(request, ctx);
+    final row = await _getMaintenance(ctx.db, id);
+    final summary = await _maintenanceSummary(ctx.db, id);
+    return _ok({'data': _maintenanceJson(row), 'summary': summary});
+  });
+
+  router.post('/api/v1/maintenance/<id>/status', (
+    Request request,
+    String id,
+  ) async {
+    _requireAuth(request, ctx);
+    final body = await _readJsonObject(request);
+    final status = _optString(body, 'status');
+    const allowed = [
+      'received',
+      'diagnosing',
+      'inRepair',
+      'ready',
+      'delivered',
+      'cancelled',
+    ];
+    if (status == null || !allowed.contains(status)) {
+      throw ApiException(
+        400,
+        'validation_error',
+        'حالة غير صالحة',
+        fields: {'status': 'يجب أن تكون إحدى: ${allowed.join(', ')}'},
+      );
+    }
+    final row = await _getMaintenance(ctx.db, id);
+    if (row.status == 'delivered' && status != 'received') {
+      throw ApiException(
+        400,
+        'validation_error',
+        'طلب مُسلَّم لا يمكن تغيير حالته',
+      );
+    }
+    if (row.status == 'cancelled' && status != 'received') {
+      throw ApiException(
+        400,
+        'validation_error',
+        'طلب ملغى لا يمكن تغيير حالته إلا إلى مستلم',
+      );
+    }
+    final now = DateTime.now();
+    await (ctx.db.update(
+      ctx.db.maintenanceOrders,
+    )..where((t) => t.id.equals(id))).write(
+      MaintenanceOrdersCompanion(
+        status: Value(status),
+        completedAt: Value(
+          status == 'ready'
+              ? now
+              : (status == 'delivered' ? (row.completedAt ?? now) : null),
+        ),
+        deliveredAt: Value(status == 'delivered' ? now : null),
+        updatedAt: Value(now),
+      ),
+    );
+    final updated = await _getMaintenance(ctx.db, id);
+    return _ok({'data': _maintenanceJson(updated)});
+  });
+
+  router.post('/api/v1/maintenance/<id>/diagnosis', (
+    Request request,
+    String id,
+  ) async {
+    _requireAuth(request, ctx);
+    final body = await _readJsonObject(request);
+    await _getMaintenance(ctx.db, id);
+    final labor = body['laborCostMinor'];
+    if (labor != null && (labor is! int || labor < 0)) {
+      throw ApiException(
+        400,
+        'validation_error',
+        'تكلفة العمالة غير صالحة',
+        fields: {'laborCostMinor': 'عدد صحيح غير سالب'},
+      );
+    }
+    await (ctx.db.update(
+      ctx.db.maintenanceOrders,
+    )..where((t) => t.id.equals(id))).write(
+      MaintenanceOrdersCompanion(
+        diagnosis: Value(_optString(body, 'diagnosis')),
+        laborCostMinor: labor is int ? Value(labor) : const Value.absent(),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    final row = await _getMaintenance(ctx.db, id);
+    return _ok({'data': _maintenanceJson(row)});
+  });
+
+  router.post('/api/v1/maintenance/<id>/invoice', (
+    Request request,
+    String id,
+  ) async {
+    _requireAuth(request, ctx);
+    final body = await _readJsonObject(request);
+    final invoiceId = _optString(body, 'invoiceId');
+    if (invoiceId == null) {
+      throw ApiException(
+        400,
+        'validation_error',
+        'معرّف الفاتورة مطلوب',
+        fields: {'invoiceId': 'invoiceId مطلوب'},
+      );
+    }
+    await _getMaintenance(ctx.db, id);
+    await _getInvoice(ctx.db, invoiceId);
+    await (ctx.db.update(
+      ctx.db.maintenanceOrders,
+    )..where((t) => t.id.equals(id))).write(
+      MaintenanceOrdersCompanion(
+        invoiceId: Value(invoiceId),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    final row = await _getMaintenance(ctx.db, id);
+    return _ok({'data': _maintenanceJson(row)});
+  });
+
+  router.delete('/api/v1/maintenance/<id>', (Request request, String id) async {
+    _requireAuth(request, ctx);
+    await _getMaintenance(ctx.db, id);
+    await (ctx.db.update(
+      ctx.db.maintenanceOrders,
+    )..where((t) => t.id.equals(id))).write(
+      MaintenanceOrdersCompanion(
+        archivedAt: Value(DateTime.now()),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    return _noContent();
+  });
+
+  router.post('/api/v1/maintenance/<id>/restore', (
+    Request request,
+    String id,
+  ) async {
+    _requireAuth(request, ctx);
+    await _getMaintenance(ctx.db, id);
+    await (ctx.db.update(
+      ctx.db.maintenanceOrders,
+    )..where((t) => t.id.equals(id))).write(
+      MaintenanceOrdersCompanion(
+        archivedAt: const Value(null),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    final row = await _getMaintenance(ctx.db, id);
+    return _ok({'data': _maintenanceJson(row)});
+  });
+
+  router.get('/api/v1/maintenance/<id>/parts', (
+    Request request,
+    String id,
+  ) async {
+    _requireAuth(request, ctx);
+    await _getMaintenance(ctx.db, id);
+    final rows =
+        await (ctx.db.select(ctx.db.maintenanceParts)
+              ..where((t) => t.orderId.equals(id))
+              ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+            .get();
+    return _ok({'data': rows.map(_maintenancePartJson).toList()});
+  });
+
+  router.post('/api/v1/maintenance/<id>/parts', (
+    Request request,
+    String id,
+  ) async {
+    _requireAuth(request, ctx);
+    final body = await _readJsonObject(request);
+    final name = _optString(body, 'name');
+    final qty = body['quantityMilli'];
+    final price = body['unitPriceMinor'];
+    final errors = <String, String>{};
+    if (name == null) errors['name'] = 'اسم القطعة مطلوب';
+    if (qty is! int || qty <= 0) errors['quantityMilli'] = 'كمية غير صالحة';
+    if (price is! int || price < 0) errors['unitPriceMinor'] = 'سعر غير صالح';
+    if (errors.isNotEmpty) {
+      throw ApiException(
+        400,
+        'validation_error',
+        'بيانات غير صالحة',
+        fields: errors,
+      );
+    }
+    await _getMaintenance(ctx.db, id);
+    final lineTotal = ((qty as int) * (price as int) + 500) ~/ 1000;
+    final partId = _uuid.v4();
+    await ctx.db
+        .into(ctx.db.maintenanceParts)
+        .insert(
+          MaintenancePartsCompanion.insert(
+            id: partId,
+            orderId: id,
+            productId: Value(_optString(body, 'productId')),
+            name: name!,
+            quantityMilli: qty,
+            unitPriceMinor: price,
+            lineTotalMinor: lineTotal,
+            createdAt: DateTime.now(),
+          ),
+        );
+    final row = await (ctx.db.select(
+      ctx.db.maintenanceParts,
+    )..where((t) => t.id.equals(partId))).getSingle();
+    return _created({'data': _maintenancePartJson(row)});
+  });
+
   return (request) async {
     try {
       final response = await router.call(request);
@@ -964,6 +1551,341 @@ Handler buildApiHandler(ApiContext ctx) {
     }
   };
 }
+
+// ---------- المشاريع والصيانة: تحليل ووصول وتنسيق ----------
+
+class _ProjectDraft {
+  _ProjectDraft({
+    required this.name,
+    this.code,
+    this.customerId,
+    this.customerName,
+    this.location,
+    this.description,
+    required this.budgetMinor,
+    this.startAt,
+    this.dueAt,
+  });
+  final String name;
+  final String? code;
+  final String? customerId;
+  final String? customerName;
+  final String? location;
+  final String? description;
+  final int budgetMinor;
+  final DateTime? startAt;
+  final DateTime? dueAt;
+}
+
+class _MaintenanceDraft {
+  _MaintenanceDraft({
+    this.customerId,
+    this.customerName,
+    this.phone,
+    required this.device,
+    this.serialNumber,
+    this.faultDescription,
+    required this.estimatedCostMinor,
+    this.promisedAt,
+    this.notes,
+  });
+  final String? customerId;
+  final String? customerName;
+  final String? phone;
+  final String device;
+  final String? serialNumber;
+  final String? faultDescription;
+  final int estimatedCostMinor;
+  final DateTime? promisedAt;
+  final String? notes;
+}
+
+DateTime? _parseDate(dynamic raw, String key) {
+  if (raw == null) return null;
+  if (raw is! String) {
+    throw ApiException(
+      400,
+      'validation_error',
+      'تاريخ غير صالح',
+      fields: {key: 'صيغة تاريخ ISO مطلوبة'},
+    );
+  }
+  final parsed = DateTime.tryParse(raw);
+  if (parsed == null) {
+    throw ApiException(
+      400,
+      'validation_error',
+      'تاريخ غير صالح',
+      fields: {key: 'صيغة تاريخ ISO مطلوبة'},
+    );
+  }
+  return parsed;
+}
+
+_ProjectDraft _parseProject(Map<String, dynamic> body) {
+  final errors = <String, String>{};
+  final name = _optString(body, 'name');
+  if (name == null) errors['name'] = 'اسم المشروع مطلوب';
+  var budget = 0;
+  final rawBudget = body['budgetMinor'];
+  if (rawBudget != null) {
+    if (rawBudget is int && rawBudget >= 0) {
+      budget = rawBudget;
+    } else {
+      errors['budgetMinor'] = 'يجب أن يكون عددًا صحيحًا غير سالب';
+    }
+  }
+  if (errors.isNotEmpty) {
+    throw ApiException(
+      400,
+      'validation_error',
+      'بيانات غير صالحة',
+      fields: errors,
+    );
+  }
+  return _ProjectDraft(
+    name: name!,
+    code: _optString(body, 'code'),
+    customerId: _optString(body, 'customerId'),
+    customerName: _optString(body, 'customerName'),
+    location: _optString(body, 'location'),
+    description: _optString(body, 'description'),
+    budgetMinor: budget,
+    startAt: _parseDate(body['startAt'], 'startAt'),
+    dueAt: _parseDate(body['dueAt'], 'dueAt'),
+  );
+}
+
+_MaintenanceDraft _parseMaintenance(Map<String, dynamic> body) {
+  final errors = <String, String>{};
+  final device = _optString(body, 'device');
+  if (device == null) errors['device'] = 'الجهاز مطلوب';
+  var estimate = 0;
+  final rawEstimate = body['estimatedCostMinor'];
+  if (rawEstimate != null) {
+    if (rawEstimate is int && rawEstimate >= 0) {
+      estimate = rawEstimate;
+    } else {
+      errors['estimatedCostMinor'] = 'يجب أن يكون عددًا صحيحًا غير سالب';
+    }
+  }
+  if (errors.isNotEmpty) {
+    throw ApiException(
+      400,
+      'validation_error',
+      'بيانات غير صالحة',
+      fields: errors,
+    );
+  }
+  return _MaintenanceDraft(
+    customerId: _optString(body, 'customerId'),
+    customerName: _optString(body, 'customerName'),
+    phone: _optString(body, 'phone'),
+    device: device!,
+    serialNumber: _optString(body, 'serialNumber'),
+    faultDescription: _optString(body, 'faultDescription'),
+    estimatedCostMinor: estimate,
+    promisedAt: _parseDate(body['promisedAt'], 'promisedAt'),
+    notes: _optString(body, 'notes'),
+  );
+}
+
+Future<List<Project>> _listProjects(ApiDatabase db, {required bool archived}) {
+  final q = db.select(db.projects)
+    ..where((t) => archived ? t.archivedAt.isNotNull() : t.archivedAt.isNull())
+    ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
+  return q.get();
+}
+
+Future<Project> _getProject(ApiDatabase db, String id) async {
+  final row = await (db.select(
+    db.projects,
+  )..where((t) => t.id.equals(id))).getSingleOrNull();
+  if (row == null) throw ApiException(404, 'not_found', 'المشروع غير موجود');
+  return row;
+}
+
+Future<List<MaintenanceOrder>> _listMaintenance(
+  ApiDatabase db, {
+  required bool archived,
+}) {
+  final q = db.select(db.maintenanceOrders)
+    ..where((t) => archived ? t.archivedAt.isNotNull() : t.archivedAt.isNull())
+    ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
+  return q.get();
+}
+
+Future<MaintenanceOrder> _getMaintenance(ApiDatabase db, String id) async {
+  final row = await (db.select(
+    db.maintenanceOrders,
+  )..where((t) => t.id.equals(id))).getSingleOrNull();
+  if (row == null) {
+    throw ApiException(404, 'not_found', 'طلب الصيانة غير موجود');
+  }
+  return row;
+}
+
+Future<Map<String, dynamic>> _projectSummary(
+  ApiDatabase db,
+  String projectId,
+) async {
+  final tasks = await (db.select(
+    db.projectTasks,
+  )..where((t) => t.projectId.equals(projectId))).get();
+  final expenses = await (db.select(
+    db.projectExpenses,
+  )..where((t) => t.projectId.equals(projectId))).get();
+  final links = await (db.select(
+    db.projectInvoices,
+  )..where((t) => t.projectId.equals(projectId))).get();
+  final invoiceIds = <String>{
+    for (final e in expenses)
+      if (e.invoiceId != null) e.invoiceId!,
+    for (final l in links) l.invoiceId,
+  };
+  var purchase = 0;
+  var sale = 0;
+  var salePaid = 0;
+  final validIds = <String>{};
+  if (invoiceIds.isNotEmpty) {
+    final invoices = await (db.select(
+      db.invoices,
+    )..where((t) => t.id.isIn(invoiceIds))).get();
+    for (final inv in invoices) {
+      if (inv.cancelledAt != null) continue;
+      validIds.add(inv.id);
+      if (inv.kind == 'purchase') {
+        purchase += inv.totalMinor;
+      } else {
+        sale += inv.totalMinor;
+        salePaid += inv.paidMinor;
+      }
+    }
+  }
+  var direct = 0;
+  for (final e in expenses) {
+    if (e.invoiceId == null || !validIds.contains(e.invoiceId)) {
+      direct += e.amountMinor;
+    }
+  }
+  final done = tasks.where((t) => t.isDone).length;
+  return {
+    'tasksTotal': tasks.length,
+    'tasksDone': done,
+    'progressPercent': tasks.isEmpty ? 0 : (done * 100) ~/ tasks.length,
+    'purchaseInvoicesMinor': purchase,
+    'directExpensesMinor': direct,
+    'totalCostMinor': purchase + direct,
+    'saleInvoicesMinor': sale,
+    'salePaidMinor': salePaid,
+    'marginMinor': sale - (purchase + direct),
+  };
+}
+
+Future<Map<String, dynamic>> _maintenanceSummary(
+  ApiDatabase db,
+  String orderId,
+) async {
+  final order = await _getMaintenance(db, orderId);
+  final parts = await (db.select(
+    db.maintenanceParts,
+  )..where((t) => t.orderId.equals(orderId))).get();
+  var partsTotal = 0;
+  for (final part in parts) {
+    partsTotal += part.lineTotalMinor;
+  }
+  var invoiceTotal = 0;
+  final invId = order.invoiceId;
+  if (invId != null) {
+    final inv = await (db.select(
+      db.invoices,
+    )..where((t) => t.id.equals(invId))).getSingleOrNull();
+    if (inv != null && inv.cancelledAt == null) {
+      invoiceTotal = inv.totalMinor;
+    }
+  }
+  return {
+    'partsMinor': partsTotal,
+    'laborCostMinor': order.laborCostMinor,
+    'totalMinor': partsTotal + order.laborCostMinor,
+    'invoiceTotalMinor': invoiceTotal,
+  };
+}
+
+String? _iso(DateTime? d) => d?.toUtc().toIso8601String();
+
+Map<String, dynamic> _projectJson(Project p) => {
+  'id': p.id,
+  'name': p.name,
+  'code': p.code,
+  'customerId': p.customerId,
+  'customerName': p.customerName,
+  'location': p.location,
+  'description': p.description,
+  'status': p.status,
+  'budgetMinor': p.budgetMinor,
+  'startAt': _iso(p.startAt),
+  'dueAt': _iso(p.dueAt),
+  'completedAt': _iso(p.completedAt),
+  'createdAt': _iso(p.createdAt),
+  'updatedAt': _iso(p.updatedAt),
+  'archivedAt': _iso(p.archivedAt),
+};
+
+Map<String, dynamic> _projectTaskJson(ProjectTask t) => {
+  'id': t.id,
+  'projectId': t.projectId,
+  'title': t.title,
+  'notes': t.notes,
+  'isDone': t.isDone,
+  'dueAt': _iso(t.dueAt),
+  'completedAt': _iso(t.completedAt),
+  'sortOrder': t.sortOrder,
+};
+
+Map<String, dynamic> _projectExpenseJson(ProjectExpense e) => {
+  'id': e.id,
+  'projectId': e.projectId,
+  'title': e.title,
+  'amountMinor': e.amountMinor,
+  'category': e.category,
+  'invoiceId': e.invoiceId,
+  'occurredAt': _iso(e.occurredAt),
+};
+
+Map<String, dynamic> _maintenanceJson(MaintenanceOrder o) => {
+  'id': o.id,
+  'number': o.number,
+  'customerId': o.customerId,
+  'customerName': o.customerName,
+  'phone': o.phone,
+  'device': o.device,
+  'serialNumber': o.serialNumber,
+  'faultDescription': o.faultDescription,
+  'diagnosis': o.diagnosis,
+  'status': o.status,
+  'estimatedCostMinor': o.estimatedCostMinor,
+  'laborCostMinor': o.laborCostMinor,
+  'receivedAt': _iso(o.receivedAt),
+  'promisedAt': _iso(o.promisedAt),
+  'completedAt': _iso(o.completedAt),
+  'deliveredAt': _iso(o.deliveredAt),
+  'invoiceId': o.invoiceId,
+  'notes': o.notes,
+  'createdAt': _iso(o.createdAt),
+  'updatedAt': _iso(o.updatedAt),
+  'archivedAt': _iso(o.archivedAt),
+};
+
+Map<String, dynamic> _maintenancePartJson(MaintenancePart part) => {
+  'id': part.id,
+  'orderId': part.orderId,
+  'productId': part.productId,
+  'name': part.name,
+  'quantityMilli': part.quantityMilli,
+  'unitPriceMinor': part.unitPriceMinor,
+  'lineTotalMinor': part.lineTotalMinor,
+};
 
 // ---------- المصادقة ----------
 

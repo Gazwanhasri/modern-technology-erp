@@ -3,12 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import '../data/app_database.dart';
 import '../data/accounting_repository.dart';
 import '../data/invoices_repository.dart';
+import '../data/operations_repository.dart';
 import '../data/parties_repository.dart';
 import '../data/products_repository.dart';
 import '../features/accounting/accounting_page.dart';
 import '../features/dashboard/dashboard_page.dart';
 import '../features/customers/customers_page.dart';
 import '../features/invoices/invoices_page.dart';
+import '../features/maintenance/maintenance_page.dart';
+import '../features/projects/projects_page.dart';
 import '../features/placeholder/placeholder_page.dart';
 import '../features/products/products_page.dart';
 import '../features/settings/settings_page.dart';
@@ -47,6 +50,8 @@ class _AppShellState extends State<AppShell> {
     widget.database,
     accounting: _accounting,
   );
+  late final _projects = ProjectsRepository(widget.database);
+  late final _maintenance = MaintenanceRepository(widget.database);
 
   Section _current = Section.dashboard;
 
@@ -73,6 +78,17 @@ class _AppShellState extends State<AppShell> {
     Section.customers => CustomersPage(repository: _customers),
     Section.suppliers => SuppliersPage(repository: _suppliers),
     Section.products => ProductsPage(repository: _products),
+    Section.projects => ProjectsPage(
+      projects: _projects,
+      customers: _customers,
+      invoices: _invoices,
+    ),
+    Section.maintenance => MaintenancePage(
+      maintenance: _maintenance,
+      customers: _customers,
+      products: _products,
+      invoices: _invoices,
+    ),
     _ => PlaceholderPage(section: _current),
   };
 

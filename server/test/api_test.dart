@@ -397,4 +397,143 @@ void main() {
     ))['data'];
     expect(stmt3['closingBalanceMinor'], 9000);
   });
+
+  test('مشاريع وصيانة: دورة كاملة مع فواتير مرتبطة', () async {
+    // مشروع
+    final proj = await call(
+      'POST',
+      '/api/v1/projects',
+      body: {
+        'name': 'منظومة شمسية',
+        'budgetMinor': 100000,
+        'customerName': 'عميل المشروع',
+      },
+    );
+    expect(proj.statusCode, 201);
+    final projId = (await jsonBody(proj))['data']['id'] as String;
+
+    final task = await call(
+      'POST',
+      '/api/v1/projects/$projId/tasks',
+      body: {'title': 'المعاينة'},
+    );
+    expect(task.statusCode, 201);
+    final taskId = (await jsonBody(task))['data']['id'] as String;
+    final done = await call(
+      'POST',
+      '/api/v1/projects/$projId/tasks/$taskId',
+      body: {'isDone': true},
+    );
+    expect(done.statusCode, 200);
+
+    final exp = await call(
+      'POST',
+      '/api/v1/projects/$projId/expenses',
+      body: {'title': 'نقل', 'amountMinor': 7000},
+    );
+    expect(exp.statusCode, 201);
+
+    // عميل وفاتورة شراء مرتبطة
+    final cust = await call(
+      'POST',
+      '/api/v1/customers',
+      body: {'name': 'عميل الربط'},
+    );
+    final custId = (await jsonBody(cust))['data']['id'] as String;
+    final inv = await call(
+      'POST',
+      '/api/v1/invoices',
+      body: {
+        'kind': 'purchase',
+        'partyId': custId,
+        'partyName': 'عميل الربط',
+        'items': [
+          {'name': 'لوح', 'quantityMilli': 1000, 'unitPriceMinor': 30000},
+        ],
+      },
+    );
+    final invId = (await jsonBody(inv))['data']['id'] as String;
+    final link = await call(
+      'POST',
+      '/api/v1/projects/$projId/invoices',
+      body: {'invoiceId': invId},
+    );
+    expect(link.statusCode, 201);
+
+    final detail = await jsonBody(
+      await call('GET', '/api/v1/projects/$projId'),
+    );
+    final summary = detail['summary'] as Map<String, dynamic>;
+    expect(summary['tasksDone'], 1);
+    expect(summary['progressPercent'], 100);
+    expect(summary['purchaseInvoicesMinor'], 30000);
+    expect(summary['directExpensesMinor'], 7000);
+    expect(summary['totalCostMinor'], 37000);
+
+    // حالة غير صالحة مرفوضة
+    final badStatus = await call(
+      'POST',
+      '/api/v1/projects/$projId/status',
+      body: {'status': 'flying'},
+    );
+    expect(badStatus.statusCode, 400);
+
+    // صيانة
+    final order = await call(
+      'POST',
+      '/api/v1/maintenance',
+      body: {
+        'device': 'عاكس شمسي',
+        'customerName': 'عميل الربط',
+        'estimatedCostMinor': 15000,
+      },
+    );
+    expect(order.statusCode, 201);
+    final orderBody = (await jsonBody(order))['data'];
+    expect(orderBody['number'], startsWith('MNT-'));
+    final orderId = orderBody['id'] as String;
+
+    final part = await call(
+      'POST',
+      '/api/v1/maintenance/$orderId/parts',
+      body: {
+        'name': 'مروحة تبريد',
+        'quantityMilli': 1000,
+        'unitPriceMinor': 8000,
+      },
+    );
+    expect(part.statusCode, 201);
+    expect((await jsonBody(part))['data']['lineTotalMinor'], 8000);
+
+    final diag = await call(
+      'POST',
+      '/api/v1/maintenance/$orderId/diagnosis',
+      body: {'diagnosis': 'تلف المروحة', 'laborCostMinor': 5000},
+    );
+    expect(diag.statusCode, 200);
+
+    final mDetail = await jsonBody(
+      await call('GET', '/api/v1/maintenance/$orderId'),
+    );
+    expect(mDetail['summary']['partsMinor'], 8000);
+    expect(mDetail['summary']['totalMinor'], 13000);
+
+    final st = await call(
+      'POST',
+      '/api/v1/maintenance/$orderId/status',
+      body: {'status': 'delivered'},
+    );
+    expect(st.statusCode, 200);
+    // مُسلَّم لا يتغير
+    final badMove = await call(
+      'POST',
+      '/api/v1/maintenance/$orderId/status',
+      body: {'status': 'inRepair'},
+    );
+    expect(badMove.statusCode, 400);
+
+    // مشروع غير موجود 404
+    final missing = await call('GET', '/api/v1/projects/غير-موجود');
+    expect(missing.statusCode, 404);
+  });
 }

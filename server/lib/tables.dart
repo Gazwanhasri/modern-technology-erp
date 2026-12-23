@@ -154,3 +154,101 @@ class CashMovements extends Table {
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
+
+// ---------- المرحلة 6: المشاريع والصيانة ----------
+
+class Projects extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text().withLength(min: 1, max: 200)();
+  TextColumn get code => text().nullable()();
+  TextColumn get customerId => text().nullable()();
+  TextColumn get customerName => text().nullable()();
+  TextColumn get location => text().nullable()();
+  TextColumn get description => text().nullable()();
+  TextColumn get status => text().withDefault(const Constant('planned'))();
+  IntColumn get budgetMinor => integer().withDefault(const Constant(0))();
+  DateTimeColumn get startAt => dateTime().nullable()();
+  DateTimeColumn get dueAt => dateTime().nullable()();
+  DateTimeColumn get completedAt => dateTime().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get archivedAt => dateTime().nullable()();
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class ProjectTasks extends Table {
+  TextColumn get id => text()();
+  TextColumn get projectId => text()();
+  TextColumn get title => text().withLength(min: 1, max: 200)();
+  TextColumn get notes => text().nullable()();
+  BoolColumn get isDone => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get dueAt => dateTime().nullable()();
+  DateTimeColumn get completedAt => dateTime().nullable()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class ProjectExpenses extends Table {
+  TextColumn get id => text()();
+  TextColumn get projectId => text()();
+  TextColumn get title => text().withLength(min: 1, max: 200)();
+  IntColumn get amountMinor => integer()();
+  TextColumn get category => text().withDefault(const Constant('عام'))();
+  TextColumn get invoiceId => text().nullable()();
+  DateTimeColumn get occurredAt => dateTime()();
+  DateTimeColumn get createdAt => dateTime()();
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class ProjectInvoices extends Table {
+  TextColumn get id => text()();
+  TextColumn get projectId => text()();
+  TextColumn get invoiceId => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class MaintenanceOrders extends Table {
+  TextColumn get id => text()();
+  TextColumn get number => text().withLength(min: 1, max: 30)();
+  TextColumn get customerId => text().nullable()();
+  TextColumn get customerName => text().nullable()();
+  TextColumn get phone => text().nullable()();
+  TextColumn get device => text().withLength(min: 1, max: 200)();
+  TextColumn get serialNumber => text().nullable()();
+  TextColumn get faultDescription => text().nullable()();
+  TextColumn get diagnosis => text().nullable()();
+  TextColumn get status => text().withDefault(const Constant('received'))();
+  IntColumn get estimatedCostMinor => integer().withDefault(const Constant(0))();
+  IntColumn get laborCostMinor => integer().withDefault(const Constant(0))();
+  DateTimeColumn get receivedAt => dateTime()();
+  DateTimeColumn get promisedAt => dateTime().nullable()();
+  DateTimeColumn get completedAt => dateTime().nullable()();
+  DateTimeColumn get deliveredAt => dateTime().nullable()();
+  TextColumn get invoiceId => text().nullable()();
+  TextColumn get notes => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get archivedAt => dateTime().nullable()();
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class MaintenanceParts extends Table {
+  TextColumn get id => text()();
+  TextColumn get orderId => text()();
+  TextColumn get productId => text().nullable()();
+  TextColumn get name => text().withLength(min: 1, max: 200)();
+  IntColumn get quantityMilli => integer()();
+  IntColumn get unitPriceMinor => integer()();
+  IntColumn get lineTotalMinor => integer()();
+  DateTimeColumn get createdAt => dateTime()();
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
