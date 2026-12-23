@@ -12,7 +12,8 @@ class Customers extends Table {
   TextColumn get email => text().nullable()();
   TextColumn get address => text().nullable()();
   TextColumn get notes => text().nullable()();
-  IntColumn get openingBalanceMinor => integer().withDefault(const Constant(0))();
+  IntColumn get openingBalanceMinor =>
+      integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get archivedAt => dateTime().nullable()();
@@ -28,7 +29,8 @@ class Suppliers extends Table {
   TextColumn get email => text().nullable()();
   TextColumn get address => text().nullable()();
   TextColumn get notes => text().nullable()();
-  IntColumn get openingBalanceMinor => integer().withDefault(const Constant(0))();
+  IntColumn get openingBalanceMinor =>
+      integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get archivedAt => dateTime().nullable()();

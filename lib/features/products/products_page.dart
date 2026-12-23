@@ -39,10 +39,7 @@ class ProductsPage extends StatelessWidget {
     );
   }
 
-  Future<void> _confirmArchive(
-    BuildContext context,
-    Product product,
-  ) async {
+  Future<void> _confirmArchive(BuildContext context, Product product) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -206,8 +203,7 @@ class _ProductFormSheetState extends State<ProductFormSheet> {
     super.dispose();
   }
 
-  int? _moneyOrNull(String text) =>
-      text.trim().isEmpty ? 0 : parseMoney(text);
+  int? _moneyOrNull(String text) => text.trim().isEmpty ? 0 : parseMoney(text);
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
@@ -237,9 +233,8 @@ class _ProductFormSheetState extends State<ProductFormSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _saving = false);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('تعذر الحفظ: $e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('تعذر الحفظ: $e')));
       }
     }
   }
@@ -267,10 +262,7 @@ class _ProductFormSheetState extends State<ProductFormSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                widget.title,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
+              Text(widget.title, style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 16),
               FormTextField(
                 controller: _name,

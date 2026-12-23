@@ -20,7 +20,8 @@ int? parseMoney(String raw, {int decimals = 2}) {
   if (frac.isNotEmpty && !RegExp(r'^\d+$').hasMatch(frac)) return null;
   if (frac.length > decimals) return null;
   final factor = _pow10(decimals);
-  final value = int.parse(whole) * factor +
+  final value =
+      int.parse(whole) * factor +
       (frac.isEmpty ? 0 : int.parse(frac.padRight(decimals, '0')));
   return negative ? -value : value;
 }

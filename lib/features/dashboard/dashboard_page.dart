@@ -1,43 +1,138 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/sections.dart';
 import '../../app/theme.dart';
+import '../../core/money.dart';
+import '../../data/app_database.dart';
+import '../../data/invoices_repository.dart';
 import '../../shared/empty_state.dart';
 
-typedef _Kpi = (String, IconData, Section);
+typedef _Kpi = (String, IconData, Section, String);
 
-const _kpis = <_Kpi>[
-  ('مبيعات اليوم', Icons.today_outlined, Section.invoices),
-  ('مبيعات الشهر', Icons.trending_up, Section.invoices),
-  ('المشتريات', Icons.shopping_cart_outlined, Section.invoices),
-  ('المصروفات', Icons.payments_outlined, Section.cash),
-  ('صافي الربح', Icons.savings_outlined, Section.reports),
-  ('المقبوضات', Icons.call_received, Section.cash),
-  ('المدفوعات', Icons.call_made, Section.cash),
-  ('رصيد الصندوق', Icons.account_balance_wallet_outlined, Section.cash),
-  ('أرصدة العملاء', Icons.people_alt_outlined, Section.customers),
-  ('أرصدة الموردين', Icons.local_shipping_outlined, Section.suppliers),
-  ('فواتير مستحقة', Icons.pending_actions_outlined, Section.invoices),
-  ('دفعات متأخرة', Icons.warning_amber_outlined, Section.invoices),
-  ('مشاريع جارية', Icons.solar_power_outlined, Section.projects),
-  ('صيانة مفتوحة', Icons.build_outlined, Section.maintenance),
-];
-
-const _recent = <(String, Section)>[
-  ('آخر الفواتير', Section.invoices),
-  ('آخر العمليات المالية', Section.cash),
-  ('آخر المشاريع', Section.projects),
-  ('آخر أعمال الصيانة', Section.maintenance),
-];
-
-/// لوحة التحكم. لا تعرض أي أرقام قبل وجود بيانات حقيقية.
+/// لوحة التحكم بأرقام حقيقية من الفواتير، ورسم آخر 7 أيام.
 class DashboardPage extends StatelessWidget {
-  const DashboardPage({super.key, required this.onOpen});
+  const DashboardPage({super.key, required this.onOpen, this.invoices});
 
   final ValueChanged<Section> onOpen;
+  final InvoicesRepository? invoices;
 
   @override
   Widget build(BuildContext context) {
+    final repo = invoices;
+    if (repo == null) {
+      return const Center(
+        child: EmptyState(
+          icon: Icons.space_dashboard_outlined,
+          title: 'لوحة التحكم',
+          message: 'لا توجد بيانات بعد',
+        ),
+      );
+    }
+    return StreamBuilder<List<Invoice>>(
+      stream: repo.watchAll(),
+      builder: (context, snapshot) {
+        final rows = (snapshot.data ?? const <Invoice>[])
+            .where((r) => r.cancelledAt == null)
+            .toList();
+        return _body(context, rows);
+      },
+    );
+  }
+
+  Widget _body(BuildContext context, List<Invoice> rows) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    var salesToday = 0, salesMonth = 0, purchasesMonth = 0;
+    var received = 0, paidOut = 0, overdue = 0, openCount = 0;
+    for (final r in rows) {
+      final isSale = r.kind == 'sale';
+      final issuedDay = DateTime(
+        r.issuedAt.year,
+        r.issuedAt.month,
+        r.issuedAt.day,
+      );
+      if (isSale) {
+        if (issuedDay == today) salesToday += r.totalMinor;
+        if (r.issuedAt.year == now.year && r.issuedAt.month == now.month) {
+          salesMonth += r.totalMinor;
+        }
+        received += r.paidMinor;
+      } else {
+        if (r.issuedAt.year == now.year && r.issuedAt.month == now.month) {
+          purchasesMonth += r.totalMinor;
+        }
+        paidOut += r.paidMinor;
+      }
+      if (r.paidMinor < r.totalMinor) {
+        openCount++;
+        if (r.dueAt != null && r.dueAt!.isBefore(now)) overdue++;
+      }
+    }
+    final profit = salesMonth - purchasesMonth;
+
+    // آخر 7 أيام: مبيعات مقابل مشتريات
+    final days = List.generate(7, (i) {
+      final d = today.subtract(Duration(days: 6 - i));
+      var s = 0, p = 0;
+      for (final r in rows) {
+        final day = DateTime(r.issuedAt.year, r.issuedAt.month, r.issuedAt.day);
+        if (day == d) {
+          if (r.kind == 'sale') {
+            s += r.totalMinor;
+          } else {
+            p += r.totalMinor;
+          }
+        }
+      }
+      return (d, s, p);
+    });
+    final maxVal = days.fold<int>(
+      0,
+      (m, d) => d.$2 > m ? d.$2 : (d.$3 > m ? d.$3 : m),
+    );
+
+    final kpis = <_Kpi>[
+      (
+        'مبيعات اليوم',
+        Icons.today_outlined,
+        Section.invoices,
+        formatMoney(salesToday),
+      ),
+      (
+        'مبيعات الشهر',
+        Icons.trending_up,
+        Section.invoices,
+        formatMoney(salesMonth),
+      ),
+      (
+        'مشتريات الشهر',
+        Icons.shopping_cart_outlined,
+        Section.invoices,
+        formatMoney(purchasesMonth),
+      ),
+      (
+        'صافي الشهر (مبيعات-مشتريات)',
+        Icons.savings_outlined,
+        Section.reports,
+        formatMoney(profit),
+      ),
+      (
+        'المقبوضات',
+        Icons.call_received,
+        Section.invoices,
+        formatMoney(received),
+      ),
+      ('المدفوعات', Icons.call_made, Section.invoices, formatMoney(paidOut)),
+      (
+        'فواتير مفتوحة',
+        Icons.pending_actions_outlined,
+        Section.invoices,
+        '$openCount',
+      ),
+      ('متأخرة', Icons.warning_amber_outlined, Section.invoices, '$overdue'),
+    ];
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final padding = constraints.maxWidth < 600 ? 12.0 : 24.0;
@@ -51,8 +146,6 @@ class DashboardPage extends StatelessWidget {
             ? 3
             : 2;
         final cardWidth = (width - gap * (columns - 1)) / columns;
-        final half = width >= 700 ? (width - gap) / 2 : width;
-
         return SingleChildScrollView(
           padding: EdgeInsets.all(padding),
           child: Center(
@@ -67,7 +160,7 @@ class DashboardPage extends StatelessWidget {
                     spacing: gap,
                     runSpacing: gap,
                     children: [
-                      for (final kpi in _kpis)
+                      for (final kpi in kpis)
                         SizedBox(
                           width: cardWidth,
                           child: _KpiCard(kpi: kpi, onOpen: onOpen),
@@ -75,33 +168,131 @@ class DashboardPage extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: gap),
-                  const Card(
-                    child: EmptyState(
-                      icon: Icons.insert_chart_outlined,
-                      title: 'المبيعات والمشتريات والمصروفات والأرباح',
-                      message: 'يظهر الرسم البياني بعد تسجيل أول العمليات.',
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: rows.isEmpty
+                          ? const EmptyState(
+                              icon: Icons.insert_chart_outlined,
+                              title: 'لا توجد عمليات بعد',
+                              message: 'أنشئ فاتورة بيع أو شراء ليظهر الرسم البياني.',
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  'المبيعات والمشتريات — آخر 7 أيام',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                ),
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                  height: 220,
+                                  child: BarChart(
+                                    BarChartData(
+                                      maxY: maxVal == 0
+                                          ? 1
+                                          : maxVal.toDouble() * 1.15,
+                                      gridData: const FlGridData(
+                                        show: true,
+                                        drawVerticalLine: false,
+                                      ),
+                                      borderData: FlBorderData(show: false),
+                                      titlesData: FlTitlesData(
+                                        leftTitles: const AxisTitles(
+                                          sideTitles: SideTitles(
+                                            showTitles: false,
+                                          ),
+                                        ),
+                                        topTitles: const AxisTitles(
+                                          sideTitles: SideTitles(
+                                            showTitles: false,
+                                          ),
+                                        ),
+                                        rightTitles: const AxisTitles(
+                                          sideTitles: SideTitles(
+                                            showTitles: false,
+                                          ),
+                                        ),
+                                        bottomTitles: AxisTitles(
+                                          sideTitles: SideTitles(
+                                            showTitles: true,
+                                            getTitlesWidget: (value, meta) {
+                                              final i = value.toInt();
+                                              if (i < 0 || i >= days.length) {
+                                                return const SizedBox.shrink();
+                                              }
+                                              final d = days[i].$1;
+                                              return Text(
+                                                '${d.day}/${d.month}',
+                                                style: const TextStyle(
+                                                  fontSize: 10,
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        ),
+                                      ),
+                                      barGroups: [
+                                        for (var i = 0; i < days.length; i++)
+                                          BarChartGroupData(
+                                            x: i,
+                                            barRods: [
+                                              BarChartRodData(
+                                                toY: days[i].$2.toDouble(),
+                                                color: Brand.royal,
+                                                width: 10,
+                                                borderRadius:
+                                                    const BorderRadius.vertical(
+                                                      top: Radius.circular(4),
+                                                    ),
+                                              ),
+                                              BarChartRodData(
+                                                toY: days[i].$3.toDouble(),
+                                                color: Brand.gold,
+                                                width: 10,
+                                                borderRadius:
+                                                    const BorderRadius.vertical(
+                                                      top: Radius.circular(4),
+                                                    ),
+                                              ),
+                                            ],
+                                            barsSpace: 4,
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                const Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    _LegendDot(
+                                      color: Brand.royal,
+                                      label: 'مبيعات',
+                                    ),
+                                    SizedBox(width: 20),
+                                    _LegendDot(
+                                      color: Brand.gold,
+                                      label: 'مشتريات',
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
                     ),
                   ),
                   const SizedBox(height: gap),
-                  Wrap(
-                    spacing: gap,
-                    runSpacing: gap,
-                    children: [
-                      for (final (title, section) in _recent)
-                        SizedBox(
-                          width: half,
-                          child: Card(
-                            child: InkWell(
-                              onTap: () => onOpen(section),
-                              child: EmptyState(
-                                icon: section.icon,
-                                title: title,
-                                message: 'لا توجد سجلات بعد',
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
+                  Card(
+                    child: InkWell(
+                      onTap: () => onOpen(Section.invoices),
+                      child: const EmptyState(
+                        icon: Icons.receipt_long_outlined,
+                        title: 'أحدث الفواتير',
+                        message: 'اضغط لفتح قسم الفواتير وإنشاء أو مراجعة أي فاتورة.',
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -113,9 +304,30 @@ class DashboardPage extends StatelessWidget {
   }
 }
 
+class _LegendDot extends StatelessWidget {
+  const _LegendDot({required this.color, required this.label});
+  final Color color;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 12,
+        height: 12,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(3),
+        ),
+      ),
+      const SizedBox(width: 6),
+      Text(label),
+    ],
+  );
+}
+
 class _Banner extends StatelessWidget {
   const _Banner();
-
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -137,7 +349,7 @@ class _Banner extends StatelessWidget {
           ),
           SizedBox(height: 4),
           Text(
-            'ملخص المؤسسة المالي والتشغيلي. تظهر الأرقام بعد إضافة أقسام البيانات.',
+            'ملخص المؤسسة المالي والتشغيلي — أرقام حقيقية من فواتيرك.',
             style: TextStyle(color: Colors.white),
           ),
         ],
@@ -148,13 +360,11 @@ class _Banner extends StatelessWidget {
 
 class _KpiCard extends StatelessWidget {
   const _KpiCard({required this.kpi, required this.onOpen});
-
   final _Kpi kpi;
   final ValueChanged<Section> onOpen;
-
   @override
   Widget build(BuildContext context) {
-    final (label, icon, section) = kpi;
+    final (label, icon, section, value) = kpi;
     final theme = Theme.of(context);
     return Card(
       child: InkWell(
@@ -168,15 +378,9 @@ class _KpiCard extends StatelessWidget {
               const SizedBox(height: 10),
               Text(label, style: theme.textTheme.bodyMedium),
               Text(
-                '—',
+                value,
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w700,
-                ),
-              ),
-              Text(
-                'لا توجد بيانات بعد',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],

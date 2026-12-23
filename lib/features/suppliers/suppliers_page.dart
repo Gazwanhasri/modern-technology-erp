@@ -37,10 +37,7 @@ class SuppliersPage extends StatelessWidget {
     );
   }
 
-  Future<void> _confirmArchive(
-    BuildContext context,
-    Supplier supplier,
-  ) async {
+  Future<void> _confirmArchive(BuildContext context, Supplier supplier) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(

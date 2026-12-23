@@ -37,10 +37,7 @@ class CustomersPage extends StatelessWidget {
     );
   }
 
-  Future<void> _confirmArchive(
-    BuildContext context,
-    Customer customer,
-  ) async {
+  Future<void> _confirmArchive(BuildContext context, Customer customer) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -218,9 +215,8 @@ class _PartyFormSheetState extends State<PartyFormSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _saving = false);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('تعذر الحفظ: $e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('تعذر الحفظ: $e')));
       }
     }
   }
@@ -228,8 +224,7 @@ class _PartyFormSheetState extends State<PartyFormSheet> {
   @override
   Widget build(BuildContext context) {
     final balanceInvalid =
-        _balance.text.trim().isNotEmpty &&
-        parseMoney(_balance.text) == null;
+        _balance.text.trim().isNotEmpty && parseMoney(_balance.text) == null;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         16,
@@ -244,10 +239,7 @@ class _PartyFormSheetState extends State<PartyFormSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                widget.title,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
+              Text(widget.title, style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 16),
               FormTextField(
                 controller: _name,

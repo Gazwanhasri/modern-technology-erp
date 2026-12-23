@@ -91,7 +91,7 @@ void main() {
 
     await tester.tap(find.text('مبيعات اليوم'));
     await tester.pumpAndSettle();
-    expect(find.text('لم يُنفذ بعد · المرحلة 4'), findsOneWidget);
+    expect(find.text('الفواتير'), findsWidgets);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();

@@ -136,6 +136,57 @@ void main() {
     expect(pb['data']['stockMilli'], 12000);
   });
 
+  test('فاتورة بيع مع مخزون ودفعة وإلغاء', () async {
+    final cust = await call(
+      'POST',
+      '/api/v1/customers',
+      body: {'name': 'عميل الفاتورة'},
+    );
+    final custId = (await jsonBody(cust))['data']['id'] as String;
+    final prod = await call(
+      'POST',
+      '/api/v1/products',
+      body: {'name': 'لوح شمسي', 'stockMilli': 10000, 'salePriceMinor': 85000},
+    );
+    final prodId = (await jsonBody(prod))['data']['id'] as String;
+    final inv = await call(
+      'POST',
+      '/api/v1/invoices',
+      body: {
+        'kind': 'sale',
+        'partyId': custId,
+        'partyName': 'عميل الفاتورة',
+        'items': [
+          {
+            'name': 'لوح شمسي',
+            'productId': prodId,
+            'quantityMilli': 3000,
+            'unitPriceMinor': 85000,
+          },
+        ],
+        'paidMinor': 100000,
+      },
+    );
+    expect(inv.statusCode, 201);
+    final invBody = await jsonBody(inv);
+    expect(invBody['data']['totalMinor'], 255000);
+    expect(invBody['data']['status'], 'partial');
+    expect(invBody['data']['number'], startsWith('INV-'));
+    final invId = invBody['data']['id'] as String;
+    final prodAfter = await call('GET', '/api/v1/products/$prodId');
+    expect((await jsonBody(prodAfter))['data']['stockMilli'], 7000);
+    final pay = await call(
+      'POST',
+      '/api/v1/invoices/$invId/payments',
+      body: {'amountMinor': 155000},
+    );
+    expect((await jsonBody(pay))['data']['status'], 'paid');
+    final cancel = await call('POST', '/api/v1/invoices/$invId/cancel');
+    expect((await jsonBody(cancel))['data']['status'], 'cancelled');
+    final prodRestored = await call('GET', '/api/v1/products/$prodId');
+    expect((await jsonBody(prodRestored))['data']['stockMilli'], 10000);
+  });
+
   test('منتج بسعر سالب يرفض 400', () async {
     final r = await call(
       'POST',

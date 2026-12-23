@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/app_database.dart';
+import '../data/invoices_repository.dart';
 import '../data/parties_repository.dart';
 import '../data/products_repository.dart';
 import '../features/dashboard/dashboard_page.dart';
 import '../features/customers/customers_page.dart';
+import '../features/invoices/invoices_page.dart';
 import '../features/placeholder/placeholder_page.dart';
 import '../features/products/products_page.dart';
 import '../features/settings/settings_page.dart';
@@ -38,14 +40,21 @@ class _AppShellState extends State<AppShell> {
   late final _customers = CustomersRepository(widget.database);
   late final _suppliers = SuppliersRepository(widget.database);
   late final _products = ProductsRepository(widget.database);
+  late final _invoices = InvoicesRepository(widget.database);
 
   Section _current = Section.dashboard;
 
   void _open(Section section) => setState(() => _current = section);
 
   Widget _page() => switch (_current) {
-    Section.dashboard => DashboardPage(onOpen: _open),
+    Section.dashboard => DashboardPage(onOpen: _open, invoices: _invoices),
     Section.settings => SettingsPage(theme: widget.theme),
+    Section.invoices => InvoicesPage(
+      invoices: _invoices,
+      customers: _customers,
+      suppliers: _suppliers,
+      products: _products,
+    ),
     Section.customers => CustomersPage(repository: _customers),
     Section.suppliers => SuppliersPage(repository: _suppliers),
     Section.products => ProductsPage(repository: _products),

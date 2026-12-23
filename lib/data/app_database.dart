@@ -3,6 +3,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 
 import 'memory_database.dart';
 import 'tables.dart';
+import 'invoice_tables.dart';
 
 part 'app_database.g.dart';
 
@@ -10,7 +11,16 @@ part 'app_database.g.dart';
 ///
 /// على الويب تُفتح نسخة WASM فوق OPFS (وIndexedDB احتياطيًا) فيبقى
 /// التخزين على جهاز المستخدم؛ وعلى Android/Windows ملف SQLite محلي.
-@DriftDatabase(tables: [Customers, Suppliers, Products])
+@DriftDatabase(
+  tables: [
+    Customers,
+    Suppliers,
+    Products,
+    Invoices,
+    InvoiceItems,
+    StockMovements,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase()
     : super(
@@ -23,23 +33,40 @@ class AppDatabase extends _$AppDatabase {
         ),
       );
 
-  /// قاعدة ذاكرية للاختبارات. على الويب تحتاج تحميل sqlite3.wasm أولًا
-  /// عبر [openMemoryDatabase] ثم تمرير النتيجة هنا.
-  AppDatabase.inMemory() : super(openMemoryDatabase());
+  /// قاعدة ذاكرية للاختبارات على Android/Windows (متزامنة).
+  /// على الويب استخدم [AppDatabase.withExecutor] مع
+  /// `await openMemoryDatabaseAsync()` في الاختبارات.
+  AppDatabase.inMemory() : super(_openSyncMemory());
 
   /// قاعدة بمنفّذ جاهز (لاختبارات الويب حيث الفتح غير متزامن).
   AppDatabase.withExecutor(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
     },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(invoices);
+        await m.createTable(invoiceItems);
+        await m.createTable(stockMovements);
+      }
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
+}
+
+/// فتح متزامن للاختبارات على المنصات الأصلية فقط.
+/// على الويب يُستبدل بـ openMemoryDatabaseAsync + withExecutor.
+QueryExecutor _openSyncMemory() {
+  // تُستدعى openMemoryDatabaseImpl عبر الاستيراد الشرطي في memory_database
+  // لكن نوعها يختلف حسب المنصة؛ نستخدم المنفّذ غير المتزامن عند الحاجة
+  // عبر LazyDatabase كغلاف آمن لكل المنصات.
+  return LazyDatabase(() async => await openMemoryDatabaseAsync());
 }

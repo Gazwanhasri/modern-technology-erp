@@ -8,7 +8,5 @@ import 'data/app_database.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
-  runApp(
-    ModernTechApp(theme: ThemeController(prefs), database: AppDatabase()),
-  );
+  runApp(ModernTechApp(theme: ThemeController(prefs), database: AppDatabase()));
 }
