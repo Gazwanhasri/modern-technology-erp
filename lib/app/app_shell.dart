@@ -20,14 +20,21 @@ import '../features/suppliers/suppliers_page.dart';
 import '../features/whatsapp/whatsapp_page.dart';
 import '../shared/brand_logo.dart';
 import 'sections.dart';
+import 'sync_settings.dart';
 import 'theme.dart';
 import 'theme_controller.dart';
 
 /// الهيكل العام: قائمة جانبية للشاشات الكبيرة وشريط سفلي للهاتف.
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.theme, required this.database});
+  const AppShell({
+    super.key,
+    required this.theme,
+    required this.syncSettings,
+    required this.database,
+  });
 
   final ThemeController theme;
+  final SyncSettings syncSettings;
   final AppDatabase database;
 
   /// أقل عرض تظهر عنده القائمة الجانبية بدل الشريط السفلي.
@@ -66,7 +73,11 @@ class _AppShellState extends State<AppShell> {
       invoices: _invoices,
       accounting: _accounting,
     ),
-    Section.settings => SettingsPage(theme: widget.theme),
+    Section.settings => SettingsPage(
+      theme: widget.theme,
+      syncSettings: widget.syncSettings,
+      database: widget.database,
+    ),
     Section.cash => AccountingPage(
       accounting: _accounting,
       customers: _customers,

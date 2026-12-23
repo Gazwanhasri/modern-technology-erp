@@ -631,4 +631,53 @@ void main() {
             as List;
     expect(afterDel.where((t) => t['id'] == tplId), isEmpty);
   });
+
+  test('نسخ احتياطي ومزامنة وأمان: فحص مفتاح وحالة وتصدير واستيراد', () async {
+    final check = await call('GET', '/api/v1/auth/check');
+    expect(check.statusCode, 200);
+    expect((await jsonBody(check))['data']['authenticated'], isTrue);
+
+    final cust = await call(
+      'POST',
+      '/api/v1/customers',
+      body: {'name': 'عميل النسخ'},
+    );
+    final custId = (await jsonBody(cust))['data']['id'] as String;
+
+    final status = await jsonBody(await call('GET', '/api/v1/sync/status'));
+    expect(status['data']['schemaVersion'], 5);
+    expect(status['data']['tables']['customers'], greaterThanOrEqualTo(1));
+    expect(status['data']['totalRows'], greaterThanOrEqualTo(1));
+
+    final exported = (await jsonBody(
+      await call('GET', '/api/v1/backup/export'),
+    ))['data'];
+    expect(exported['format'], 'modern-tech-erp-backup');
+    final exportedCustomers = exported['tables']['customers'] as List;
+    expect(exportedCustomers.where((c) => c['id'] == custId), hasLength(1));
+
+    // استيراد نفس النسخة يدمج دون تكرار
+    final imported = await call(
+      'POST',
+      '/api/v1/backup/import',
+      body: exported,
+    );
+    expect(imported.statusCode, 200);
+    expect(
+      (await jsonBody(imported))['data']['imported'],
+      greaterThanOrEqualTo(1),
+    );
+    final afterImport =
+        (await jsonBody(await call('GET', '/api/v1/customers')))['data']
+            as List;
+    expect(afterImport.where((c) => c['id'] == custId), hasLength(1));
+
+    // نسخة بصيغة خاطئة تُرفض 400
+    final badImport = await call(
+      'POST',
+      '/api/v1/backup/import',
+      body: {'format': 'other', 'formatVersion': 1, 'tables': {}},
+    );
+    expect(badImport.statusCode, 400);
+  });
 }

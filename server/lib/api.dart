@@ -1730,6 +1730,53 @@ Handler buildApiHandler(ApiContext ctx) {
     return _created({'data': _messageLogJson(row)});
   });
 
+  // ---------- المرحلة 8: النسخ الاحتياطي والمزامنة والأمان ----------
+
+  router.get('/api/v1/auth/check', (Request request) async {
+    _requireAuth(request, ctx);
+    return _ok({
+      'data': {'authenticated': true},
+    });
+  });
+
+  router.get('/api/v1/sync/status', (Request request) async {
+    _requireAuth(request, ctx);
+    final counts = await _backupTableCounts(ctx.db);
+    final total = counts.values.fold<int>(0, (a, b) => a + b);
+    return _ok({
+      'data': {
+        'schemaVersion': 5,
+        'tables': counts,
+        'totalRows': total,
+        'serverTime': DateTime.now().toUtc().toIso8601String(),
+      },
+    });
+  });
+
+  router.get('/api/v1/backup/export', (Request request) async {
+    _requireAuth(request, ctx);
+    final backup = await _exportBackup(ctx.db);
+    return _ok({'data': backup});
+  });
+
+  router.post('/api/v1/backup/import', (Request request) async {
+    _requireAuth(request, ctx);
+    final body = await _readJsonObject(request);
+    final errors = _validateBackup(body);
+    if (errors.isNotEmpty) {
+      throw ApiException(
+        400,
+        'validation_error',
+        'نسخة غير صالحة: ${errors.join('، ')}',
+        fields: {'backup': errors.join('، ')},
+      );
+    }
+    final imported = await _importBackup(ctx.db, body);
+    return _ok({
+      'data': {'imported': imported},
+    });
+  });
+
   return (request) async {
     try {
       final response = await router.call(request);
@@ -2106,7 +2153,25 @@ void _requireAuth(Request request, ApiContext ctx) {
 // ---------- قراءة والتحقق ----------
 
 Future<Map<String, dynamic>> _readJsonObject(Request request) async {
+  // حد أمان: رفض الأجسام الضخمة قبل فك الترميز (10MB كحد أقصى).
+  final declared = int.tryParse(request.headers['content-length'] ?? '');
+  if (declared != null && declared > 10 * 1024 * 1024) {
+    throw ApiException(
+      413,
+      'payload_too_large',
+      'جسم الطلب يتجاوز الحد الأقصى (10MB)',
+      fields: {},
+    );
+  }
   final raw = await request.readAsString();
+  if (raw.length > 10 * 1024 * 1024) {
+    throw ApiException(
+      413,
+      'payload_too_large',
+      'جسم الطلب يتجاوز الحد الأقصى (10MB)',
+      fields: {},
+    );
+  }
   if (raw.trim().isEmpty) {
     throw ApiException(400, 'validation_error', 'جسم الطلب فارغ', fields: {});
   }
@@ -2946,3 +3011,126 @@ Map<String, dynamic> _messageLogJson(MessageLogData m) => {
   'sentAt': m.sentAt.toUtc().toIso8601String(),
   'createdAt': m.createdAt.toUtc().toIso8601String(),
 };
+
+// ---------- المرحلة 8: النسخ الاحتياطي (نفس صيغة تطبيق Flutter) ----------
+
+const _backupFormat = 'modern-tech-erp-backup';
+const _backupVersion = 1;
+const _backupTables = <String>[
+  'customers',
+  'suppliers',
+  'products',
+  'accounts',
+  'invoices',
+  'invoice_items',
+  'stock_movements',
+  'journal_entries',
+  'journal_lines',
+  'cash_movements',
+  'projects',
+  'project_tasks',
+  'project_expenses',
+  'project_invoices',
+  'maintenance_orders',
+  'maintenance_parts',
+  'message_templates',
+  'message_log',
+];
+
+dynamic _backupJsonValue(dynamic value) {
+  if (value == null || value is int || value is String || value is double) {
+    return value;
+  }
+  if (value is bool) return value ? 1 : 0;
+  return value.toString();
+}
+
+Future<Map<String, dynamic>> _exportBackup(ApiDatabase db) async {
+  final tables = <String, dynamic>{};
+  for (final name in _backupTables) {
+    final rows = await db.customSelect('SELECT * FROM $name').get();
+    tables[name] = [
+      for (final row in rows)
+        row.data.map((k, v) => MapEntry(k, _backupJsonValue(v))),
+    ];
+  }
+  return {
+    'format': _backupFormat,
+    'formatVersion': _backupVersion,
+    'exportedAt': DateTime.now().toUtc().toIso8601String(),
+    'tables': tables,
+  };
+}
+
+Future<Map<String, int>> _backupTableCounts(ApiDatabase db) async {
+  final counts = <String, int>{};
+  for (final name in _backupTables) {
+    final rows = await db.customSelect('SELECT COUNT(*) AS c FROM $name').get();
+    counts[name] = (rows.first.data['c'] as num?)?.toInt() ?? 0;
+  }
+  return counts;
+}
+
+List<String> _validateBackup(Map<String, dynamic> backup) {
+  final errors = <String>[];
+  if (backup['format'] != _backupFormat) {
+    errors.add('صيغة النسخة غير معروفة');
+    return errors;
+  }
+  if (backup['formatVersion'] != _backupVersion) {
+    errors.add('إصدار النسخة غير مدعوم');
+    return errors;
+  }
+  final tables = backup['tables'];
+  if (tables is! Map) {
+    errors.add('قسم الجداول مفقود');
+    return errors;
+  }
+  for (final name in _backupTables) {
+    final rows = tables[name];
+    if (rows == null) {
+      errors.add('جدول مفقود: $name');
+      continue;
+    }
+    if (rows is! List) {
+      errors.add('جدول غير صالح: $name');
+      continue;
+    }
+    for (final row in rows) {
+      if (row is! Map) {
+        errors.add('صف غير صالح في $name');
+        continue;
+      }
+      if (row['id'] == null) errors.add('صف بلا معرف في $name');
+    }
+  }
+  return errors;
+}
+
+Future<int> _importBackup(ApiDatabase db, Map<String, dynamic> backup) async {
+  final tables = backup['tables'] as Map;
+  var imported = 0;
+  await db.transaction(() async {
+    for (final name in _backupTables) {
+      final rows = tables[name] as List;
+      for (final raw in rows) {
+        final row = (raw as Map).map((k, v) => MapEntry(k.toString(), v));
+        final columns = row.keys.toList();
+        final placeholders = columns.map((_) => '?').join(', ');
+        final values = columns.map((c) => row[c]).toList();
+        final updates = columns
+            .where((c) => c != 'id')
+            .map((c) => '$c=excluded.$c')
+            .join(', ');
+        await db.customStatement(
+          'INSERT INTO $name (${columns.join(', ')}) '
+          'VALUES ($placeholders) '
+          'ON CONFLICT(id) DO UPDATE SET $updates',
+          values,
+        );
+        imported++;
+      }
+    }
+  });
+  return imported;
+}

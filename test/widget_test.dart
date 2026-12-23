@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:modern_tech_erp/app/app.dart';
 import 'package:modern_tech_erp/app/app_shell.dart';
 import 'package:modern_tech_erp/app/sections.dart';
+import 'package:modern_tech_erp/app/sync_settings.dart';
 import 'package:modern_tech_erp/app/theme_controller.dart';
 import 'package:modern_tech_erp/data/app_database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,6 +16,7 @@ Future<SharedPreferences> pumpApp(WidgetTester tester, Size size) async {
   await tester.pumpWidget(
     ModernTechApp(
       theme: ThemeController(prefs),
+      syncSettings: SyncSettings(prefs),
       database: AppDatabase.inMemory(),
     ),
   );

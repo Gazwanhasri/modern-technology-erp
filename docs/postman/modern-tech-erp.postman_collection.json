@@ -2693,6 +2693,266 @@
       ]
     },
     {
+      "name": "النسخ والمزامنة",
+      "item": [
+        {
+          "name": "فحص المفتاح",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/check",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "check"
+              ]
+            },
+            "description": "التحقق من صحة مفتاح API.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{apiKey}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": [],
+                "exec": [
+                  "pm.test('200', function(){ pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "حالة المزامنة",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sync/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sync",
+                "status"
+              ]
+            },
+            "description": "schemaVersion وعدد صفوف كل جدول.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{apiKey}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": [],
+                "exec": [
+                  "pm.test('200', function(){ pm.response.to.have.status(200); });",
+                  "var j=pm.response.json(); pm.test('schema 5', function(){ pm.expect(j.data.schemaVersion).to.eql(5); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "تصدير نسخة احتياطية",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/backup/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "backup",
+                "export"
+              ]
+            },
+            "description": "نسخة JSON كاملة بصيغة modern-tech-erp-backup. احفظ الاستجابة كملف.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{apiKey}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": [],
+                "exec": [
+                  "pm.test('200', function(){ pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "استيراد نسخة احتياطية",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/backup/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "backup",
+                "import"
+              ]
+            },
+            "description": "دمج نسخة بالمعرفات دون حذف. الاستيراد المكرر لا يكرر السجلات.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{apiKey}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"format\": \"modern-tech-erp-backup\",\n  \"formatVersion\": 1,\n  \"exportedAt\": \"2026-01-01T00:00:00.000Z\",\n  \"tables\": {\n    \"customers\": [\n      {\n        \"id\": \"demo-customer-1\",\n        \"name\": \"عميل مستورد\",\n        \"phone\": null,\n        \"email\": null,\n        \"address\": null,\n        \"notes\": null,\n        \"openingBalanceMinor\": 0,\n        \"createdAt\": \"2026-01-01T00:00:00.000Z\",\n        \"updatedAt\": \"2026-01-01T00:00:00.000Z\",\n        \"archivedAt\": null\n      }\n    ],\n    \"suppliers\": [],\n    \"products\": [],\n    \"accounts\": [],\n    \"invoices\": [],\n    \"invoice_items\": [],\n    \"stock_movements\": [],\n    \"journal_entries\": [],\n    \"journal_lines\": [],\n    \"cash_movements\": [],\n    \"projects\": [],\n    \"project_tasks\": [],\n    \"project_expenses\": [],\n    \"project_invoices\": [],\n    \"maintenance_orders\": [],\n    \"maintenance_parts\": [],\n    \"message_templates\": [],\n    \"message_log\": []\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": [],
+                "exec": [
+                  "pm.test('200', function(){ pm.response.to.have.status(200); });",
+                  "var j=pm.response.json(); pm.test('imported>=1', function(){ pm.expect(j.data.imported).to.be.at.least(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "نسخة بصيغة خاطئة ترفض 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/backup/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "backup",
+                "import"
+              ]
+            },
+            "description": "التحقق يرفض الصيغ غير المعروفة قبل أي كتابة.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{apiKey}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"format\": \"other\",\n  \"formatVersion\": 1,\n  \"tables\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": [],
+                "exec": [
+                  "pm.test('400', function(){ pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "الأخطاء والمصادقة",
       "item": [
         {
