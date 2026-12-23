@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/sections.dart';
 import '../../app/theme.dart';
 import '../../core/money.dart';
+import '../../data/accounting_repository.dart';
 import '../../data/app_database.dart';
 import '../../data/invoices_repository.dart';
 import '../../shared/empty_state.dart';
@@ -12,10 +13,16 @@ typedef _Kpi = (String, IconData, Section, String);
 
 /// لوحة التحكم بأرقام حقيقية من الفواتير، ورسم آخر 7 أيام.
 class DashboardPage extends StatelessWidget {
-  const DashboardPage({super.key, required this.onOpen, this.invoices});
+  const DashboardPage({
+    super.key,
+    required this.onOpen,
+    this.invoices,
+    this.accounting,
+  });
 
   final ValueChanged<Section> onOpen;
   final InvoicesRepository? invoices;
+  final AccountingRepository? accounting;
 
   @override
   Widget build(BuildContext context) {
@@ -29,18 +36,64 @@ class DashboardPage extends StatelessWidget {
         ),
       );
     }
-    return StreamBuilder<List<Invoice>>(
-      stream: repo.watchAll(),
-      builder: (context, snapshot) {
-        final rows = (snapshot.data ?? const <Invoice>[])
-            .where((r) => r.cancelledAt == null)
-            .toList();
-        return _body(context, rows);
+    final acc = accounting;
+    if (acc == null) {
+      return StreamBuilder<List<Invoice>>(
+        stream: repo.watchAll(),
+        builder: (context, snapshot) {
+          final rows = (snapshot.data ?? const <Invoice>[])
+              .where((r) => r.cancelledAt == null)
+              .toList();
+          return _body(
+            context,
+            rows,
+            cashBalance: null,
+            dueFromCustomers: null,
+          );
+        },
+      );
+    }
+    return StreamBuilder<List<CashMovement>>(
+      stream: acc.watchCash(),
+      builder: (context, cashSnapshot) {
+        final cashRows = cashSnapshot.data ?? const <CashMovement>[];
+        var cashIn = 0;
+        var cashOut = 0;
+        for (final r in cashRows) {
+          if (r.direction == 'in') {
+            cashIn += r.amountMinor;
+          } else {
+            cashOut += r.amountMinor;
+          }
+        }
+        return StreamBuilder<List<Invoice>>(
+          stream: repo.watchAll(),
+          builder: (context, snapshot) {
+            final rows = (snapshot.data ?? const <Invoice>[])
+                .where((r) => r.cancelledAt == null)
+                .toList();
+            var dueCustomers = 0;
+            for (final r in rows) {
+              if (r.kind == 'sale') dueCustomers += r.totalMinor - r.paidMinor;
+            }
+            return _body(
+              context,
+              rows,
+              cashBalance: cashIn - cashOut,
+              dueFromCustomers: dueCustomers,
+            );
+          },
+        );
       },
     );
   }
 
-  Widget _body(BuildContext context, List<Invoice> rows) {
+  Widget _body(
+    BuildContext context,
+    List<Invoice> rows, {
+    required int? cashBalance,
+    required int? dueFromCustomers,
+  }) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     var salesToday = 0, salesMonth = 0, purchasesMonth = 0;
@@ -131,6 +184,20 @@ class DashboardPage extends StatelessWidget {
         '$openCount',
       ),
       ('متأخرة', Icons.warning_amber_outlined, Section.invoices, '$overdue'),
+      if (cashBalance != null)
+        (
+          'رصيد الصندوق',
+          Icons.account_balance_wallet_outlined,
+          Section.cash,
+          formatMoney(cashBalance),
+        ),
+      if (dueFromCustomers != null)
+        (
+          'المستحق على العملاء',
+          Icons.people_alt_outlined,
+          Section.cash,
+          formatMoney(dueFromCustomers),
+        ),
     ];
 
     return LayoutBuilder(

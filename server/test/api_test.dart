@@ -195,4 +195,206 @@ void main() {
     );
     expect(r.statusCode, 400);
   });
+
+  test('محاسبة: فاتورة بيع تولّد قيدًا متوازنًا وصندوقًا وميزان مراجعة', () async {
+    final cust = await call(
+      'POST',
+      '/api/v1/customers',
+      body: {'name': 'عميل المحاسبة', 'openingBalanceMinor': 7000},
+    );
+    final custId = (await jsonBody(cust))['data']['id'] as String;
+    final inv = await call(
+      'POST',
+      '/api/v1/invoices',
+      body: {
+        'kind': 'sale',
+        'partyId': custId,
+        'partyName': 'عميل المحاسبة',
+        'items': [
+          {'name': 'خدمة', 'quantityMilli': 2000, 'unitPriceMinor': 10000},
+        ],
+        'taxMinor': 3000,
+        'paidMinor': 5000,
+      },
+    );
+    expect(inv.statusCode, 201);
+    final invId = (await jsonBody(inv))['data']['id'] as String;
+
+    // القيود: قيد الفاتورة متوازن
+    final entriesRes = await call('GET', '/api/v1/journal-entries');
+    expect(entriesRes.statusCode, 200);
+    final entries = (await jsonBody(entriesRes))['data'] as List;
+    final saleEntry = entries.firstWhere((e) => e['invoiceId'] == invId);
+    final lines = saleEntry['lines'] as List;
+    final debits = lines.fold<int>(0, (s, l) => s + (l['debitMinor'] as int));
+    final credits = lines.fold<int>(0, (s, l) => s + (l['creditMinor'] as int));
+    expect(debits, 23000);
+    expect(credits, 23000);
+
+    // الصندوق: دفعة أولى 5000 واردة
+    final cashRes = await call('GET', '/api/v1/cash');
+    final cashBody = await jsonBody(cashRes);
+    expect(cashBody['summary']['balanceMinor'], 5000);
+    expect(cashBody['summary']['totalInMinor'], 5000);
+
+    // دفعة لاحقة 4000
+    final pay = await call(
+      'POST',
+      '/api/v1/invoices/$invId/payments',
+      body: {'amountMinor': 4000},
+    );
+    expect(pay.statusCode, 200);
+    final cash2 = await jsonBody(await call('GET', '/api/v1/cash'));
+    expect(cash2['summary']['balanceMinor'], 9000);
+
+    // ميزان المراجعة متوازن
+    final trial = await jsonBody(await call('GET', '/api/v1/trial-balance'));
+    final trialRows = trial['data'] as List;
+    expect(trialRows.fold<int>(0, (s, r) => s + (r['balanceMinor'] as int)), 0);
+    final byCode = {for (final r in trialRows) r['code']: r['balanceMinor']};
+    expect(byCode['1001'], 9000); // الصندوق
+    // ذمم العملاء: افتتاحي 7000 + متبقي فاتورة 18000 − دفعة لاحقة 4000 = 21000
+    expect(byCode['1101'], 21000);
+    expect(byCode['4001'], -20000); // الإيرادات
+    expect(byCode['2201'], -3000); // الضريبة
+    expect(byCode['3001'], -7000); // رأس المال مقابل الافتتاحي
+
+    // كشف حساب العميل: افتتاحي 7000 + فاتورة 18000 − دفعة 4000 = 21000
+    final stmtRes = await call('GET', '/api/v1/statements/sale/$custId');
+    expect(stmtRes.statusCode, 200);
+    final stmt = (await jsonBody(stmtRes))['data'];
+    expect(stmt['openingBalanceMinor'], 7000);
+    expect(stmt['closingBalanceMinor'], 21000);
+    expect((stmt['lines'] as List), hasLength(2));
+
+    // إلغاء الفاتورة يعكس القيود والصندوق
+    final cancel = await call('POST', '/api/v1/invoices/$invId/cancel');
+    expect(cancel.statusCode, 200);
+    final trial2 = await jsonBody(await call('GET', '/api/v1/trial-balance'));
+    final byCode2 = {
+      for (final r in trial2['data'] as List) r['code']: r['balanceMinor'],
+    };
+    expect(byCode2['1001'], 0);
+    // يبقى الافتتاحي 7000 فقط (قيود الفاتورة عُكست، الافتتاحي قيد مستقل)
+    expect(byCode2['1101'], 7000);
+    expect(byCode2['3001'], -7000);
+    expect(byCode2['4001'], 0);
+    // كشف الحساب بعد الإلغاء: الافتتاحي + فاتورة + دفعة + عكساهما = 7000
+    final stmt2 = (await jsonBody(
+      await call('GET', '/api/v1/statements/sale/$custId'),
+    ))['data'];
+    expect(stmt2['closingBalanceMinor'], 7000);
+  });
+
+  test('صندوق يدوي: وارد وصادر وتحقق من البيانات', () async {
+    final bad = await call(
+      'POST',
+      '/api/v1/cash',
+      body: {'direction': 'sideways', 'amountMinor': -1},
+    );
+    expect(bad.statusCode, 400);
+
+    final inn = await call(
+      'POST',
+      '/api/v1/cash',
+      body: {
+        'direction': 'in',
+        'amountMinor': 9000,
+        'category': 'إيراد خدمات',
+        'description': 'خدمة نقدية',
+      },
+    );
+    expect(inn.statusCode, 201);
+    final out = await call(
+      'POST',
+      '/api/v1/cash',
+      body: {
+        'direction': 'out',
+        'amountMinor': 2500,
+        'category': 'إيجار',
+        'description': 'إيجار الشهر',
+      },
+    );
+    expect(out.statusCode, 201);
+    final cash = await jsonBody(await call('GET', '/api/v1/cash'));
+    expect(cash['summary']['balanceMinor'], 6500);
+    expect(cash['summary']['count'], 2);
+  });
+
+  test('كشف مورد وتجاوز دفع وتعديل رصيد افتتاحي', () async {
+    final sup = await call(
+      'POST',
+      '/api/v1/suppliers',
+      body: {'name': 'مورد الكشف', 'openingBalanceMinor': 5000},
+    );
+    final supId = (await jsonBody(sup))['data']['id'] as String;
+
+    final inv = await call(
+      'POST',
+      '/api/v1/invoices',
+      body: {
+        'kind': 'purchase',
+        'partyId': supId,
+        'partyName': 'مورد الكشف',
+        'items': [
+          {'name': 'بضاعة', 'quantityMilli': 1000, 'unitPriceMinor': 20000},
+        ],
+        'paidMinor': 8000,
+      },
+    );
+    expect(inv.statusCode, 201);
+    final invId = (await jsonBody(inv))['data']['id'] as String;
+
+    // كشف المورد: افتتاحي 5000 + فاتورة 12000 (المتبقي) = 17000 مستحق له
+    final stmt = (await jsonBody(
+      await call('GET', '/api/v1/statements/purchase/$supId'),
+    ))['data'];
+    expect(stmt['closingBalanceMinor'], 17000);
+    expect((stmt['lines'] as List), hasLength(1));
+
+    // تجاوز المتبقي مرفوض 400
+    final over = await call(
+      'POST',
+      '/api/v1/invoices/$invId/payments',
+      body: {'amountMinor': 12001},
+    );
+    expect(over.statusCode, 400);
+
+    // دفعة أولى تتجاوز إجمالي الفاتورة مرفوضة 400
+    final overInit = await call(
+      'POST',
+      '/api/v1/invoices',
+      body: {
+        'kind': 'purchase',
+        'partyId': supId,
+        'partyName': 'مورد الكشف',
+        'items': [
+          {'name': 'بضاعة', 'quantityMilli': 1000, 'unitPriceMinor': 1000},
+        ],
+        'paidMinor': 99999,
+      },
+    );
+    expect(overInit.statusCode, 400);
+
+    // تعديل الافتتاحي 5000 ← 9000 يضيف قيد فرق 4000 فقط
+    final upd = await call(
+      'PUT',
+      '/api/v1/suppliers/$supId',
+      body: {'name': 'مورد الكشف', 'openingBalanceMinor': 9000},
+    );
+    expect(upd.statusCode, 200);
+    final stmt2 = (await jsonBody(
+      await call('GET', '/api/v1/statements/purchase/$supId'),
+    ))['data'];
+    expect(stmt2['openingBalanceMinor'], 9000);
+    expect(stmt2['closingBalanceMinor'], 21000);
+
+    // إلغاء فاتورة الشراء يعكس قيدها في الكشف
+    final cancel = await call('POST', '/api/v1/invoices/$invId/cancel');
+    expect(cancel.statusCode, 200);
+    final stmt3 = (await jsonBody(
+      await call('GET', '/api/v1/statements/purchase/$supId'),
+    ))['data'];
+    expect(stmt3['closingBalanceMinor'], 9000);
+  });
 }

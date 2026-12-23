@@ -10,6 +10,30 @@ import 'database.dart';
 
 const _uuid = Uuid();
 
+/// أكواد الحسابات النظامية (نفس تطبيق Flutter).
+class _Acct {
+  _Acct._();
+  static const cash = '1001';
+  static const receivables = '1101';
+  static const inventory = '1201';
+  static const payables = '2101';
+  static const taxPayable = '2201';
+  static const revenue = '4001';
+  static const expenses = '5101';
+  static const openingEquity = '3001';
+  static const defaults = <(String, String, String)>[
+    (cash, 'الصندوق', 'asset'),
+    (receivables, 'ذمم العملاء', 'asset'),
+    (inventory, 'المخزون', 'asset'),
+    (payables, 'ذمم الموردين', 'liability'),
+    (taxPayable, 'ضريبة مستحقة الدفع', 'liability'),
+    (revenue, 'إيرادات المبيعات', 'revenue'),
+    ('5001', 'تكلفة البضاعة المباعة', 'expense'),
+    (expenses, 'مصروفات تشغيلية', 'expense'),
+    ('3001', 'رأس المال والأرصدة الافتتاحية', 'equity'),
+  ];
+}
+
 /// خطأ API موحّد يُحوَّل إلى استجابة JSON بالصيغة القياسية.
 class ApiException implements Exception {
   ApiException(this.status, this.code, this.message, {this.fields});
@@ -76,21 +100,31 @@ Handler buildApiHandler(ApiContext ctx) {
     final draft = _parseParty(body);
     final now = DateTime.now();
     final id = _uuid.v4();
-    await ctx.db
-        .into(ctx.db.customers)
-        .insert(
-          CustomersCompanion.insert(
-            id: id,
-            name: draft.name,
-            phone: Value(draft.phone),
-            email: Value(draft.email),
-            address: Value(draft.address),
-            notes: Value(draft.notes),
-            openingBalanceMinor: Value(draft.openingBalanceMinor),
-            createdAt: now,
-            updatedAt: now,
-          ),
-        );
+    await ctx.db.transaction(() async {
+      await _ensureAccounts(ctx.db);
+      await ctx.db
+          .into(ctx.db.customers)
+          .insert(
+            CustomersCompanion.insert(
+              id: id,
+              name: draft.name,
+              phone: Value(draft.phone),
+              email: Value(draft.email),
+              address: Value(draft.address),
+              notes: Value(draft.notes),
+              openingBalanceMinor: Value(draft.openingBalanceMinor),
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      await _postOpeningBalance(
+        ctx.db,
+        partyId: id,
+        partyName: draft.name,
+        partyKind: 'sale',
+        balanceMinor: draft.openingBalanceMinor,
+      );
+    });
     final row = await _getCustomer(ctx.db, id);
     return _created({'data': _customerJson(row)});
   });
@@ -105,20 +139,31 @@ Handler buildApiHandler(ApiContext ctx) {
     _requireAuth(request, ctx);
     final body = await _readJsonObject(request);
     final draft = _parseParty(body);
-    await _getCustomer(ctx.db, id);
-    await (ctx.db.update(
-      ctx.db.customers,
-    )..where((t) => t.id.equals(id))).write(
-      CustomersCompanion(
-        name: Value(draft.name),
-        phone: Value(draft.phone),
-        email: Value(draft.email),
-        address: Value(draft.address),
-        notes: Value(draft.notes),
-        openingBalanceMinor: Value(draft.openingBalanceMinor),
-        updatedAt: Value(DateTime.now()),
-      ),
-    );
+    final old = await _getCustomer(ctx.db, id);
+    await ctx.db.transaction(() async {
+      await _ensureAccounts(ctx.db);
+      await (ctx.db.update(
+        ctx.db.customers,
+      )..where((t) => t.id.equals(id))).write(
+        CustomersCompanion(
+          name: Value(draft.name),
+          phone: Value(draft.phone),
+          email: Value(draft.email),
+          address: Value(draft.address),
+          notes: Value(draft.notes),
+          openingBalanceMinor: Value(draft.openingBalanceMinor),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+      await _syncOpeningBalance(
+        ctx.db,
+        partyId: id,
+        partyName: draft.name,
+        partyKind: 'sale',
+        oldBalanceMinor: old.openingBalanceMinor,
+        newBalanceMinor: draft.openingBalanceMinor,
+      );
+    });
     final row = await _getCustomer(ctx.db, id);
     return _ok({'data': _customerJson(row)});
   });
@@ -176,21 +221,31 @@ Handler buildApiHandler(ApiContext ctx) {
     final draft = _parseParty(body);
     final now = DateTime.now();
     final id = _uuid.v4();
-    await ctx.db
-        .into(ctx.db.suppliers)
-        .insert(
-          SuppliersCompanion.insert(
-            id: id,
-            name: draft.name,
-            phone: Value(draft.phone),
-            email: Value(draft.email),
-            address: Value(draft.address),
-            notes: Value(draft.notes),
-            openingBalanceMinor: Value(draft.openingBalanceMinor),
-            createdAt: now,
-            updatedAt: now,
-          ),
-        );
+    await ctx.db.transaction(() async {
+      await _ensureAccounts(ctx.db);
+      await ctx.db
+          .into(ctx.db.suppliers)
+          .insert(
+            SuppliersCompanion.insert(
+              id: id,
+              name: draft.name,
+              phone: Value(draft.phone),
+              email: Value(draft.email),
+              address: Value(draft.address),
+              notes: Value(draft.notes),
+              openingBalanceMinor: Value(draft.openingBalanceMinor),
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      await _postOpeningBalance(
+        ctx.db,
+        partyId: id,
+        partyName: draft.name,
+        partyKind: 'purchase',
+        balanceMinor: draft.openingBalanceMinor,
+      );
+    });
     final row = await _getSupplier(ctx.db, id);
     return _created({'data': _supplierJson(row)});
   });
@@ -205,20 +260,31 @@ Handler buildApiHandler(ApiContext ctx) {
     _requireAuth(request, ctx);
     final body = await _readJsonObject(request);
     final draft = _parseParty(body);
-    await _getSupplier(ctx.db, id);
-    await (ctx.db.update(
-      ctx.db.suppliers,
-    )..where((t) => t.id.equals(id))).write(
-      SuppliersCompanion(
-        name: Value(draft.name),
-        phone: Value(draft.phone),
-        email: Value(draft.email),
-        address: Value(draft.address),
-        notes: Value(draft.notes),
-        openingBalanceMinor: Value(draft.openingBalanceMinor),
-        updatedAt: Value(DateTime.now()),
-      ),
-    );
+    final old = await _getSupplier(ctx.db, id);
+    await ctx.db.transaction(() async {
+      await _ensureAccounts(ctx.db);
+      await (ctx.db.update(
+        ctx.db.suppliers,
+      )..where((t) => t.id.equals(id))).write(
+        SuppliersCompanion(
+          name: Value(draft.name),
+          phone: Value(draft.phone),
+          email: Value(draft.email),
+          address: Value(draft.address),
+          notes: Value(draft.notes),
+          openingBalanceMinor: Value(draft.openingBalanceMinor),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+      await _syncOpeningBalance(
+        ctx.db,
+        partyId: id,
+        partyName: draft.name,
+        partyKind: 'purchase',
+        oldBalanceMinor: old.openingBalanceMinor,
+        newBalanceMinor: draft.openingBalanceMinor,
+      );
+    });
     final row = await _getSupplier(ctx.db, id);
     return _ok({'data': _supplierJson(row)});
   });
@@ -375,6 +441,22 @@ Handler buildApiHandler(ApiContext ctx) {
     final id = _uuid.v4();
     final subtotal = draft.lines.fold<int>(0, (s, l) => s + l.lineTotal);
     final total = subtotal - draft.discountMinor + draft.taxMinor;
+    if (draft.discountMinor < 0 || draft.taxMinor < 0 || draft.paidMinor < 0) {
+      throw ApiException(
+        400,
+        'validation_error',
+        'قيم سالبة غير مسموحة',
+        fields: {'amount': 'الخصم والضريبة والدفعة لا يمكن أن تكون سالبة'},
+      );
+    }
+    if (draft.paidMinor > total) {
+      throw ApiException(
+        400,
+        'validation_error',
+        'الدفعة الأولى تتجاوز إجمالي الفاتورة',
+        fields: {'paidMinor': 'الدفعة تتجاوز إجمالي الفاتورة'},
+      );
+    }
     if (total < 0) {
       throw ApiException(
         400,
@@ -395,6 +477,7 @@ Handler buildApiHandler(ApiContext ctx) {
         ? 'paid'
         : (draft.paidMinor > 0 ? 'partial' : 'open');
     await ctx.db.transaction(() async {
+      await _ensureAccounts(ctx.db);
       await ctx.db
           .into(ctx.db.invoices)
           .insert(
@@ -463,6 +546,31 @@ Handler buildApiHandler(ApiContext ctx) {
           }
         }
       }
+      // قيد محاسبي متوازن + حركة صندوق للدفعة الأولى.
+      final created = await (ctx.db.select(
+        ctx.db.invoices,
+      )..where((t) => t.id.equals(id))).getSingle();
+      final entryId = await _postInvoiceEntry(
+        ctx.db,
+        invoice: created,
+        netMinor: subtotal - draft.discountMinor,
+        taxMinor: draft.taxMinor,
+        occurredAt: now,
+      );
+      if (draft.paidMinor > 0) {
+        await _insertCash(
+          ctx.db,
+          direction: draft.kind == 'sale' ? 'in' : 'out',
+          amountMinor: draft.paidMinor,
+          category: draft.kind == 'sale' ? 'مبيعات' : 'مشتريات',
+          description: 'دفعة أولى $number',
+          partyId: draft.partyId,
+          partyName: draft.partyName,
+          invoiceId: id,
+          journalEntryId: entryId,
+          occurredAt: now,
+        );
+      }
     });
     final row = await _getInvoice(ctx.db, id);
     final items = await _invoiceItems(ctx.db, id);
@@ -498,17 +606,57 @@ Handler buildApiHandler(ApiContext ctx) {
       );
     }
     final row = await _getInvoice(ctx.db, id);
+    if (row.cancelledAt != null) {
+      throw ApiException(
+        400,
+        'validation_error',
+        'لا يمكن الدفع على فاتورة ملغاة',
+        fields: {'invoiceId': 'فاتورة ملغاة'},
+      );
+    }
+    if (amount > row.totalMinor - row.paidMinor) {
+      throw ApiException(
+        400,
+        'validation_error',
+        'مبلغ الدفعة يتجاوز المتبقي من الفاتورة',
+        fields: {'amountMinor': 'المبلغ يتجاوز المتبقي'},
+      );
+    }
     final paid = row.paidMinor + amount;
     final status = paid >= row.totalMinor && row.totalMinor > 0
         ? 'paid'
         : 'partial';
-    await (ctx.db.update(ctx.db.invoices)..where((t) => t.id.equals(id))).write(
-      InvoicesCompanion(
-        paidMinor: Value(paid),
-        status: Value(status),
-        updatedAt: Value(DateTime.now()),
-      ),
-    );
+    final now = DateTime.now();
+    await ctx.db.transaction(() async {
+      await _ensureAccounts(ctx.db);
+      final entryId = await _postPaymentEntry(
+        ctx.db,
+        invoice: row,
+        amountMinor: amount,
+        occurredAt: now,
+      );
+      await (ctx.db.update(
+        ctx.db.invoices,
+      )..where((t) => t.id.equals(id))).write(
+        InvoicesCompanion(
+          paidMinor: Value(paid),
+          status: Value(status),
+          updatedAt: Value(now),
+        ),
+      );
+      await _insertCash(
+        ctx.db,
+        direction: row.kind == 'sale' ? 'in' : 'out',
+        amountMinor: amount,
+        category: row.kind == 'sale' ? 'مبيعات' : 'مشتريات',
+        description: 'دفعة ${row.number}',
+        partyId: row.partyId,
+        partyName: row.partyName,
+        invoiceId: id,
+        journalEntryId: entryId,
+        occurredAt: now,
+      );
+    });
     final updated = await _getInvoice(ctx.db, id);
     return _ok({'data': _invoiceJson(updated)});
   });
@@ -564,9 +712,235 @@ Handler buildApiHandler(ApiContext ctx) {
           updatedAt: Value(now),
         ),
       );
+      // عكس كل قيود الفاتورة وحركة صندوق معاكسة للمدفوع.
+      final entries = await (ctx.db.select(
+        ctx.db.journalEntries,
+      )..where((t) => t.invoiceId.equals(id))).get();
+      for (final e in entries) {
+        if (e.reversalOfId != null) continue;
+        await _reverseEntry(ctx.db, e.id);
+      }
+      if (row.paidMinor > 0) {
+        await _insertCash(
+          ctx.db,
+          direction: row.kind == 'sale' ? 'out' : 'in',
+          amountMinor: row.paidMinor,
+          category: 'إلغاء فاتورة',
+          description: 'عكس دفعة ${row.number}',
+          partyId: row.partyId,
+          partyName: row.partyName,
+          invoiceId: id,
+          occurredAt: now,
+        );
+      }
     });
     final updated = await _getInvoice(ctx.db, id);
     return _ok({'data': _invoiceJson(updated)});
+  });
+
+  // ---------- المحاسبة والصندوق (المرحلة 5) ----------
+
+  router.get('/api/v1/accounts', (Request request) async {
+    _requireAuth(request, ctx);
+    await _ensureAccounts(ctx.db);
+    final rows = await (ctx.db.select(
+      ctx.db.accounts,
+    )..orderBy([(t) => OrderingTerm.asc(t.code)])).get();
+    return _ok({'data': rows.map(_accountJson).toList()});
+  });
+
+  router.get('/api/v1/journal-entries', (Request request) async {
+    _requireAuth(request, ctx);
+    final rows = await (ctx.db.select(
+      ctx.db.journalEntries,
+    )..orderBy([(t) => OrderingTerm.desc(t.occurredAt)])).get();
+    final data = <Map<String, dynamic>>[];
+    for (final e in rows) {
+      final lines = await _entryLines(ctx.db, e.id);
+      data.add(_entryJson(e, lines));
+    }
+    return _ok({'data': data});
+  });
+
+  router.get('/api/v1/cash', (Request request) async {
+    _requireAuth(request, ctx);
+    final rows = await (ctx.db.select(
+      ctx.db.cashMovements,
+    )..orderBy([(t) => OrderingTerm.desc(t.occurredAt)])).get();
+    var totalIn = 0;
+    var totalOut = 0;
+    for (final r in rows) {
+      if (r.direction == 'in') {
+        totalIn += r.amountMinor;
+      } else {
+        totalOut += r.amountMinor;
+      }
+    }
+    return _ok({
+      'data': rows.map(_cashJson).toList(),
+      'summary': {
+        'balanceMinor': totalIn - totalOut,
+        'totalInMinor': totalIn,
+        'totalOutMinor': totalOut,
+        'count': rows.length,
+      },
+    });
+  });
+
+  router.post('/api/v1/cash', (Request request) async {
+    _requireAuth(request, ctx);
+    final body = await _readJsonObject(request);
+    final direction = _optString(body, 'direction');
+    final amount = body['amountMinor'];
+    final errors = <String, String>{};
+    if (direction != 'in' && direction != 'out') {
+      errors['direction'] = 'يجب أن يكون in أو out';
+    }
+    if (amount is! int || amount <= 0) {
+      errors['amountMinor'] = 'يجب أن يكون عددًا صحيحًا موجبًا';
+    }
+    if (errors.isNotEmpty) {
+      throw ApiException(
+        400,
+        'validation_error',
+        'بيانات غير صالحة',
+        fields: errors,
+      );
+    }
+    final now = DateTime.now();
+    late final String cashId;
+    late final String entryId;
+    await ctx.db.transaction(() async {
+      await _ensureAccounts(ctx.db);
+      entryId = await _createEntry(
+        ctx.db,
+        kind: direction == 'in' ? 'cash_in' : 'cash_out',
+        reference: direction == 'in' ? 'صندوق وارد' : 'صندوق صادر',
+        description: _optString(body, 'description'),
+        partyId: _optString(body, 'partyId'),
+        occurredAt: now,
+        lines: direction == 'in'
+            ? [(_Acct.cash, amount as int, 0), (_Acct.revenue, 0, amount)]
+            : [(_Acct.expenses, amount as int, 0), (_Acct.cash, 0, amount)],
+      );
+      cashId = await _insertCash(
+        ctx.db,
+        direction: direction!,
+        amountMinor: amount,
+        category: _optString(body, 'category') ?? 'عام',
+        description: _optString(body, 'description'),
+        partyId: _optString(body, 'partyId'),
+        partyName: _optString(body, 'partyName'),
+        invoiceId: _optString(body, 'invoiceId'),
+        journalEntryId: entryId,
+        occurredAt: now,
+      );
+    });
+    final row = await (ctx.db.select(
+      ctx.db.cashMovements,
+    )..where((t) => t.id.equals(cashId))).getSingle();
+    return _created({'data': _cashJson(row)});
+  });
+
+  router.get('/api/v1/trial-balance', (Request request) async {
+    _requireAuth(request, ctx);
+    await _ensureAccounts(ctx.db);
+    final accounts = await (ctx.db.select(
+      ctx.db.accounts,
+    )..orderBy([(t) => OrderingTerm.asc(t.code)])).get();
+    final lines = await ctx.db.select(ctx.db.journalLines).get();
+    final byAccount = <String, int>{};
+    for (final l in lines) {
+      byAccount[l.accountId] =
+          (byAccount[l.accountId] ?? 0) + l.debitMinor - l.creditMinor;
+    }
+    return _ok({
+      'data': [
+        for (final a in accounts)
+          {..._accountJson(a), 'balanceMinor': byAccount[a.id] ?? 0},
+      ],
+    });
+  });
+
+  router.get('/api/v1/statements/<partyKind>/<partyId>', (
+    Request request,
+    String partyKind,
+    String partyId,
+  ) async {
+    _requireAuth(request, ctx);
+    if (partyKind != 'sale' && partyKind != 'purchase') {
+      throw ApiException(
+        400,
+        'validation_error',
+        'نوع الطرف غير صالح',
+        fields: {'partyKind': 'sale أو purchase'},
+      );
+    }
+    await _ensureAccounts(ctx.db);
+    final isSale = partyKind == 'sale';
+    final party = isSale
+        ? await (ctx.db.select(
+            ctx.db.customers,
+          )..where((t) => t.id.equals(partyId))).getSingleOrNull()
+        : await (ctx.db.select(
+            ctx.db.suppliers,
+          )..where((t) => t.id.equals(partyId))).getSingleOrNull();
+    if (party == null) {
+      throw ApiException(404, 'not_found', 'الطرف غير موجود');
+    }
+    final name = isSale ? (party as Customer).name : (party as Supplier).name;
+    final opening = isSale
+        ? (party as Customer).openingBalanceMinor
+        : (party as Supplier).openingBalanceMinor;
+    final entries =
+        await (ctx.db.select(ctx.db.journalEntries)
+              ..where(
+                (t) =>
+                    t.partyId.equals(partyId) &
+                    t.partyKind.equals(partyKind) &
+                    t.kind.equals('opening_balance').not(),
+              )
+              ..orderBy([(t) => OrderingTerm.asc(t.occurredAt)]))
+            .get();
+    final partyAccountId = await _accountIdByCode(
+      ctx.db,
+      isSale ? _Acct.receivables : _Acct.payables,
+    );
+    var balance = opening;
+    final lines = <Map<String, dynamic>>[];
+    for (final e in entries) {
+      final jl = await _entryLines(ctx.db, e.id);
+      var effect = 0;
+      for (final l in jl.where((l) => l.accountId == partyAccountId)) {
+        effect += isSale
+            ? (l.debitMinor - l.creditMinor)
+            : (l.creditMinor - l.debitMinor);
+      }
+      if (effect == 0) continue;
+      balance += effect;
+      lines.add({
+        'at': e.occurredAt.toUtc().toIso8601String(),
+        'title': e.description != null
+            ? '${e.reference} · ${e.description}'
+            : e.reference,
+        'reference': e.reference,
+        'kind': e.kind,
+        'invoiceId': e.invoiceId,
+        'debitMinor': effect > 0 ? effect : 0,
+        'creditMinor': effect < 0 ? -effect : 0,
+        'balanceMinor': balance,
+      });
+    }
+    return _ok({
+      'data': {
+        'partyId': partyId,
+        'partyName': name,
+        'partyKind': partyKind,
+        'openingBalanceMinor': opening,
+        'lines': lines,
+        'closingBalanceMinor': balance,
+      },
+    });
   });
 
   return (request) async {
@@ -582,7 +956,10 @@ Handler buildApiHandler(ApiContext ctx) {
       return response;
     } on ApiException catch (e) {
       return _errorFrom(e);
-    } catch (e) {
+    } catch (e, stack) {
+      // تسجيل السبب الفعلي في سجل الخادم لسهولة التشخيص في الإنتاج.
+      // ignore: avoid_print
+      print('خطأ داخلي: $e\n$stack');
       return _errorJson(500, 'internal_error', 'خطأ داخلي في الخادم');
     }
   };
@@ -1076,3 +1453,323 @@ Response _errorJson(
 
 Response _errorFrom(ApiException e) =>
     _errorJson(e.status, e.code, e.message, fields: e.fields);
+
+// ---------- المحاسبة: دوال مساعدة ----------
+
+Future<void> _ensureAccounts(ApiDatabase db) async {
+  final existing = await db.select(db.accounts).get();
+  final codes = existing.map((a) => a.code).toSet();
+  final now = DateTime.now();
+  for (final (code, name, type) in _Acct.defaults) {
+    if (codes.contains(code)) continue;
+    await db
+        .into(db.accounts)
+        .insert(
+          AccountsCompanion.insert(
+            id: _uuid.v4(),
+            code: code,
+            name: name,
+            type: type,
+            isSystem: const Value(true),
+            createdAt: now,
+          ),
+        );
+  }
+}
+
+Future<String> _accountIdByCode(ApiDatabase db, String code) async {
+  final row = await (db.select(
+    db.accounts,
+  )..where((t) => t.code.equals(code))).getSingleOrNull();
+  if (row == null) {
+    throw ApiException(
+      500,
+      'internal_error',
+      'الحساب النظامي غير موجود: $code',
+    );
+  }
+  return row.id;
+}
+
+Future<List<JournalLine>> _entryLines(ApiDatabase db, String entryId) =>
+    (db.select(db.journalLines)..where((t) => t.entryId.equals(entryId))).get();
+
+/// إنشاء قيد متوازن من بنود (كود الحساب، مدين، دائن). تعيد معرّف القيد.
+Future<String> _createEntry(
+  ApiDatabase db, {
+  required String kind,
+  required String reference,
+  String? description,
+  String? partyId,
+  String? partyKind,
+  String? invoiceId,
+  String? reversalOfId,
+  DateTime? occurredAt,
+  required List<(String, int, int)> lines,
+}) async {
+  final clean = lines.where((l) => l.$2 > 0 || l.$3 > 0).toList();
+  if (clean.isEmpty) {
+    throw ApiException(
+      400,
+      'validation_error',
+      'القيد يحتاج بنودًا بمبالغ موجبة',
+    );
+  }
+  final debits = clean.fold<int>(0, (s, l) => s + l.$2);
+  final credits = clean.fold<int>(0, (s, l) => s + l.$3);
+  if (debits != credits) {
+    throw ApiException(
+      500,
+      'internal_error',
+      'قيد غير متوازن: $debits ≠ $credits',
+    );
+  }
+  final now = DateTime.now();
+  final entryId = _uuid.v4();
+  // ذرّية: القيد وبنوده تُحفظ معًا أو لا تُحفظ.
+  await db.transaction(() async {
+    await db
+        .into(db.journalEntries)
+        .insert(
+          JournalEntriesCompanion.insert(
+            id: entryId,
+            kind: kind,
+            reference: reference,
+            description: Value(description),
+            partyId: Value(partyId),
+            partyKind: Value(partyKind),
+            invoiceId: Value(invoiceId),
+            reversalOfId: Value(reversalOfId),
+            occurredAt: occurredAt ?? now,
+            createdAt: now,
+          ),
+        );
+    for (final (code, debit, credit) in clean) {
+      final accountId = await _accountIdByCode(db, code);
+      await db
+          .into(db.journalLines)
+          .insert(
+            JournalLinesCompanion.insert(
+              id: _uuid.v4(),
+              entryId: entryId,
+              accountId: accountId,
+              debitMinor: Value(debit),
+              creditMinor: Value(credit),
+            ),
+          );
+    }
+  });
+  return entryId;
+}
+
+Future<void> _reverseEntry(ApiDatabase db, String entryId) async {
+  final original = await (db.select(
+    db.journalEntries,
+  )..where((t) => t.id.equals(entryId))).getSingleOrNull();
+  if (original == null) return;
+  final already = await (db.select(
+    db.journalEntries,
+  )..where((t) => t.reversalOfId.equals(entryId))).getSingleOrNull();
+  if (already != null) return;
+  final lines = await _entryLines(db, entryId);
+  if (lines.isEmpty) return;
+  final accounts = await db.select(db.accounts).get();
+  final byId = {for (final a in accounts) a.id: a};
+  await _createEntry(
+    db,
+    kind: 'reversal',
+    reference: '${original.reference} — عكسي',
+    description: 'عكس القيد ${original.reference}',
+    partyId: original.partyId,
+    partyKind: original.partyKind,
+    invoiceId: original.invoiceId,
+    reversalOfId: entryId,
+    lines: [
+      for (final l in lines)
+        (byId[l.accountId]!.code, l.creditMinor, l.debitMinor),
+    ],
+  );
+}
+
+Future<String> _insertCash(
+  ApiDatabase db, {
+  required String direction,
+  required int amountMinor,
+  String category = 'عام',
+  String? description,
+  String? partyId,
+  String? partyName,
+  String? invoiceId,
+  String? journalEntryId,
+  DateTime? occurredAt,
+}) async {
+  final now = DateTime.now();
+  final id = _uuid.v4();
+  await db
+      .into(db.cashMovements)
+      .insert(
+        CashMovementsCompanion.insert(
+          id: id,
+          direction: direction,
+          amountMinor: amountMinor,
+          category: Value(category),
+          description: Value(description),
+          partyId: Value(partyId),
+          partyName: Value(partyName),
+          invoiceId: Value(invoiceId),
+          journalEntryId: Value(journalEntryId),
+          occurredAt: occurredAt ?? now,
+          createdAt: now,
+        ),
+      );
+  return id;
+}
+
+/// قيد رصيد افتتاحي لطرف مقابل رأس المال. السالب يُعكس الاتجاه.
+Future<void> _postOpeningBalance(
+  ApiDatabase db, {
+  required String partyId,
+  required String partyName,
+  required String partyKind,
+  required int balanceMinor,
+}) async {
+  if (balanceMinor == 0) return;
+  final isSale = partyKind == 'sale';
+  final amount = balanceMinor.abs();
+  final positive = balanceMinor > 0;
+  final partyCode = isSale ? _Acct.receivables : _Acct.payables;
+  final partyDebit = isSale == positive;
+  await _createEntry(
+    db,
+    kind: 'opening_balance',
+    reference: 'رصيد افتتاحي — $partyName',
+    description: 'رصيد افتتاحي',
+    partyId: partyId,
+    partyKind: partyKind,
+    lines: [
+      (partyCode, partyDebit ? amount : 0, partyDebit ? 0 : amount),
+      (_Acct.openingEquity, partyDebit ? 0 : amount, partyDebit ? amount : 0),
+    ],
+  );
+}
+
+Future<void> _syncOpeningBalance(
+  ApiDatabase db, {
+  required String partyId,
+  required String partyName,
+  required String partyKind,
+  required int oldBalanceMinor,
+  required int newBalanceMinor,
+}) async {
+  final delta = newBalanceMinor - oldBalanceMinor;
+  if (delta == 0) return;
+  await _postOpeningBalance(
+    db,
+    partyId: partyId,
+    partyName: partyName,
+    partyKind: partyKind,
+    balanceMinor: delta,
+  );
+}
+
+Future<String> _postInvoiceEntry(
+  ApiDatabase db, {
+  required Invoice invoice,
+  required int netMinor,
+  required int taxMinor,
+  DateTime? occurredAt,
+}) async {
+  final isSale = invoice.kind == 'sale';
+  final lines = <(String, int, int)>[];
+  if (isSale) {
+    if (invoice.paidMinor > 0) lines.add((_Acct.cash, invoice.paidMinor, 0));
+    final remaining = invoice.totalMinor - invoice.paidMinor;
+    if (remaining > 0) lines.add((_Acct.receivables, remaining, 0));
+    if (netMinor > 0) lines.add((_Acct.revenue, 0, netMinor));
+    if (taxMinor > 0) lines.add((_Acct.taxPayable, 0, taxMinor));
+  } else {
+    if (netMinor > 0) lines.add((_Acct.inventory, netMinor, 0));
+    if (taxMinor > 0) lines.add((_Acct.taxPayable, taxMinor, 0));
+    if (invoice.paidMinor > 0) lines.add((_Acct.cash, 0, invoice.paidMinor));
+    final remaining = invoice.totalMinor - invoice.paidMinor;
+    if (remaining > 0) lines.add((_Acct.payables, 0, remaining));
+  }
+  return _createEntry(
+    db,
+    kind: isSale ? 'sale_invoice' : 'purchase_invoice',
+    reference: invoice.number,
+    description: isSale ? 'فاتورة مبيعات' : 'فاتورة مشتريات',
+    partyId: invoice.partyId,
+    partyKind: invoice.kind,
+    invoiceId: invoice.id,
+    occurredAt: occurredAt ?? invoice.issuedAt,
+    lines: lines,
+  );
+}
+
+Future<String> _postPaymentEntry(
+  ApiDatabase db, {
+  required Invoice invoice,
+  required int amountMinor,
+  DateTime? occurredAt,
+}) async {
+  final isSale = invoice.kind == 'sale';
+  return _createEntry(
+    db,
+    kind: isSale ? 'payment_in' : 'payment_out',
+    reference: 'دفعة ${invoice.number}',
+    description: isSale ? 'قبض من عميل' : 'دفع لمورد',
+    partyId: invoice.partyId,
+    partyKind: invoice.kind,
+    invoiceId: invoice.id,
+    occurredAt: occurredAt ?? DateTime.now(),
+    lines: isSale
+        ? [(_Acct.cash, amountMinor, 0), (_Acct.receivables, 0, amountMinor)]
+        : [(_Acct.payables, amountMinor, 0), (_Acct.cash, 0, amountMinor)],
+  );
+}
+
+Map<String, dynamic> _accountJson(Account a) => {
+  'id': a.id,
+  'code': a.code,
+  'name': a.name,
+  'type': a.type,
+  'isSystem': a.isSystem,
+  'createdAt': a.createdAt.toUtc().toIso8601String(),
+};
+
+Map<String, dynamic> _entryJson(JournalEntry e, List<JournalLine> lines) => {
+  'id': e.id,
+  'kind': e.kind,
+  'reference': e.reference,
+  'description': e.description,
+  'partyId': e.partyId,
+  'partyKind': e.partyKind,
+  'invoiceId': e.invoiceId,
+  'reversalOfId': e.reversalOfId,
+  'occurredAt': e.occurredAt.toUtc().toIso8601String(),
+  'lines': [
+    for (final l in lines)
+      {
+        'id': l.id,
+        'accountId': l.accountId,
+        'debitMinor': l.debitMinor,
+        'creditMinor': l.creditMinor,
+        'memo': l.memo,
+      },
+  ],
+};
+
+Map<String, dynamic> _cashJson(CashMovement c) => {
+  'id': c.id,
+  'direction': c.direction,
+  'amountMinor': c.amountMinor,
+  'category': c.category,
+  'description': c.description,
+  'partyId': c.partyId,
+  'partyName': c.partyName,
+  'invoiceId': c.invoiceId,
+  'journalEntryId': c.journalEntryId,
+  'occurredAt': c.occurredAt.toUtc().toIso8601String(),
+  'createdAt': c.createdAt.toUtc().toIso8601String(),
+};

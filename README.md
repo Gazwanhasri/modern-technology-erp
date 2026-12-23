@@ -7,9 +7,10 @@
 - المرحلتان 1–2: البيئة، الهوية البصرية، التنقل، لوحة التحكم، الإعدادات (مظهر فاتح/داكن).
 - المرحلة 3 (منجزة): قاعدة Drift/SQLite محلية، العملاء والموردون والأصناف (بحث، إضافة، تحرير، أرشفة/استعادة)، المبالغ أعداد صحيحة بأصغر وحدة، مفاتيح UUID.
 - المرحلة 4 (منجزة): فواتير البيع والشراء (بنود ديناميكية، خصم وضريبة)، تحديث المخزون وحركاته تلقائيًا، تسجيل الدفعات، إلغاء الفاتورة وعكس المخزون، طباعة PDF عربية RTL بخط Tajawal، ولوحة تحكم بمؤشرات حقيقية ورسم مبيعات/مشتريات آخر 7 أيام.
-- خادم API (منجز): Dart/Shelf + SQLite في `server/` — نفس العمليات عبر HTTP مع مصادقة بمفتاح API.
+- المرحلة 5 (منجزة): محاسبة مزدوجة (شجرة حسابات نظامية، قيود متوازنة تُنشأ تلقائيًا من الفواتير والدفعات والأرصدة الافتتاحية، عكس القيود عند الإلغاء)، صندوق بحركات واردة/صادرة، ميزان مراجعة، وكشوف حساب للعملاء والموردين. منع تجاوز الدفع لإجمالي الفاتورة.
+- خادم API (منجز): Dart/Shelf + SQLite في `server/` — نفس العمليات عبر HTTP مع مصادقة بمفتاح API، بما فيها مسارات المحاسبة والصندوق والكشوف.
 - Postman (منجز): مجموعة وبيئتان جاهزتان في `docs/postman/` — انظر `docs/POSTMAN.md`.
-- المتبقي: المرحلة 5 الصندوق والمحاسبة، 6 المشاريع والصيانة، 7 WhatsApp، 8 المزامنة والنسخ والأمان، 9 التقارير والإنتاج.
+- المتبقي: المرحلة 6 المشاريع والصيانة، 7 WhatsApp، 8 المزامنة والنسخ والأمان، 9 التقارير والإنتاج.
 
 ## التشغيل
 
@@ -36,7 +37,7 @@
     dart test                     # اختبارات التكامل
     PORT=8080 API_KEY=dev-key-change-me dart run bin/server.dart
 
-المسارات: `GET /health`، و`/api/v1/customers|suppliers|products` (GET/POST/PUT/DELETE + `POST .../restore`)، و`/api/v1/invoices` (GET/POST، و`GET .../{id}` مع البنود، و`POST .../{id}/payments` لتسجيل دفعة، و`POST .../{id}/cancel` للإلغاء وعكس المخزون). المصادقة: `Authorization: Bearer <API_KEY>` أو `X-Api-Key`. الحذف أرشفة. التفاصيل: `docs/POSTMAN.md`.
+المسارات: `GET /health`، و`/api/v1/customers|suppliers|products` (GET/POST/PUT/DELETE + `POST .../restore`)، و`/api/v1/invoices` (GET/POST، و`GET .../{id}` مع البنود، و`POST .../{id}/payments` لتسجيل دفعة، و`POST .../{id}/cancel` للإلغاء وعكس المخزون)، ومسارات المحاسبة: `GET /api/v1/accounts`، و`GET /api/v1/journal-entries`، و`GET|POST /api/v1/cash`، و`GET /api/v1/trial-balance`، و`GET /api/v1/statements/{sale|purchase}/{partyId}`. المصادقة: `Authorization: Bearer <API_KEY>` أو `X-Api-Key`. الحذف أرشفة. التفاصيل: `docs/POSTMAN.md`.
 
 ## Postman
 

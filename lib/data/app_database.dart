@@ -4,6 +4,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'memory_database.dart';
 import 'tables.dart';
 import 'invoice_tables.dart';
+import 'accounting_tables.dart';
 
 part 'app_database.g.dart';
 
@@ -19,6 +20,10 @@ part 'app_database.g.dart';
     Invoices,
     InvoiceItems,
     StockMovements,
+    Accounts,
+    JournalEntries,
+    JournalLines,
+    CashMovements,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -42,7 +47,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.withExecutor(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -54,6 +59,12 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(invoices);
         await m.createTable(invoiceItems);
         await m.createTable(stockMovements);
+      }
+      if (from < 3) {
+        await m.createTable(accounts);
+        await m.createTable(journalEntries);
+        await m.createTable(journalLines);
+        await m.createTable(cashMovements);
       }
     },
     beforeOpen: (details) async {

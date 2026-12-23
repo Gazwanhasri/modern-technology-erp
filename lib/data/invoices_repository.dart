@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import 'app_database.dart';
 import 'invoice_tables.dart';
+import 'accounting_repository.dart';
 
 /// بند فاتورة واحد كما يُدخله المستخدم.
 class InvoiceLineDraft {
@@ -57,9 +58,11 @@ class InvoiceWithItems {
 
 /// مستودع الفواتير: إنشاء ذرّي مع تحديث المخزون داخل معاملة واحدة.
 class InvoicesRepository {
-  InvoicesRepository(this._db);
+  InvoicesRepository(this._db, {AccountingRepository? accounting})
+    : _accounting = accounting ?? AccountingRepository(_db);
 
   final AppDatabase _db;
+  final AccountingRepository _accounting;
   static const _uuid = Uuid();
 
   Stream<List<Invoice>> watchAll({InvoiceKind? kind}) {
@@ -110,6 +113,15 @@ class InvoicesRepository {
     if (total < 0) {
       throw ArgumentError('إجمالي الفاتورة لا يمكن أن يكون سالبًا');
     }
+    if (draft.discountMinor < 0 || draft.taxMinor < 0) {
+      throw ArgumentError('الخصم والضريبة لا يمكن أن يكونا سالبين');
+    }
+    if (draft.paidMinor < 0) {
+      throw ArgumentError('الدفعة الأولى لا يمكن أن تكون سالبة');
+    }
+    if (draft.paidMinor > total) {
+      throw ArgumentError('الدفعة الأولى تتجاوز إجمالي الفاتورة');
+    }
 
     final now = DateTime.now();
     final id = _uuid.v4();
@@ -121,6 +133,7 @@ class InvoicesRepository {
         : 'open';
 
     await _db.transaction(() async {
+      await _accounting.ensureSystemAccounts();
       await _db
           .into(_db.invoices)
           .insert(
@@ -191,6 +204,31 @@ class InvoicesRepository {
           }
         }
       }
+
+      // قيد محاسبي متوازن + حركة صندوق للدفعة الأولى داخل نفس المعاملة.
+      final created = await (_db.select(
+        _db.invoices,
+      )..where((t) => t.id.equals(id))).getSingle();
+      final net = subtotal - draft.discountMinor;
+      final entry = await _accounting.postInvoice(
+        invoice: created,
+        netMinor: net,
+        taxMinor: draft.taxMinor,
+        occurredAt: now,
+      );
+      if (draft.paidMinor > 0) {
+        await _accounting.insertCashMovement(
+          direction: draft.kind == InvoiceKind.sale ? 'in' : 'out',
+          amountMinor: draft.paidMinor,
+          category: draft.kind == InvoiceKind.sale ? 'مبيعات' : 'مشتريات',
+          description: 'دفعة أولى ${created.number}',
+          partyId: created.partyId,
+          partyName: created.partyName,
+          invoiceId: id,
+          journalEntryId: entry.id,
+          occurredAt: now,
+        );
+      }
     });
 
     return getWithItems(id);
@@ -202,19 +240,46 @@ class InvoicesRepository {
     final invoice = await (_db.select(
       _db.invoices,
     )..where((t) => t.id.equals(invoiceId))).getSingle();
+    if (invoice.cancelledAt != null) {
+      throw StateError('لا يمكن الدفع على فاتورة ملغاة');
+    }
+    final remaining = invoice.totalMinor - invoice.paidMinor;
+    if (amountMinor > remaining) {
+      throw ArgumentError('مبلغ الدفعة يتجاوز المتبقي من الفاتورة');
+    }
     final paid = invoice.paidMinor + amountMinor;
     final status = paid >= invoice.totalMinor && invoice.totalMinor > 0
         ? 'paid'
         : 'partial';
-    await (_db.update(
-      _db.invoices,
-    )..where((t) => t.id.equals(invoiceId))).write(
-      InvoicesCompanion(
-        paidMinor: Value(paid),
-        status: Value(status),
-        updatedAt: Value(DateTime.now()),
-      ),
-    );
+    final now = DateTime.now();
+    await _db.transaction(() async {
+      await _accounting.ensureSystemAccounts();
+      final entry = await _accounting.postPayment(
+        invoice: invoice,
+        amountMinor: amountMinor,
+        occurredAt: now,
+      );
+      await (_db.update(
+        _db.invoices,
+      )..where((t) => t.id.equals(invoiceId))).write(
+        InvoicesCompanion(
+          paidMinor: Value(paid),
+          status: Value(status),
+          updatedAt: Value(now),
+        ),
+      );
+      await _accounting.insertCashMovement(
+        direction: invoice.kind == InvoiceKind.sale.name ? 'in' : 'out',
+        amountMinor: amountMinor,
+        category: invoice.kind == InvoiceKind.sale.name ? 'مبيعات' : 'مشتريات',
+        description: 'دفعة ${invoice.number}',
+        partyId: invoice.partyId,
+        partyName: invoice.partyName,
+        invoiceId: invoiceId,
+        journalEntryId: entry.id,
+        occurredAt: now,
+      );
+    });
   }
 
   /// إلغاء فاتورة: تعكس حركات المخزون وتعلّمها ملغاة (لا حذف).
@@ -269,6 +334,25 @@ class InvoicesRepository {
           updatedAt: Value(now),
         ),
       );
+      // عكس كل قيود الفاتورة (الأصلي والدفعات) وحركة صندوق معاكسة
+      // للمدفوع حتى يبقى الصندوق متسقًا مع القيود.
+      final entries = await _accounting.entriesForInvoice(invoiceId);
+      for (final e in entries) {
+        if (e.reversalOfId != null) continue;
+        await _accounting.reverseEntry(e.id);
+      }
+      if (invoice.paidMinor > 0) {
+        await _accounting.insertCashMovement(
+          direction: invoice.kind == InvoiceKind.sale.name ? 'out' : 'in',
+          amountMinor: invoice.paidMinor,
+          category: 'إلغاء فاتورة',
+          description: 'عكس دفعة ${invoice.number}',
+          partyId: invoice.partyId,
+          partyName: invoice.partyName,
+          invoiceId: invoiceId,
+          occurredAt: now,
+        );
+      }
     });
   }
 

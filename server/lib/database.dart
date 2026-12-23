@@ -16,6 +16,10 @@ part 'database.g.dart';
     Invoices,
     InvoiceItems,
     StockMovements,
+    Accounts,
+    JournalEntries,
+    JournalLines,
+    CashMovements,
   ],
 )
 class ApiDatabase extends _$ApiDatabase {
@@ -29,7 +33,7 @@ class ApiDatabase extends _$ApiDatabase {
   factory ApiDatabase.inMemory() => ApiDatabase(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -41,6 +45,12 @@ class ApiDatabase extends _$ApiDatabase {
         await m.createTable(invoices);
         await m.createTable(invoiceItems);
         await m.createTable(stockMovements);
+      }
+      if (from < 3) {
+        await m.createTable(accounts);
+        await m.createTable(journalEntries);
+        await m.createTable(journalLines);
+        await m.createTable(cashMovements);
       }
     },
     beforeOpen: (details) async {

@@ -1241,6 +1241,278 @@
       ]
     },
     {
+      "name": "المحاسبة والصندوق",
+      "item": [
+        {
+          "name": "قائمة الحسابات",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "accounts"
+              ]
+            },
+            "description": "شجرة الحسابات النظامية التسعة. تُنشأ تلقائيًا عند الحاجة.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{apiKey}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": [],
+                "exec": [
+                  "pm.test('نجح 200', function(){ pm.response.to.have.status(200); });",
+                  "var j=pm.response.json(); pm.test('توجد 9 حسابات', function(){ pm.expect(j.data.length).to.eql(9); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "تسجيل حركة صندوق واردة",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cash",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cash"
+              ]
+            },
+            "description": "حركة واردة يدوية: مدين صندوق / دائن إيرادات. المبلغ بأصغر وحدة (15000 = 150.00).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{apiKey}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"direction\": \"in\",\n  \"amountMinor\": 15000,\n  \"category\": \"إيراد خدمات\",\n  \"description\": \"خدمة نقدية\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": [],
+                "exec": [
+                  "pm.test('أُنشئت 201', function(){ pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "قائمة الصندوق والملخص",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cash",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cash"
+              ]
+            },
+            "description": "الحركات النقدية مع الملخص (balanceMinor/totalInMinor/totalOutMinor).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{apiKey}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": [],
+                "exec": [
+                  "pm.test('نجح 200', function(){ pm.response.to.have.status(200); });",
+                  "var j=pm.response.json(); pm.test('الملخص متوازن', function(){ pm.expect(j.summary.balanceMinor).to.eql(j.summary.totalInMinor - j.summary.totalOutMinor); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "القيود المحاسبية",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/journal-entries",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "journal-entries"
+              ]
+            },
+            "description": "كل القيود مع بنودها. قيود الفواتير والدفعات تُنشأ تلقائيًا.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{apiKey}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": [],
+                "exec": [
+                  "pm.test('نجح 200', function(){ pm.response.to.have.status(200); });",
+                  "var j=pm.response.json(); if(j.data.length){ pm.test('القيد متوازن', function(){ var d=j.data[0].lines.reduce(function(s,l){return s+l.debitMinor;},0); var cr=j.data[0].lines.reduce(function(s,l){return s+l.creditMinor;},0); pm.expect(d).to.eql(cr); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ميزان المراجعة",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/trial-balance",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "trial-balance"
+              ]
+            },
+            "description": "رصيد كل حساب. مجموع الأرصدة يجب أن يكون صفرًا دائمًا.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{apiKey}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": [],
+                "exec": [
+                  "pm.test('نجح 200', function(){ pm.response.to.have.status(200); });",
+                  "var j=pm.response.json(); pm.test('المجموع صفر', function(){ pm.expect(j.data.reduce(function(s,r){return s+r.balanceMinor;},0)).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "كشف حساب عميل",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/statements/sale/{{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "statements",
+                "sale",
+                "{{customerId}}"
+              ]
+            },
+            "description": "كشف حساب العميل من القيود مع الرصيد الافتتاحي والختامي. يتطلب customerId من خطوة إنشاء العميل.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{apiKey}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": [],
+                "exec": [
+                  "pm.test('نجح 200', function(){ pm.response.to.have.status(200); });",
+                  "var j=pm.response.json(); pm.test('يوجد رصيد ختامي', function(){ pm.expect(j.data).to.have.property('closingBalanceMinor'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "الأخطاء والمصادقة",
       "item": [
         {

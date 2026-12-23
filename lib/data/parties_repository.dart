@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import 'accounting_repository.dart';
 import 'app_database.dart';
 
 /// بيانات إدخال طرف (عميل أو مورد).
@@ -32,9 +33,11 @@ String? _trimOrNull(String? v) {
 
 /// مستودع العملاء: الواجهة لا تتعامل مع القاعدة مباشرة بل عبر هذا المستودع.
 class CustomersRepository {
-  CustomersRepository(this._db);
+  CustomersRepository(this._db, {AccountingRepository? accounting})
+    : _accounting = accounting ?? AccountingRepository(_db);
 
   final AppDatabase _db;
+  final AccountingRepository _accounting;
   static const _uuid = Uuid();
 
   Stream<List<Customer>> watchActive() {
@@ -64,22 +67,42 @@ class CustomersRepository {
       createdAt: now,
       updatedAt: now,
     );
-    await _db.into(_db.customers).insert(row);
+    await _db.transaction(() async {
+      await _accounting.ensureSystemAccounts();
+      await _db.into(_db.customers).insert(row);
+      await _accounting.postOpeningBalance(
+        partyId: row.id.value,
+        partyName: draft.name.trim(),
+        partyKind: 'sale',
+        balanceMinor: draft.openingBalanceMinor,
+      );
+    });
     return _byId(row.id.value);
   }
 
   Future<void> update(String id, PartyDraft draft) async {
-    await (_db.update(_db.customers)..where((t) => t.id.equals(id))).write(
-      CustomersCompanion(
-        name: Value(draft.name.trim()),
-        phone: Value(_trimOrNull(draft.phone)),
-        email: Value(_trimOrNull(draft.email)),
-        address: Value(_trimOrNull(draft.address)),
-        notes: Value(_trimOrNull(draft.notes)),
-        openingBalanceMinor: Value(draft.openingBalanceMinor),
-        updatedAt: Value(DateTime.now()),
-      ),
-    );
+    final old = await _byId(id);
+    await _db.transaction(() async {
+      await _accounting.ensureSystemAccounts();
+      await (_db.update(_db.customers)..where((t) => t.id.equals(id))).write(
+        CustomersCompanion(
+          name: Value(draft.name.trim()),
+          phone: Value(_trimOrNull(draft.phone)),
+          email: Value(_trimOrNull(draft.email)),
+          address: Value(_trimOrNull(draft.address)),
+          notes: Value(_trimOrNull(draft.notes)),
+          openingBalanceMinor: Value(draft.openingBalanceMinor),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+      await _accounting.syncOpeningBalance(
+        partyId: id,
+        partyName: draft.name.trim(),
+        partyKind: 'sale',
+        oldBalanceMinor: old.openingBalanceMinor,
+        newBalanceMinor: draft.openingBalanceMinor,
+      );
+    });
   }
 
   /// أرشفة بدل الحذف الفعلي.
@@ -106,9 +129,11 @@ class CustomersRepository {
 
 /// مستودع الموردين بنفس قواعد العملاء.
 class SuppliersRepository {
-  SuppliersRepository(this._db);
+  SuppliersRepository(this._db, {AccountingRepository? accounting})
+    : _accounting = accounting ?? AccountingRepository(_db);
 
   final AppDatabase _db;
+  final AccountingRepository _accounting;
   static const _uuid = Uuid();
 
   Stream<List<Supplier>> watchActive() {
@@ -138,22 +163,42 @@ class SuppliersRepository {
       createdAt: now,
       updatedAt: now,
     );
-    await _db.into(_db.suppliers).insert(row);
+    await _db.transaction(() async {
+      await _accounting.ensureSystemAccounts();
+      await _db.into(_db.suppliers).insert(row);
+      await _accounting.postOpeningBalance(
+        partyId: row.id.value,
+        partyName: draft.name.trim(),
+        partyKind: 'purchase',
+        balanceMinor: draft.openingBalanceMinor,
+      );
+    });
     return _byId(row.id.value);
   }
 
   Future<void> update(String id, PartyDraft draft) async {
-    await (_db.update(_db.suppliers)..where((t) => t.id.equals(id))).write(
-      SuppliersCompanion(
-        name: Value(draft.name.trim()),
-        phone: Value(_trimOrNull(draft.phone)),
-        email: Value(_trimOrNull(draft.email)),
-        address: Value(_trimOrNull(draft.address)),
-        notes: Value(_trimOrNull(draft.notes)),
-        openingBalanceMinor: Value(draft.openingBalanceMinor),
-        updatedAt: Value(DateTime.now()),
-      ),
-    );
+    final old = await _byId(id);
+    await _db.transaction(() async {
+      await _accounting.ensureSystemAccounts();
+      await (_db.update(_db.suppliers)..where((t) => t.id.equals(id))).write(
+        SuppliersCompanion(
+          name: Value(draft.name.trim()),
+          phone: Value(_trimOrNull(draft.phone)),
+          email: Value(_trimOrNull(draft.email)),
+          address: Value(_trimOrNull(draft.address)),
+          notes: Value(_trimOrNull(draft.notes)),
+          openingBalanceMinor: Value(draft.openingBalanceMinor),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+      await _accounting.syncOpeningBalance(
+        partyId: id,
+        partyName: draft.name.trim(),
+        partyKind: 'purchase',
+        oldBalanceMinor: old.openingBalanceMinor,
+        newBalanceMinor: draft.openingBalanceMinor,
+      );
+    });
   }
 
   Future<void> archive(String id) => _setArchived(id, DateTime.now());

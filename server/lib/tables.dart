@@ -99,3 +99,58 @@ class StockMovements extends Table {
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
+
+// ---------- المرحلة 5: المحاسبة والصندوق ----------
+
+class Accounts extends Table {
+  TextColumn get id => text()();
+  TextColumn get code => text().withLength(min: 1, max: 20)();
+  TextColumn get name => text().withLength(min: 1, max: 200)();
+  TextColumn get type => text()();
+  BoolColumn get isSystem => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime()();
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class JournalEntries extends Table {
+  TextColumn get id => text()();
+  TextColumn get kind => text()();
+  TextColumn get reference => text().withLength(min: 1, max: 100)();
+  TextColumn get description => text().nullable()();
+  TextColumn get partyId => text().nullable()();
+  TextColumn get partyKind => text().nullable()();
+  TextColumn get invoiceId => text().nullable()();
+  TextColumn get reversalOfId => text().nullable()();
+  DateTimeColumn get occurredAt => dateTime()();
+  DateTimeColumn get createdAt => dateTime()();
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class JournalLines extends Table {
+  TextColumn get id => text()();
+  TextColumn get entryId => text()();
+  TextColumn get accountId => text()();
+  IntColumn get debitMinor => integer().withDefault(const Constant(0))();
+  IntColumn get creditMinor => integer().withDefault(const Constant(0))();
+  TextColumn get memo => text().nullable()();
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class CashMovements extends Table {
+  TextColumn get id => text()();
+  TextColumn get direction => text()();
+  IntColumn get amountMinor => integer()();
+  TextColumn get category => text().withDefault(const Constant('عام'))();
+  TextColumn get description => text().nullable()();
+  TextColumn get partyId => text().nullable()();
+  TextColumn get partyName => text().nullable()();
+  TextColumn get invoiceId => text().nullable()();
+  TextColumn get journalEntryId => text().nullable()();
+  DateTimeColumn get occurredAt => dateTime()();
+  DateTimeColumn get createdAt => dateTime()();
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
