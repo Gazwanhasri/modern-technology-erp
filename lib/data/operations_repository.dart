@@ -563,28 +563,102 @@ class MaintenanceRepository {
     }
     final lineTotal = (quantityMilli * unitPriceMinor + 500) ~/ 1000;
     final id = _uuid.v4();
-    await _db
-        .into(_db.maintenanceParts)
-        .insert(
-          MaintenancePartsCompanion.insert(
-            id: id,
-            orderId: orderId,
-            productId: Value(productId),
-            name: name.trim(),
-            quantityMilli: quantityMilli,
-            unitPriceMinor: unitPriceMinor,
-            lineTotalMinor: lineTotal,
-            createdAt: DateTime.now(),
+    final now = DateTime.now();
+    // خصم المخزون عند التسجيل داخل نفس المعاملة حتى لا تتسرب قطعة
+    // مسجلة بلا أثر مخزوني، مع منع تجاوز المخزون المتاح.
+    await _db.transaction(() async {
+      if (productId != null) {
+        final product = await (_db.select(
+          _db.products,
+        )..where((t) => t.id.equals(productId))).getSingleOrNull();
+        if (product == null) {
+          throw StateError('الصنف المرتبط بالقطعة غير موجود');
+        }
+        if (product.stockMilli < quantityMilli) {
+          throw StateError(
+            'المخزون المتاح (${product.stockMilli}) أقل من كمية القطعة',
+          );
+        }
+        await (_db.update(
+          _db.products,
+        )..where((t) => t.id.equals(productId))).write(
+          ProductsCompanion(
+            stockMilli: Value(product.stockMilli - quantityMilli),
+            updatedAt: Value(now),
           ),
         );
+        await _db
+            .into(_db.stockMovements)
+            .insert(
+              StockMovementsCompanion.insert(
+                id: _uuid.v4(),
+                productId: productId,
+                deltaMilli: -quantityMilli,
+                reason: 'maintenance',
+                createdAt: now,
+              ),
+            );
+      }
+      await _db
+          .into(_db.maintenanceParts)
+          .insert(
+            MaintenancePartsCompanion.insert(
+              id: id,
+              orderId: orderId,
+              productId: Value(productId),
+              name: name.trim(),
+              quantityMilli: quantityMilli,
+              unitPriceMinor: unitPriceMinor,
+              lineTotalMinor: lineTotal,
+              createdAt: now,
+            ),
+          );
+    });
     return (_db.select(
       _db.maintenanceParts,
     )..where((t) => t.id.equals(id))).getSingle();
   }
 
-  Future<void> removePart(String partId) => (_db.delete(
-    _db.maintenanceParts,
-  )..where((t) => t.id.equals(partId))).go();
+  /// حذف قطعة مع إرجاع كميتها إلى المخزون داخل نفس المعاملة.
+  Future<void> removePart(String partId) async {
+    final now = DateTime.now();
+    await _db.transaction(() async {
+      final part = await (_db.select(
+        _db.maintenanceParts,
+      )..where((t) => t.id.equals(partId))).getSingleOrNull();
+      if (part == null) return;
+      final productId = part.productId;
+      if (productId != null) {
+        final product = await (_db.select(
+          _db.products,
+        )..where((t) => t.id.equals(productId))).getSingleOrNull();
+        if (product != null) {
+          await (_db.update(
+            _db.products,
+          )..where((t) => t.id.equals(productId))).write(
+            ProductsCompanion(
+              stockMilli: Value(product.stockMilli + part.quantityMilli),
+              updatedAt: Value(now),
+            ),
+          );
+          await _db
+              .into(_db.stockMovements)
+              .insert(
+                StockMovementsCompanion.insert(
+                  id: _uuid.v4(),
+                  productId: productId,
+                  deltaMilli: part.quantityMilli,
+                  reason: 'maintenance_return',
+                  createdAt: now,
+                ),
+              );
+        }
+      }
+      await (_db.delete(
+        _db.maintenanceParts,
+      )..where((t) => t.id.equals(partId))).go();
+    });
+  }
 
   Future<MaintenanceSummary> summary(String orderId) async {
     final order = await _byId(orderId);

@@ -140,7 +140,7 @@ void main() {
       await maintenance.setStatus(order.id, MaintenanceStatus.diagnosing);
       await maintenance.setDiagnosis(order.id, 'تلف مروحة التبريد');
       await maintenance.setStatus(order.id, MaintenanceStatus.inRepair);
-      await maintenance.addPart(
+      final part = await maintenance.addPart(
         orderId: order.id,
         name: product.name,
         productId: product.id,
@@ -152,8 +152,12 @@ void main() {
       var s = await maintenance.summary(order.id);
       expect(s.partsMinor, 8000);
       expect(s.totalMinor, 13000);
+      // المخزون يُخصم عند تسجيل القطعة في الطلب نفسه
+      var rows = await products.watchActive().first;
+      expect(rows.single.stockMilli, 4000);
 
-      // فاتورة بيع بالقطع والعمالة وربطها بالطلب
+      // فاتورة بيع بالقطع والعمالة وربطها بالطلب؛ بنود القطع بلا
+      // productId لأن المخزون خُصم أصلًا عند التسجيل (لا خصم مزدوج).
       final inv = await invoices.create(
         InvoiceDraft(
           kind: InvoiceKind.sale,
@@ -162,7 +166,6 @@ void main() {
           lines: [
             InvoiceLineDraft(
               name: 'قطعة: عاكس',
-              productId: product.id,
               quantityMilli: 1000,
               unitPriceMinor: 8000,
             ),
@@ -186,9 +189,37 @@ void main() {
         () => maintenance.setStatus(order.id, MaintenanceStatus.inRepair),
         throwsStateError,
       );
-      // المخزون نقص بقطعة واحدة عبر الفاتورة
-      final rows = await products.watchActive().first;
+      // المخزون نقص بقطعة واحدة فقط (عند التسجيل، لا مرة ثانية بالفاتورة)
+      rows = await products.watchActive().first;
       expect(rows.single.stockMilli, 4000);
+
+      // حذف القطعة يرجع كميتها إلى المخزون
+      await maintenance.removePart(part.id);
+      rows = await products.watchActive().first;
+      expect(rows.single.stockMilli, 5000);
+
+      // تجاوز المخزون المتاح مرفوض ولا يسجل القطعة
+      expect(
+        () => maintenance.addPart(
+          orderId: order.id,
+          name: product.name,
+          productId: product.id,
+          quantityMilli: 9000,
+          unitPriceMinor: 8000,
+        ),
+        throwsStateError,
+      );
+      rows = await products.watchActive().first;
+      expect(rows.single.stockMilli, 5000);
+    });
+
+    test('العميل النقدي المشترك يُنشأ مرة واحدة ويُعاد استخدامه', () async {
+      final first = await customers.ensureCashCustomer();
+      final second = await customers.ensureCashCustomer();
+      expect(second.id, first.id);
+      expect(first.name, 'عميل نقدي');
+      final rows = await customers.watchActive().first;
+      expect(rows.where((c) => c.name == 'عميل نقدي'), hasLength(1));
     });
 
     test('صيانة متأخرة تظهر في قائمة المتأخرات', () async {

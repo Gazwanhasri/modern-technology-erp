@@ -1510,20 +1510,66 @@ Handler buildApiHandler(ApiContext ctx) {
     await _getMaintenance(ctx.db, id);
     final lineTotal = ((qty as int) * (price as int) + 500) ~/ 1000;
     final partId = _uuid.v4();
-    await ctx.db
-        .into(ctx.db.maintenanceParts)
-        .insert(
-          MaintenancePartsCompanion.insert(
-            id: partId,
-            orderId: id,
-            productId: Value(_optString(body, 'productId')),
-            name: name!,
-            quantityMilli: qty,
-            unitPriceMinor: price,
-            lineTotalMinor: lineTotal,
-            createdAt: DateTime.now(),
+    final productId = _optString(body, 'productId');
+    final now = DateTime.now();
+    // خصم المخزون عند تسجيل القطعة داخل نفس المعاملة، مع منع
+    // تجاوز الكمية المتاحة — نفس قاعدة تطبيق Flutter.
+    await ctx.db.transaction(() async {
+      if (productId != null) {
+        final product = await (ctx.db.select(
+          ctx.db.products,
+        )..where((t) => t.id.equals(productId))).getSingleOrNull();
+        if (product == null) {
+          throw ApiException(
+            400,
+            'validation_error',
+            'الصنف المرتبط بالقطعة غير موجود',
+            fields: {'productId': 'صنف غير موجود'},
+          );
+        }
+        if (product.stockMilli < qty) {
+          throw ApiException(
+            400,
+            'validation_error',
+            'المخزون المتاح أقل من كمية القطعة',
+            fields: {'quantityMilli': 'تتجاوز المخزون المتاح'},
+          );
+        }
+        await (ctx.db.update(
+          ctx.db.products,
+        )..where((t) => t.id.equals(productId))).write(
+          ProductsCompanion(
+            stockMilli: Value(product.stockMilli - qty),
+            updatedAt: Value(now),
           ),
         );
+        await ctx.db
+            .into(ctx.db.stockMovements)
+            .insert(
+              StockMovementsCompanion.insert(
+                id: _uuid.v4(),
+                productId: productId,
+                deltaMilli: -qty,
+                reason: 'maintenance',
+                createdAt: now,
+              ),
+            );
+      }
+      await ctx.db
+          .into(ctx.db.maintenanceParts)
+          .insert(
+            MaintenancePartsCompanion.insert(
+              id: partId,
+              orderId: id,
+              productId: Value(productId),
+              name: name!,
+              quantityMilli: qty,
+              unitPriceMinor: price,
+              lineTotalMinor: lineTotal,
+              createdAt: now,
+            ),
+          );
+    });
     final row = await (ctx.db.select(
       ctx.db.maintenanceParts,
     )..where((t) => t.id.equals(partId))).getSingle();

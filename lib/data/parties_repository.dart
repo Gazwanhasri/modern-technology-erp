@@ -119,6 +119,25 @@ class CustomersRepository {
     );
   }
 
+  /// العميل النقدي المشترك: سجل واحد ثابت الاسم يُعاد استخدامه لكل
+  /// فاتورة بلا عميل مسجل، بدل إنشاء عميل جديد عند كل عملية.
+  /// يُستعاد تلقائيًا إن كان مؤرشفًا.
+  Future<Customer> ensureCashCustomer() async {
+    final matches = await (_db.select(
+      _db.customers,
+    )..where((t) => t.name.equals('عميل نقدي'))).get();
+    if (matches.isNotEmpty) {
+      final active = matches.where((c) => c.archivedAt == null).toList();
+      final chosen = active.isNotEmpty ? active.first : matches.first;
+      if (chosen.archivedAt != null) {
+        await restore(chosen.id);
+        return _byId(chosen.id);
+      }
+      return chosen;
+    }
+    return create(const PartyDraft(name: 'عميل نقدي'));
+  }
+
   Future<Customer> _byId(String id) async {
     final row = await (_db.select(
       _db.customers,

@@ -505,6 +505,40 @@ void main() {
     expect(part.statusCode, 201);
     expect((await jsonBody(part))['data']['lineTotalMinor'], 8000);
 
+    // خصم المخزون عند تسجيل قطعة مرتبطة بصنف، ومنع تجاوز المتاح
+    final prod = await call(
+      'POST',
+      '/api/v1/products',
+      body: {'name': 'مروحة مخزون', 'stockMilli': 3000, 'costPriceMinor': 8000},
+    );
+    final prodId = (await jsonBody(prod))['data']['id'] as String;
+    final stockPart = await call(
+      'POST',
+      '/api/v1/maintenance/$orderId/parts',
+      body: {
+        'name': 'مروحة مخزون',
+        'productId': prodId,
+        'quantityMilli': 1000,
+        'unitPriceMinor': 8000,
+      },
+    );
+    expect(stockPart.statusCode, 201);
+    final productsList =
+        (await jsonBody(await call('GET', '/api/v1/products')))['data'] as List;
+    final stocked = productsList.firstWhere((p) => p['id'] == prodId);
+    expect(stocked['stockMilli'], 2000);
+    final over = await call(
+      'POST',
+      '/api/v1/maintenance/$orderId/parts',
+      body: {
+        'name': 'مروحة مخزون',
+        'productId': prodId,
+        'quantityMilli': 9000,
+        'unitPriceMinor': 8000,
+      },
+    );
+    expect(over.statusCode, 400);
+
     final diag = await call(
       'POST',
       '/api/v1/maintenance/$orderId/diagnosis',
@@ -515,8 +549,8 @@ void main() {
     final mDetail = await jsonBody(
       await call('GET', '/api/v1/maintenance/$orderId'),
     );
-    expect(mDetail['summary']['partsMinor'], 8000);
-    expect(mDetail['summary']['totalMinor'], 13000);
+    expect(mDetail['summary']['partsMinor'], 16000);
+    expect(mDetail['summary']['totalMinor'], 21000);
 
     final st = await call(
       'POST',

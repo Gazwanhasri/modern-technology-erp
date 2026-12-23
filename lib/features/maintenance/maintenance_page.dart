@@ -702,7 +702,7 @@ class MaintenanceDetailsSheet extends StatelessWidget {
               ),
               onPressed: () => _createInvoice(context, s),
             ),
-            if (o.invoiceId != null)
+            if (o.invoiceId == null)
               OutlinedButton.icon(
                 icon: const Icon(Icons.link),
                 label: const Text('ربط فاتورة موجودة'),
@@ -719,24 +719,17 @@ class MaintenanceDetailsSheet extends StatelessWidget {
     MaintenanceSummary s,
   ) async {
     final o = s.order;
-    // عميل نقدي افتراضي عند غياب عميل مسجل
-    String partyId = o.customerId ?? 'cash-customer';
-    String partyName = o.customerName ?? 'عميل نقدي';
-    if (o.customerId == null) {
-      // إنشاء عميل نقدي تلقائيًا حتى تعمل الفاتورة والكشف
-      final created = await customers.create(
-        PartyDraft(name: 'عميل نقدي — ${o.number}'),
-      );
-      partyId = created.id;
-      partyName = created.name;
-    }
+    // بناء البنود أولًا والتحقق منها قبل أي إنشاء عميل أو فاتورة،
+    // حتى لا يبقى عميل نقدي يتيم عند غياب القطع والعمالة.
     final lines = <InvoiceLineDraft>[];
     final parts = await maintenance.watchParts(o.id).first;
     for (final part in parts) {
       lines.add(
         InvoiceLineDraft(
           name: 'قطعة: ${part.name}',
-          productId: part.productId,
+          // المخزون خُصم عند تسجيل القطعة في الطلب؛ لا نمرر productId
+          // هنا حتى لا تخصم الفاتورة الكمية مرة ثانية.
+          productId: null,
           quantityMilli: part.quantityMilli,
           unitPriceMinor: part.unitPriceMinor,
         ),
@@ -761,23 +754,84 @@ class MaintenanceDetailsSheet extends StatelessWidget {
       }
       return;
     }
-    final created = await invoices.create(
-      InvoiceDraft(
-        kind: InvoiceKind.sale,
-        partyId: partyId,
-        partyName: partyName,
-        lines: lines,
-        notes: 'صيانة ${o.number} — ${o.device}',
-      ),
-    );
-    await maintenance.linkInvoice(o.id, created.invoice.id);
-    if (context.mounted) Navigator.pop(context);
+    // إن وُجدت فاتورة مرتبطة أصلًا، نؤكد قبل إصدار أخرى حتى لا
+    // تتكرر القطع والعمالة نفسها في فاتورتين بالخطأ.
+    if (o.invoiceId != null && context.mounted) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('توجد فاتورة مرتبطة'),
+          content: const Text(
+            'سيؤدي إصدار فاتورة جديدة إلى تكرار القطع والعمالة نفسها. '
+            'متابعة؟',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('إصدار فاتورة جديدة'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+    try {
+      // العميل المسجل إن وُجد، وإلا العميل النقدي المشترك الواحد.
+      String partyId;
+      String partyName;
+      if (o.customerId != null) {
+        partyId = o.customerId!;
+        partyName = o.customerName ?? o.customerId!;
+        if (o.customerName == null) {
+          final rows = await customers.watchActive().first;
+          final archived = await customers.watchArchived().first;
+          final found = [
+            ...rows,
+            ...archived,
+          ].where((c) => c.id == o.customerId);
+          if (found.isNotEmpty) partyName = found.first.name;
+        }
+      } else {
+        final cash = await customers.ensureCashCustomer();
+        partyId = cash.id;
+        partyName = cash.name;
+      }
+      final created = await invoices.create(
+        InvoiceDraft(
+          kind: InvoiceKind.sale,
+          partyId: partyId,
+          partyName: partyName,
+          lines: lines,
+          notes: 'صيانة ${o.number} — ${o.device}',
+        ),
+      );
+      await maintenance.linkInvoice(o.id, created.invoice.id);
+      if (context.mounted) Navigator.pop(context);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('تعذر إصدار الفاتورة: $e')));
+      }
+    }
   }
 
   Future<void> _linkExisting(BuildContext context, MaintenanceOrder o) async {
     final all = await invoices.watchAll(kind: InvoiceKind.sale).first;
     if (!context.mounted) return;
-    final available = all.where((i) => i.cancelledAt == null).toList();
+    // استبعاد الفواتير المرتبطة أصلًا بطلبات صيانة أخرى.
+    final orders = await maintenance.watchActive().first;
+    if (!context.mounted) return;
+    final linkedIds = {
+      for (final x in orders)
+        if (x.invoiceId != null && x.id != o.id) x.invoiceId!,
+    };
+    final available = all
+        .where((i) => i.cancelledAt == null && !linkedIds.contains(i.id))
+        .toList();
     if (available.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('لا توجد فواتير بيع متاحة للربط')),
