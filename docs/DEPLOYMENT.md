@@ -137,7 +137,12 @@ Google، ولم يُنفذ اختبار حي أو إرسال تقارير فعل
   الاختبار: ظهر `stack smashing detected` ثم أخطاء SIGABRT/SIGSEGV من subprocess؛
   لم تصل المحاولة إلى assertions، لذا لا تُحتسب اختبارات Flutter المحلية نجاحًا.
   لم يتوفر Android SDK لبناء APK محليًا، ولا يمكن بناء Windows من Linux؛ فحصا
-  Android وWindows مؤجلان إلى Jobs CI المخصصة على PR.
-- بناء Android Release الموجود موقّع بتوقيع debug وليس ملف إنتاج. لا تعلن الجاهزية
-  الإنتاجية قبل نجاح CI الجديد، والتحقق من إعداد Railway وVolume `/data` وطلب
-  `/health` والتحليل الاصطناعي، وتجهيز توقيع Android الإنتاجي عند الحاجة.
+  Android وWindows نفذا على runners المخصصة ضمن PR.
+- على [PR #2](https://github.com/Gazwanhasri/modern-technology-erp/pull/2)، نجحت
+  جميع Jobs ERP CI السبعة: تحليل واختبارات Flutter وبناء الويب، تحليل واختبارات
+  Dart API، اختبارات عامل Gemini دون استدعاء المزود، OpenAPI lint، بناء Docker،
+  وفحوص بناء Windows وAndroid. نجحت كذلك فحوص Gitar؛ النتيجة الإجمالية 8/8 checks.
+- فحص Android في CI للتحقق من التجميع فقط ولا ينتج ملف توزيع موقّعًا للإنتاج؛ بناء
+  Android Release الموجود موقّع بتوقيع debug. لا تعلن الجاهزية الإنتاجية قبل التحقق
+  من إعداد Railway وVolume `/data` وطلب `/health` والتحليل الاصطناعي، وتجهيز توقيع
+  Android الإنتاجي عند الحاجة.
