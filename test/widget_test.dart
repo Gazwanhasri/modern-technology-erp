@@ -13,11 +13,17 @@ Future<SharedPreferences> pumpApp(WidgetTester tester, Size size) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final prefs = await SharedPreferences.getInstance();
+  final database = AppDatabase.inMemory();
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+    await database.close();
+  });
   await tester.pumpWidget(
     ModernTechApp(
       theme: ThemeController(prefs),
       syncSettings: SyncSettings(prefs),
-      database: AppDatabase.inMemory(),
+      database: database,
     ),
   );
   await tester.pumpAndSettle();

@@ -44,17 +44,9 @@ class _InvoicesPageState extends State<InvoicesPage> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Row(
-            children: [
-              const Icon(Icons.receipt_long_outlined, size: 28),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'الفواتير',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-              SegmentedButton<InvoiceKind>(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final selector = SegmentedButton<InvoiceKind>(
                 segments: const [
                   ButtonSegment(
                     value: InvoiceKind.sale,
@@ -69,14 +61,57 @@ class _InvoicesPageState extends State<InvoicesPage> {
                 ],
                 selected: {_kind},
                 onSelectionChanged: (s) => setState(() => _kind = s.first),
-              ),
-              const SizedBox(width: 8),
-              FilledButton.icon(
-                onPressed: () => _showCreate(context),
-                icon: const Icon(Icons.add),
-                label: const Text('فاتورة'),
-              ),
-            ],
+              );
+              if (constraints.maxWidth < 600) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.receipt_long_outlined, size: 28),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'الفواتير',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: selector,
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton.icon(
+                      onPressed: () => _showCreate(context),
+                      icon: const Icon(Icons.add),
+                      label: const Text('إنشاء فاتورة'),
+                    ),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  const Icon(Icons.receipt_long_outlined, size: 28),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'الفواتير',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                  selector,
+                  const SizedBox(width: 8),
+                  FilledButton.icon(
+                    onPressed: () => _showCreate(context),
+                    icon: const Icon(Icons.add),
+                    label: const Text('فاتورة'),
+                  ),
+                ],
+              );
+            },
           ),
         ),
         Expanded(
