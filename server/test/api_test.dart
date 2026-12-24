@@ -41,6 +41,32 @@ void main() {
   Future<Map<String, dynamic>> jsonBody(Response r) async =>
       jsonDecode(await r.readAsString()) as Map<String, dynamic>;
 
+  Map<String, dynamic> reportBody({bool includePersonalData = false}) {
+    final metrics = <String, dynamic>{
+      'salesTotalMinor': 120000,
+      'salesPaidMinor': 90000,
+      'purchasesTotalMinor': 50000,
+      'purchasesPaidMinor': 30000,
+      'salesCount': 3,
+      'purchasesCount': 2,
+      'openInvoicesCount': 2,
+      'overdueCount': 1,
+      'monthly': [
+        {
+          'year': DateTime.now().year,
+          'month': DateTime.now().month,
+          'salesMinor': 120000,
+          'purchasesMinor': 50000,
+        },
+      ],
+      'lowStockCount': 1,
+      'activeProjects': 2,
+      'openMaintenance': 1,
+    };
+    if (includePersonalData) metrics['customerNames'] = ['اسم سري'];
+    return {'range': 'thisMonth', 'metrics': metrics};
+  }
+
   test('health بلا مصادقة', () async {
     final r = await call('GET', '/health', key: null);
     expect(r.statusCode, 200);
@@ -733,6 +759,50 @@ void main() {
     expect(revisionAfterConflict, revisionAfterUpdate);
   });
 
+  test(
+    'استيرادان متزامنان من revision واحد: واحد ينجح والآخر تعارض 409',
+    () async {
+      final created = await call(
+        'POST',
+        '/api/v1/customers',
+        body: {'name': 'عميل تزامن متزامن'},
+      );
+      final customerId = (await jsonBody(created))['data']['id'] as String;
+      final exportResponse = await jsonBody(
+        await call('GET', '/api/v1/backup/export'),
+      );
+      final backup = Map<String, dynamic>.from(exportResponse['data'] as Map);
+      final baseRevision = exportResponse['serverRevision'] as int;
+
+      Map<String, dynamic> variant(String name) {
+        final payload = jsonDecode(jsonEncode(backup)) as Map<String, dynamic>;
+        final tables = payload['tables'] as Map<String, dynamic>;
+        final customers = (tables['customers'] as List).cast<Map>();
+        final customer = customers.singleWhere(
+          (row) => row['id'] == customerId,
+        );
+        customer['name'] = name;
+        payload['baseRevision'] = baseRevision;
+        return payload;
+      }
+
+      final results = await Future.wait([
+        call('POST', '/api/v1/backup/import', body: variant('تعديل متزامن أ')),
+        call('POST', '/api/v1/backup/import', body: variant('تعديل متزامن ب')),
+      ]);
+      expect(results.map((result) => result.statusCode).toList()..sort(), [
+        200,
+        409,
+      ]);
+      final revisionAfter =
+          (await jsonBody(
+                await call('GET', '/api/v1/sync/status'),
+              ))['data']['revision']
+              as int;
+      expect(revisionAfter, baseRevision + 1);
+    },
+  );
+
   test('استيراد نسخة بعمود أو جدول مجهول يُرفض 400 دون كتابة', () async {
     final cust = await call(
       'POST',
@@ -776,6 +846,164 @@ void main() {
         (await jsonBody(await call('GET', '/api/v1/customers')))['data']
             as List;
     expect(after.where((c) => c['id'] == custId), hasLength(1));
+  });
+
+  test('تحليل Gemini غير المهيأ يعيد 503 ولا يستدعي مزودًا', () async {
+    final response = await call(
+      'POST',
+      '/api/v1/report-analyses',
+      body: reportBody(),
+    );
+    expect(response.statusCode, 503);
+    expect((await jsonBody(response))['error']['code'], 'ai_not_configured');
+  });
+
+  test('تحليل Gemini يقبل المؤشرات المجمعة فقط ويعيد ملاحظة منظّمة', () async {
+    Map<String, dynamic>? received;
+    handler = buildApiHandler(
+      ApiContext(
+        db: db,
+        apiKeyHash: hashToken('test-key'),
+        allowedOrigins: {'https://reports.example'},
+        reportAnalyzer: (payload) async {
+          received = payload;
+          return {
+            'summary': 'المبيعات أعلى من المشتريات في الفترة.',
+            'insights': [
+              {
+                'title': 'مقارنة الفترة',
+                'evidence': 'المبيعات 120000 والمشتريات 50000.',
+                'recommendation': 'راجع انتظام المبيعات والسيولة.',
+                'priority': 'medium',
+              },
+            ],
+          };
+        },
+      ),
+    );
+
+    final personalData = await call(
+      'POST',
+      '/api/v1/report-analyses',
+      body: reportBody(includePersonalData: true),
+      headers: {'origin': 'https://reports.example'},
+    );
+    expect(personalData.statusCode, 400);
+    expect(received, isNull);
+
+    final response = await call(
+      'POST',
+      '/api/v1/report-analyses',
+      body: reportBody(),
+      headers: {'origin': 'https://reports.example'},
+    );
+    expect(response.statusCode, 200);
+    expect(
+      response.headers['access-control-allow-origin'],
+      'https://reports.example',
+    );
+    expect(response.headers['cache-control'], 'no-store');
+    expect(received!.keys.toSet(), {'range', 'metrics'});
+    expect((received!['metrics'] as Map).keys, contains('salesTotalMinor'));
+    expect(
+      (received!['metrics'] as Map).keys,
+      isNot(contains('customerNames')),
+    );
+    final data = (await jsonBody(response))['data'];
+    expect(data['analysis']['insights'], hasLength(1));
+    expect(data['range'], 'thisMonth');
+  });
+
+  test('تحليل Gemini يطبق الحد بالساعة ويمنع الاستجابة غير المطابقة', () async {
+    handler = buildApiHandler(
+      ApiContext(
+        db: db,
+        apiKeyHash: hashToken('test-key'),
+        aiMaxRequestsPerHour: 1,
+        reportAnalyzer: (_) async => {'summary': 'ملخص', 'insights': []},
+      ),
+    );
+    final first = await call(
+      'POST',
+      '/api/v1/report-analyses',
+      body: reportBody(),
+    );
+    expect(first.statusCode, 200);
+    final limited = await call(
+      'POST',
+      '/api/v1/report-analyses',
+      body: reportBody(),
+    );
+    expect(limited.statusCode, 429);
+
+    handler = buildApiHandler(
+      ApiContext(
+        db: db,
+        apiKeyHash: hashToken('test-key'),
+        reportAnalyzer: (_) async => {'summary': 'ملخص غير مكتمل'},
+      ),
+    );
+    final invalid = await call(
+      'POST',
+      '/api/v1/report-analyses',
+      body: reportBody(),
+    );
+    expect(invalid.statusCode, 502);
+  });
+
+  test('تحليل Gemini يحد حجم الطلب إلى 16KB', () async {
+    handler = buildApiHandler(
+      ApiContext(
+        db: db,
+        apiKeyHash: hashToken('test-key'),
+        reportAnalyzer: (_) async => {'summary': 'لن يستدعى', 'insights': []},
+      ),
+    );
+    final oversized = Request(
+      'POST',
+      Uri.parse('http://localhost/api/v1/report-analyses'),
+      headers: {'authorization': 'Bearer test-key'},
+      body: List.filled(16 * 1024 + 1, 'x').join(),
+    );
+    final response = await handler(oversized);
+    expect(response.statusCode, 413);
+  });
+
+  test('CORS يستجيب لمصدر مسموح ويرفض مصدرًا غير مسموح', () async {
+    handler = buildApiHandler(
+      ApiContext(
+        db: db,
+        apiKeyHash: hashToken('test-key'),
+        allowedOrigins: {'https://reports.example'},
+      ),
+    );
+    final allowed = await handler(
+      Request(
+        'OPTIONS',
+        Uri.parse('http://localhost/api/v1/report-analyses'),
+        headers: {
+          'origin': 'https://reports.example',
+          'access-control-request-method': 'POST',
+        },
+      ),
+    );
+    expect(allowed.statusCode, 204);
+    expect(
+      allowed.headers['access-control-allow-origin'],
+      'https://reports.example',
+    );
+
+    final denied = await handler(
+      Request(
+        'OPTIONS',
+        Uri.parse('http://localhost/api/v1/report-analyses'),
+        headers: {
+          'origin': 'https://untrusted.example',
+          'access-control-request-method': 'POST',
+        },
+      ),
+    );
+    expect(denied.statusCode, 403);
   });
 
   test('تقارير: ملخص مالي وشهري وكبار أطراف ومخزون منخفض', () async {

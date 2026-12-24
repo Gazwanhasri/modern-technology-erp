@@ -50,6 +50,49 @@ jobs:
       - run: dart test
       - run: dart build cli -o build/ci
 
+  gemini-worker:
+    name: Gemini worker validation (no provider calls)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server/gemini
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: server/gemini/requirements.txt
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest -v
+
+  api-contract:
+    name: OpenAPI contract lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx --yes @redocly/cli lint docs/openapi/report-analyses.yaml
+
+  server-image:
+    name: API Docker image build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [server, gemini-worker, api-contract]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./server
+          file: ./server/Dockerfile
+          push: false
+          tags: modern-tech-erp-api:ci
+
   windows-build:
     name: Windows desktop compile check
     runs-on: windows-latest

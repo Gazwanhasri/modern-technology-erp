@@ -1,0 +1,338 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Modern Technology ERP Report Analysis API
+  version: 1.0.0
+  description: |
+    تحليل تقارير مؤقت وغير محفوظ على الخادم. يجمع Flutter المؤشرات محليًا،
+    ويتحقق Dart من قائمة الحقول والمدى، ثم يمررها إلى عامل Python مربوط على
+    loopback؛ ولا يصل إلى Gemini إلا JSON رقمي مجمّع.
+
+    ```mermaid
+    flowchart LR
+      A[Flutter: بيانات محلية] -->|مؤشرات مجمعة فقط| B[Dart API: تحقق ومصادقة]
+      B -->|loopback| C[عامل Python: تحقق المخطط]
+      C -->|GOOGLE_API_KEY من بيئة الخادم| D[Gemini API]
+      D --> C --> B --> A
+    ```
+
+    لا ترسل أسماء العملاء أو الموردين أو تفاصيل الفواتير أو النصوص الحرة. إرسال
+    المؤشرات خارج الجهاز يتم فقط عند إعداد المسؤول للخدمة واختيار المستخدم التحليل.
+    مفتاح Google محفوظ في بيئة الخادم ولا يظهر في تطبيق Flutter.
+
+    التوافق: تُحافظ أخطاء API v1 الحالية على الغلاف `{error:{code,message}}`
+    (مع `fields` اختياريًا) بدل تغييرها إلى RFC 7807 ضمن هذه الإضافة.
+    حد الإدخال 16 KiB، والحد الافتراضي 30 طلب تحليل لكل ساعة لكل عملية خادم؛
+    `AI_MAX_REQUESTS_PER_HOUR=0` يعطل التحليل. لا يعلن هذا العقد حدًّا موزعًا
+    بين عدة نسخ Railway.
+  contact:
+    name: Modern Technology ERP
+  license:
+    name: Not specified in repository
+    identifier: NOASSERTION
+servers:
+  - url: https://{host}
+    description: عنوان API المنشور؛ استبدل المضيف بعنوان خدمتك.
+    variables:
+      host:
+        default: api.example.com
+        description: اسم مضيف خدمة API فقط، دون مسار.
+tags:
+  - name: Reports
+    description: تحليل مؤشرات التقارير المجمعة، دون حفظ نتيجة التحليل.
+paths:
+  /api/v1/report-analyses:
+    post:
+      operationId: analyzeAggregatedReport
+      tags: [Reports]
+      summary: تحليل مؤشرات تقرير مجمعة
+      description: |
+        يرفض الخادم أي حقل إضافي، بما في ذلك بيانات التعريف الشخصية أو تفاصيل
+        السجلات. القيم النقدية أعداد صحيحة بأصغر وحدة نقدية لدى التطبيق؛ لا
+        يحدد هذا العقد رمز العملة. التحليل آلي وقد لا يكون دقيقًا أو مدققًا.
+      security:
+        - BearerAuth: []
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportAnalysisRequest'
+            examples:
+              aggregateOnly:
+                summary: مؤشرات مجمعة فقط
+                value:
+                  range: thisMonth
+                  metrics:
+                    salesTotalMinor: 120000
+                    salesPaidMinor: 90000
+                    purchasesTotalMinor: 50000
+                    purchasesPaidMinor: 30000
+                    salesCount: 3
+                    purchasesCount: 2
+                    openInvoicesCount: 2
+                    overdueCount: 1
+                    monthly:
+                      - year: 2026
+                        month: 12
+                        salesMinor: 120000
+                        purchasesMinor: 50000
+                    lowStockCount: 1
+                    activeProjects: 2
+                    openMaintenance: 1
+      responses:
+        '200':
+          description: اكتمل التحليل المنظم؛ لا تُحفظ النتيجة على الخادم.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              description: يمنع تخزين نتيجة مالية أو تحليلها في cache.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportAnalysisResponse'
+              examples:
+                result:
+                  value:
+                    data:
+                      range: thisMonth
+                      analysis:
+                        summary: المبيعات أعلى من المشتريات في الفترة.
+                        insights:
+                          - title: متابعة التحصيل
+                            evidence: المقبوض 90000 من إجمالي مبيعات 120000.
+                            recommendation: راجع الفواتير المفتوحة والمتأخرة.
+                            priority: medium
+                      generatedAt: '2026-12-23T20:00:00Z'
+        '400':
+          description: JSON أو نطاق أو مؤشر غير صالح، أو حقل غير مسموح.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorEnvelope'}
+              example:
+                error:
+                  code: validation_error
+                  message: يُقبل إرسال المؤشرات الرقمية المجمعة فقط، دون أسماء أو سجلات تفصيلية.
+        '401':
+          description: مفتاح API مفقود أو غير صالح.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorEnvelope'}
+              example:
+                error:
+                  code: unauthorized
+                  message: مفتاح API غير صالح أو مفقود
+        '413':
+          description: تجاوز جسم الطلب 16 KiB.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorEnvelope'}
+              example:
+                error:
+                  code: payload_too_large
+                  message: جسم طلب تحليل التقرير يتجاوز الحد الأقصى.
+        '429':
+          description: بلوغ حد الطلبات المحلي بالساعة أو ازدحام العامل.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorEnvelope'}
+              example:
+                error:
+                  code: rate_limited
+                  message: تم بلوغ حد طلبات التحليل لهذا الخادم؛ حاول بعد ساعة.
+        '502':
+          description: تعذر الاتصال بالمزود أو كانت استجابته غير مطابقة للمخطط.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorEnvelope'}
+              examples:
+                providerUnavailable:
+                  value:
+                    error:
+                      code: analysis_unavailable
+                      message: تعذر الاتصال بخدمة Gemini؛ حاول مرة أخرى لاحقًا.
+                invalidResponse:
+                  value:
+                    error:
+                      code: invalid_analysis_response
+                      message: أعاد محرك التحليل نتيجة لا تطابق الصيغة المطلوبة.
+        '503':
+          description: تحليل Gemini غير مهيأ أو مفتاح المزود غير مضبوط.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorEnvelope'}
+              example:
+                error:
+                  code: ai_not_configured
+                  message: تحليل Gemini غير مهيأ على الخادم؛ يلزم ضبط بيانات الاعتماد الآمنة.
+        '504':
+          description: تجاوز التحليل المهلة المحددة.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorEnvelope'}
+              example:
+                error:
+                  code: analysis_timeout
+                  message: انتهت مهلة تحليل التقرير؛ حاول مرة أخرى لاحقًا.
+        '500':
+          description: خطأ داخلي غير متوقع؛ لا يتضمن الرد تفاصيل سرية.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorEnvelope'}
+        '403':
+          description: مصدر CORS غير مسموح لطلب preflight.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorEnvelope'}
+              example:
+                error:
+                  code: cors_origin_denied
+                  message: مصدر الطلب غير مسموح.
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: مفتاح API يوضع كـ Bearer token.
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: بديل Bearer لمفتاح API نفسه.
+  schemas:
+    ReportAnalysisRequest:
+      type: object
+      additionalProperties: false
+      required: [range, metrics]
+      properties:
+        range:
+          type: string
+          enum: [all, today, thisWeek, thisMonth, lastMonth, thisYear]
+        metrics:
+          $ref: '#/components/schemas/ReportMetrics'
+    ReportMetrics:
+      type: object
+      additionalProperties: false
+      required:
+        - salesTotalMinor
+        - salesPaidMinor
+        - purchasesTotalMinor
+        - purchasesPaidMinor
+        - salesCount
+        - purchasesCount
+        - openInvoicesCount
+        - overdueCount
+        - monthly
+        - lowStockCount
+        - activeProjects
+        - openMaintenance
+      properties:
+        salesTotalMinor: {$ref: '#/components/schemas/NonNegativeSafeInteger'}
+        salesPaidMinor: {$ref: '#/components/schemas/NonNegativeSafeInteger'}
+        purchasesTotalMinor: {$ref: '#/components/schemas/NonNegativeSafeInteger'}
+        purchasesPaidMinor: {$ref: '#/components/schemas/NonNegativeSafeInteger'}
+        salesCount: {$ref: '#/components/schemas/NonNegativeSafeInteger'}
+        purchasesCount: {$ref: '#/components/schemas/NonNegativeSafeInteger'}
+        openInvoicesCount: {$ref: '#/components/schemas/NonNegativeSafeInteger'}
+        overdueCount: {$ref: '#/components/schemas/NonNegativeSafeInteger'}
+        lowStockCount: {$ref: '#/components/schemas/NonNegativeSafeInteger'}
+        activeProjects: {$ref: '#/components/schemas/NonNegativeSafeInteger'}
+        openMaintenance: {$ref: '#/components/schemas/NonNegativeSafeInteger'}
+        monthly:
+          type: array
+          maxItems: 24
+          items:
+            $ref: '#/components/schemas/MonthlyMetric'
+    MonthlyMetric:
+      type: object
+      additionalProperties: false
+      required: [year, month, salesMinor, purchasesMinor]
+      properties:
+        year:
+          type: integer
+          minimum: 2000
+          maximum: 2200
+        month:
+          type: integer
+          minimum: 1
+          maximum: 12
+        salesMinor: {$ref: '#/components/schemas/NonNegativeSafeInteger'}
+        purchasesMinor: {$ref: '#/components/schemas/NonNegativeSafeInteger'}
+    NonNegativeSafeInteger:
+      type: integer
+      minimum: 0
+      maximum: 9007199254740991
+      description: عدد صحيح غير سالب ضمن النطاق الدقيق المشترك بين Dart وJavaScript.
+    ReportAnalysisResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [range, analysis, generatedAt]
+          properties:
+            range:
+              type: string
+              enum: [all, today, thisWeek, thisMonth, lastMonth, thisYear]
+            analysis:
+              $ref: '#/components/schemas/ReportAnalysis'
+            generatedAt:
+              type: string
+              format: date-time
+    ReportAnalysis:
+      type: object
+      additionalProperties: false
+      required: [summary, insights]
+      properties:
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 320
+        insights:
+          type: array
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/ReportInsight'
+    ReportInsight:
+      type: object
+      additionalProperties: false
+      required: [title, evidence, recommendation, priority]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 60
+        evidence:
+          type: string
+          minLength: 1
+          maxLength: 160
+        recommendation:
+          type: string
+          minLength: 1
+          maxLength: 180
+        priority:
+          type: string
+          enum: [low, medium, high]
+    ApiErrorEnvelope:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            fields:
+              type: object
+              additionalProperties:
+                type: string

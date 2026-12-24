@@ -142,7 +142,10 @@ class _AppShellState extends State<AppShell> {
       messaging: _messaging,
     ),
     Section.whatsapp => WhatsAppPage(messaging: _messaging),
-    Section.reports => ReportsPage(reports: _reports),
+    Section.reports => ReportsPage(
+      reports: _reports,
+      syncSettings: widget.syncSettings,
+    ),
   };
 
   Future<void> _showMore() async {

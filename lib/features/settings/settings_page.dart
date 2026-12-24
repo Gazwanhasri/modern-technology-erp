@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/sync_settings.dart';
 import '../../app/theme_controller.dart';
 import '../../data/app_database.dart';
+import '../../data/backup_encryption_service.dart';
 import '../../data/backup_service.dart';
 import '../../sync/sync_client.dart';
 
@@ -67,20 +68,109 @@ class _SettingsPageState extends State<SettingsPage> {
     if (mounted) setState(() => _status = message);
   }
 
-  Future<void> _saveSync() async {
-    await widget.syncSettings.save(
-      baseUrl: _baseUrl.text,
-      apiKey: _apiKey.text,
-      autoSync: _autoSync,
+  Future<bool> _saveSync() async {
+    try {
+      await widget.syncSettings.save(
+        baseUrl: _baseUrl.text,
+        apiKey: _apiKey.text,
+        autoSync: _autoSync,
+      );
+      _setStatus('حُفظت إعدادات المزامنة على هذا الجهاز');
+      return true;
+    } catch (e) {
+      _setStatus('تعذر حفظ إعدادات المزامنة: $e');
+      return false;
+    }
+  }
+
+  Future<String?> _askBackupPassword({required bool exporting}) async {
+    final password = TextEditingController();
+    final confirmation = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(exporting ? 'تشفير النسخة الاحتياطية' : 'كلمة مرور النسخة'),
+        content: SizedBox(
+          width: 420,
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: password,
+                  autofocus: true,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'عبارة المرور',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) {
+                    final text = value ?? '';
+                    if (text.isEmpty) return 'أدخل عبارة المرور';
+                    if (exporting &&
+                        (text.runes.length <
+                                BackupEncryptionService.minimumPasswordLength ||
+                            text.trim().runes.length <
+                                BackupEncryptionService
+                                    .minimumPasswordLength)) {
+                      return 'استخدم 12 محرفًا على الأقل';
+                    }
+                    return null;
+                  },
+                ),
+                if (exporting) ...[
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: confirmation,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'تأكيد عبارة المرور',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (value) => value == password.text
+                        ? null
+                        : 'عبارتا المرور غير متطابقتين',
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'احتفظ بها منفصلة عن ملف النسخة؛ لا يمكن استعادة البيانات دونها.',
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState?.validate() ?? false) {
+                Navigator.pop(ctx, true);
+              }
+            },
+            child: Text(exporting ? 'تشفير وتصدير' : 'فك التشفير'),
+          ),
+        ],
+      ),
     );
-    _setStatus('حُفظت إعدادات المزامنة على هذا الجهاز');
+    final result = accepted == true ? password.text : null;
+    password.clear();
+    confirmation.clear();
+    password.dispose();
+    confirmation.dispose();
+    return result;
   }
 
   Future<void> _checkConnection() async {
     setState(() => _busy = true);
     final client = SyncClient(widget.syncSettings);
     try {
-      await _saveSync();
+      if (!await _saveSync()) return;
       final result = await client.checkConnection();
       _setStatus(
         result.ok
@@ -96,13 +186,18 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _exportBackup() async {
+    final password = await _askBackupPassword(exporting: true);
+    if (password == null) return;
     setState(() => _busy = true);
     try {
       final backup = BackupService(widget.database);
-      final json = await backup.exportToJson();
+      final json = await BackupEncryptionService().encryptToJson(
+        await backup.exportAll(),
+        password: password,
+      );
       await Clipboard.setData(ClipboardData(text: json));
       _setStatus(
-        'نُسخت النسخة الاحتياطية إلى الحافظة (${json.length} حرف). '
+        'نُسخت النسخة المشفرة إلى الحافظة (${json.length} حرف). '
         'احفظها في ملف آمن ثم احذفها من الحافظة.',
       );
     } catch (e) {
@@ -141,12 +236,28 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
       ),
     );
+    final source = controller.text;
+    controller.clear();
+    controller.dispose();
     if (ok != true) return;
     setState(() => _busy = true);
     try {
-      final decoded = jsonDecode(controller.text);
-      if (decoded is! Map<String, dynamic>) {
+      final parsed = jsonDecode(source);
+      if (parsed is! Map) {
         throw const FormatException('النسخة ليست JSON صالحًا');
+      }
+      final envelope = Map<String, dynamic>.from(parsed);
+      final encrypted = BackupEncryptionService.isEncryptedEnvelope(envelope);
+      late final Map<String, dynamic> decoded;
+      if (encrypted) {
+        final password = await _askBackupPassword(exporting: false);
+        if (password == null) return;
+        decoded = await BackupEncryptionService().decryptFromJson(
+          source,
+          password: password,
+        );
+      } else {
+        decoded = envelope;
       }
       final backup = BackupService(widget.database);
       final errors = backup.validateBackup(decoded);
@@ -159,9 +270,10 @@ class _SettingsPageState extends State<SettingsPage> {
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text('تأكيد الاستيراد'),
-          content: const Text(
-            'سيُدمج محتوى النسخة بالمعرفات دون حذف أي سجل حالي. '
-            'البيانات المتعارضة ستُحدَّث بقيم النسخة. متابعة؟',
+          content: Text(
+            '${encrypted ? 'تم التحقق من النسخة وفك تشفيرها. ' : 'تحذير: هذه نسخة قديمة غير مشفرة؛ يمكن قراءة بياناتها من النص. '}'
+            'سيُدمج محتواها بالمعرفات دون حذف أي سجل حالي، '
+            'والبيانات المتعارضة ستُحدَّث بقيم النسخة. متابعة؟',
           ),
           actions: [
             TextButton(
@@ -189,7 +301,7 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() => _busy = true);
     final client = SyncClient(widget.syncSettings);
     try {
-      await _saveSync();
+      if (!await _saveSync()) return;
       final backup = await BackupService(widget.database).exportAll();
       final result = await client.pushBackup(backup);
       _setStatus(
@@ -209,7 +321,7 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() => _busy = true);
     final client = SyncClient(widget.syncSettings);
     try {
-      await _saveSync();
+      if (!await _saveSync()) return;
       final pulled = await client.pullBackup();
       final remoteBackup = pulled.backup;
       final backup = BackupService(widget.database);
@@ -304,6 +416,14 @@ class _SettingsPageState extends State<SettingsPage> {
                         border: OutlineInputBorder(),
                       ),
                     ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'استخدم HTTPS في الخادم العام. يُسمح بـHTTP على localhost '
+                      'للتطوير المحلي فقط؛ لا ترسل مفتاح API عبر شبكة غير مشفرة.',
+                      style: text.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: _apiKey,
@@ -367,7 +487,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const Text(
-                      'تصدير كامل لقاعدة البيانات كملف JSON واحد. '
+                      'تُصدَّر النسخة محمية افتراضيًا بعبارة مرور؛ احتفظ بها منفصلة '
+                      'عن الملف. يقبل التطبيق النسخ القديمة غير المشفرة مع تحذير. '
                       'الاستيراد يدمج بالمعرفات ولا يحذف أي سجل.',
                     ),
                     const SizedBox(height: 12),
@@ -398,10 +519,11 @@ class _SettingsPageState extends State<SettingsPage> {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(
-                  'مفتاح API يُحفظ على الجهاز فقط ويُرسل عبر HTTPS في الإنتاج. '
-                  'ملف النسخة الاحتياطية نصي مقروء: احفظه في مكان آمن ولا تشاركه. '
-                  'على الخادم: استخدم مفتاحًا قويًا مختلفًا عن مفتاح التطوير، '
-                  'وحدّد حجم الطلبات وعدد المحاولات من إعدادات النشر.',
+                  'مفتاح API يُحفظ في التخزين الآمن للمنصة ويُرسل عبر HTTPS في الإنتاج. '
+                  'النسخ المحلية الجديدة مشفرة ومحمية بعبارة مرور؛ لا يمكن استعادتها '
+                  'إذا فُقدت العبارة. استيراد النسخة القديمة غير المشفرة يظهر تحذيرًا. '
+                  'على الويب استخدم HTTPS أو localhost للتخزين الآمن. على الخادم: '
+                  'استخدم مفتاحًا قويًا مختلفًا عن مفتاح التطوير.',
                   style: text.bodyMedium,
                 ),
               ),

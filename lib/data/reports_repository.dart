@@ -263,6 +263,44 @@ class ReportsRepository {
     );
   }
 
+  /// لقطة مؤشرات مجمعة فقط لتحليل Gemini؛ لا تتضمن أسماء أطراف أو أصناف
+  /// أو أرقام فواتير أو أي نص حر من قاعدة البيانات.
+  Future<Map<String, dynamic>> analysisMetrics(ReportRange range) async {
+    final values = await Future.wait<Object>([
+      financialSummary(range),
+      monthlySalesPurchases(months: 6),
+      lowStock(),
+      opsCounts(),
+    ]);
+    final summary = values[0] as FinancialSummary;
+    final monthly = values[1] as List<MonthlyPoint>;
+    final lowStockItems = values[2] as List<LowStockItem>;
+    final operations =
+        values[3] as ({int activeProjects, int openMaintenance});
+    return {
+      'salesTotalMinor': summary.salesTotalMinor,
+      'salesPaidMinor': summary.salesPaidMinor,
+      'purchasesTotalMinor': summary.purchasesTotalMinor,
+      'purchasesPaidMinor': summary.purchasesPaidMinor,
+      'salesCount': summary.salesCount,
+      'purchasesCount': summary.purchasesCount,
+      'openInvoicesCount': summary.openInvoicesCount,
+      'overdueCount': summary.overdueCount,
+      'monthly': [
+        for (final point in monthly)
+          {
+            'year': point.year,
+            'month': point.month,
+            'salesMinor': point.salesMinor,
+            'purchasesMinor': point.purchasesMinor,
+          },
+      ],
+      'lowStockCount': lowStockItems.length,
+      'activeProjects': operations.activeProjects,
+      'openMaintenance': operations.openMaintenance,
+    };
+  }
+
   /// عدد المشاريع النشطة وطلبات الصيانة المفتوحة (للبطاقات السريعة).
   Future<({int activeProjects, int openMaintenance})> opsCounts() async {
     final projects = await (_db.select(

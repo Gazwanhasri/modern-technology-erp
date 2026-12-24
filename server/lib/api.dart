@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
@@ -7,6 +9,7 @@ import 'package:shelf_router/shelf_router.dart';
 import 'package:uuid/uuid.dart';
 
 import 'database.dart';
+import 'report_analysis_client.dart';
 
 const _uuid = Uuid();
 
@@ -64,17 +67,50 @@ bool tokenMatches(String provided, String expectedHash) {
   return diff == 0 && a.length == b.length;
 }
 
-/// سياق معالج الطلب: القاعدة ومفتاح المصادقة المتوقع.
+typedef ReportAnalyzer = Future<Map<String, dynamic>> Function(
+  Map<String, dynamic> payload,
+);
+
+/// سياق معالج الطلب: القاعدة والمصادقة وخيارات الخدمات الداخلية.
 class ApiContext {
-  ApiContext({required this.db, required this.apiKeyHash});
+  ApiContext({
+    required this.db,
+    required this.apiKeyHash,
+    this.reportAnalyzer,
+    this.aiMaxRequestsPerHour = 30,
+    this.allowedOrigins = const {},
+  });
 
   final ApiDatabase db;
   final String apiKeyHash;
+  final ReportAnalyzer? reportAnalyzer;
+  final int aiMaxRequestsPerHour;
+  final Set<String> allowedOrigins;
+}
+
+class _HourlyRequestLimit {
+  _HourlyRequestLimit(this.limit) : _windowStartedAt = DateTime.now();
+
+  final int limit;
+  DateTime _windowStartedAt;
+  int _used = 0;
+
+  bool tryAcquire() {
+    final now = DateTime.now();
+    if (now.difference(_windowStartedAt) >= const Duration(hours: 1)) {
+      _windowStartedAt = now;
+      _used = 0;
+    }
+    if (limit <= 0 || _used >= limit) return false;
+    _used++;
+    return true;
+  }
 }
 
 /// بناء معالج Shelf كامل لمسارات الـ API.
 Handler buildApiHandler(ApiContext ctx) {
   final router = Router();
+  final reportAnalysisLimit = _HourlyRequestLimit(ctx.aiMaxRequestsPerHour);
 
   router.get('/health', (Request request) async {
     return _ok({'status': 'ok', 'service': 'modern-tech-erp-api'});
@@ -1784,6 +1820,73 @@ Handler buildApiHandler(ApiContext ctx) {
     return _ok({'data': rows});
   });
 
+  router.post('/api/v1/report-analyses', (Request request) async {
+    _requireAuth(request, ctx);
+    final analyzer = ctx.reportAnalyzer;
+    if (analyzer == null) {
+      throw ApiException(
+        503,
+        'ai_not_configured',
+        'تحليل Gemini غير مهيأ على الخادم؛ يلزم ضبط بيانات الاعتماد الآمنة.',
+      );
+    }
+    final body = await _readJsonObjectLimited(request, maxBytes: 16 * 1024);
+    final payload = _validateReportAnalysisInput(body);
+    if (!reportAnalysisLimit.tryAcquire()) {
+      throw ApiException(
+        429,
+        'rate_limited',
+        'تم بلوغ حد طلبات التحليل لهذا الخادم؛ حاول بعد ساعة.',
+      );
+    }
+
+    late final Map<String, dynamic> rawAnalysis;
+    try {
+      rawAnalysis = await analyzer(payload)
+          .timeout(const Duration(seconds: 50));
+    } on TimeoutException {
+      throw ApiException(
+        504,
+        'analysis_timeout',
+        'انتهت مهلة تحليل التقرير؛ حاول مرة أخرى لاحقًا.',
+      );
+    } on ReportAnalysisGatewayException catch (error) {
+      if (error.statusCode == 503) {
+        throw ApiException(
+          503,
+          'ai_not_configured',
+          'لم يضبط مسؤول الخادم مفتاح Gemini أو تعذر تهيئة الخدمة.',
+        );
+      }
+      if (error.statusCode == 429) {
+        throw ApiException(
+          429,
+          'rate_limited',
+          'محرك التحليل مشغول؛ حاول مرة أخرى بعد قليل.',
+        );
+      }
+      throw ApiException(
+        502,
+        'analysis_unavailable',
+        'تعذر الاتصال بخدمة Gemini؛ حاول مرة أخرى لاحقًا.',
+      );
+    } catch (_) {
+      throw ApiException(
+        502,
+        'analysis_unavailable',
+        'تعذر الاتصال بخدمة Gemini؛ حاول مرة أخرى لاحقًا.',
+      );
+    }
+    final analysis = _validateReportAnalysisOutput(rawAnalysis);
+    return _ok({
+      'data': {
+        'range': payload['range'],
+        'analysis': analysis,
+        'generatedAt': DateTime.now().toUtc().toIso8601String(),
+      },
+    }).change(headers: {'cache-control': 'no-store'});
+  });
+
   // ---------- المرحلة 8: النسخ الاحتياطي والمزامنة والأمان ----------
 
   router.get('/api/v1/auth/check', (Request request) async {
@@ -1860,24 +1963,28 @@ Handler buildApiHandler(ApiContext ctx) {
   });
 
   return (request) async {
+    if (request.method.toUpperCase() == 'OPTIONS') {
+      return _corsPreflight(request, ctx.allowedOrigins);
+    }
+    late final Response response;
     try {
-      final response = await router.call(request);
-      if (response.statusCode == 404) {
-        return _errorJson(
-          404,
-          'not_found',
-          'المسار غير موجود: ${request.method} ${request.url.path}',
-        );
-      }
-      return response;
+      final routed = await router.call(request);
+      response = routed.statusCode == 404
+          ? _errorJson(
+              404,
+              'not_found',
+              'المسار غير موجود: ${request.method} ${request.url.path}',
+            )
+          : routed;
     } on ApiException catch (e) {
-      return _errorFrom(e);
+      response = _errorFrom(e);
     } catch (e, stack) {
       // تسجيل السبب الفعلي في سجل الخادم لسهولة التشخيص في الإنتاج.
       // ignore: avoid_print
       print('خطأ داخلي: $e\n$stack');
-      return _errorJson(500, 'internal_error', 'خطأ داخلي في الخادم');
+      response = _errorJson(500, 'internal_error', 'خطأ داخلي في الخادم');
     }
+    return _applyCors(request, response, ctx.allowedOrigins);
   };
 }
 
@@ -2233,6 +2340,206 @@ void _requireAuth(Request request, ApiContext ctx) {
 }
 
 // ---------- قراءة والتحقق ----------
+
+Future<Map<String, dynamic>> _readJsonObjectLimited(
+  Request request, {
+  required int maxBytes,
+}) async {
+  final declared = int.tryParse(request.headers['content-length'] ?? '');
+  if (declared != null && declared > maxBytes) {
+    throw ApiException(
+      413,
+      'payload_too_large',
+      'جسم طلب تحليل التقرير يتجاوز الحد الأقصى.',
+    );
+  }
+  final bytes = BytesBuilder(copy: false);
+  var length = 0;
+  await for (final chunk in request.read()) {
+    length += chunk.length;
+    if (length > maxBytes) {
+      throw ApiException(
+        413,
+        'payload_too_large',
+        'جسم طلب تحليل التقرير يتجاوز الحد الأقصى.',
+      );
+    }
+    bytes.add(chunk);
+  }
+  dynamic decoded;
+  try {
+    decoded = jsonDecode(utf8.decode(bytes.takeBytes()));
+  } on FormatException {
+    throw ApiException(400, 'validation_error', 'JSON التحليل غير صالح.');
+  }
+  if (decoded is! Map<String, dynamic>) {
+    throw ApiException(
+      400,
+      'validation_error',
+      'يجب أن يكون جسم التحليل كائن JSON.',
+    );
+  }
+  return decoded;
+}
+
+Map<String, dynamic> _validateReportAnalysisInput(Map<String, dynamic> body) {
+  const ranges = {
+    'all',
+    'today',
+    'thisWeek',
+    'thisMonth',
+    'lastMonth',
+    'thisYear',
+  };
+  if (body.length != 2 ||
+      !body.containsKey('range') ||
+      !body.containsKey('metrics') ||
+      body['range'] is! String ||
+      !ranges.contains(body['range'])) {
+    throw ApiException(
+      400,
+      'validation_error',
+      'نطاق التقرير أو حقوله غير صالحة.',
+    );
+  }
+  final rawMetrics = body['metrics'];
+  if (rawMetrics is! Map) {
+    throw ApiException(400, 'validation_error', 'مؤشرات التقرير غير صالحة.');
+  }
+  final metrics = Map<String, dynamic>.from(rawMetrics);
+  const countFields = {
+    'salesTotalMinor',
+    'salesPaidMinor',
+    'purchasesTotalMinor',
+    'purchasesPaidMinor',
+    'salesCount',
+    'purchasesCount',
+    'openInvoicesCount',
+    'overdueCount',
+    'lowStockCount',
+    'activeProjects',
+    'openMaintenance',
+  };
+  const allowedFields = {...countFields, 'monthly'};
+  const maxSafeInteger = 9007199254740991;
+  if (metrics.length != allowedFields.length ||
+      metrics.keys.any((key) => !allowedFields.contains(key))) {
+    throw ApiException(
+      400,
+      'validation_error',
+      'يُقبل إرسال المؤشرات الرقمية المجمعة فقط، دون أسماء أو سجلات تفصيلية.',
+    );
+  }
+  final safeMetrics = <String, dynamic>{};
+  for (final field in countFields) {
+    final value = metrics[field];
+    if (value is! int || value < 0 || value > maxSafeInteger) {
+      throw ApiException(
+        400,
+        'validation_error',
+        'قيمة مؤشر التقرير غير صالحة.',
+      );
+    }
+    safeMetrics[field] = value;
+  }
+  final rawMonthly = metrics['monthly'];
+  if (rawMonthly is! List || rawMonthly.length > 24) {
+    throw ApiException(400, 'validation_error', 'سلسلة الأشهر غير صالحة.');
+  }
+  final monthly = <Map<String, int>>[];
+  const monthFields = {'year', 'month', 'salesMinor', 'purchasesMinor'};
+  for (final item in rawMonthly) {
+    if (item is! Map) {
+      throw ApiException(400, 'validation_error', 'نقطة شهرية غير صالحة.');
+    }
+    final row = Map<String, dynamic>.from(item);
+    if (row.length != monthFields.length ||
+        row.keys.any((key) => !monthFields.contains(key))) {
+      throw ApiException(400, 'validation_error', 'حقول نقطة شهرية غير صالحة.');
+    }
+    final normalized = <String, int>{};
+    for (final field in monthFields) {
+      final value = row[field];
+      if (value is! int || value < 0 || value > maxSafeInteger) {
+        throw ApiException(
+          400,
+          'validation_error',
+          'قيمة نقطة شهرية غير صالحة.',
+        );
+      }
+      normalized[field] = value;
+    }
+    if (normalized['year']! < 2000 ||
+        normalized['year']! > 2200 ||
+        normalized['month']! < 1 ||
+        normalized['month']! > 12) {
+      throw ApiException(400, 'validation_error', 'تاريخ نقطة شهرية غير صالح.');
+    }
+    monthly.add(normalized);
+  }
+  safeMetrics['monthly'] = monthly;
+  return {'range': body['range'], 'metrics': safeMetrics};
+}
+
+Map<String, dynamic> _validateReportAnalysisOutput(
+  Map<String, dynamic> output,
+) {
+  if (output.length != 2 ||
+      output['summary'] is! String ||
+      (output['summary'] as String).trim().isEmpty ||
+      (output['summary'] as String).length > 320 ||
+      output['insights'] is! List ||
+      (output['insights'] as List).length > 4) {
+    throw ApiException(
+      502,
+      'invalid_analysis_response',
+      'أعاد محرك التحليل نتيجة لا تطابق الصيغة المطلوبة.',
+    );
+  }
+  const insightFields = {'title', 'evidence', 'recommendation', 'priority'};
+  const priorities = {'low', 'medium', 'high'};
+  final insights = <Map<String, dynamic>>[];
+  for (final item in output['insights'] as List) {
+    if (item is! Map) {
+      throw ApiException(
+        502,
+        'invalid_analysis_response',
+        'ملاحظة تحليل غير صالحة.',
+      );
+    }
+    final row = Map<String, dynamic>.from(item);
+    final title = row['title'];
+    final evidence = row['evidence'];
+    final recommendation = row['recommendation'];
+    final priority = row['priority'];
+    if (row.length != insightFields.length ||
+        row.keys.any((key) => !insightFields.contains(key)) ||
+        title is! String ||
+        title.isEmpty ||
+        title.length > 60 ||
+        evidence is! String ||
+        evidence.isEmpty ||
+        evidence.length > 160 ||
+        recommendation is! String ||
+        recommendation.isEmpty ||
+        recommendation.length > 180 ||
+        priority is! String ||
+        !priorities.contains(priority)) {
+      throw ApiException(
+        502,
+        'invalid_analysis_response',
+        'ملاحظة تحليل غير صالحة.',
+      );
+    }
+    insights.add({
+      'title': title,
+      'evidence': evidence,
+      'recommendation': recommendation,
+      'priority': priority,
+    });
+  }
+  return {'summary': output['summary'], 'insights': insights};
+}
 
 Future<Map<String, dynamic>> _readJsonObject(Request request) async {
   // حد أمان: رفض الأجسام الضخمة قبل فك الترميز (10MB كحد أقصى).
@@ -2725,6 +3032,48 @@ Response _errorJson(
 
 Response _errorFrom(ApiException e) =>
     _errorJson(e.status, e.code, e.message, fields: e.fields);
+
+Response _applyCors(
+  Request request,
+  Response response,
+  Set<String> allowedOrigins,
+) {
+  final origin = request.headers['origin'];
+  if (origin == null || origin.isEmpty) return response;
+  if (!allowedOrigins.contains('*') && !allowedOrigins.contains(origin)) {
+    return response;
+  }
+  final headers = Map<String, String>.from(response.headers);
+  headers['access-control-allow-origin'] = allowedOrigins.contains('*')
+      ? '*'
+      : origin;
+  headers['vary'] = headers.containsKey('vary')
+      ? '${headers['vary']}, Origin'
+      : 'Origin';
+  return response.change(headers: headers);
+}
+
+Response _corsPreflight(Request request, Set<String> allowedOrigins) {
+  final origin = request.headers['origin'];
+  if (origin == null || origin.isEmpty) return Response(204);
+  if (!allowedOrigins.contains('*') && !allowedOrigins.contains(origin)) {
+    return _errorJson(403, 'cors_origin_denied', 'مصدر الطلب غير مسموح.');
+  }
+  const supportedMethods = {'GET', 'POST', 'PUT', 'PATCH', 'DELETE'};
+  final requestedMethod = request.headers['access-control-request-method']
+      ?.toUpperCase();
+  if (requestedMethod != null && !supportedMethods.contains(requestedMethod)) {
+    return _errorJson(403, 'cors_method_denied', 'طريقة الطلب غير مسموحة.');
+  }
+  final headers = <String, String>{
+    'access-control-allow-origin': allowedOrigins.contains('*') ? '*' : origin,
+    'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+    'access-control-allow-headers': 'content-type, authorization, x-api-key',
+    'access-control-max-age': '600',
+    'vary': 'Origin',
+  };
+  return Response(204, headers: headers);
+}
 
 // ---------- المحاسبة: دوال مساعدة ----------
 
