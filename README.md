@@ -31,6 +31,8 @@
 
     powershell -ExecutionPolicy Bypass -File tools\check_env.ps1
 
+يشغّل `.github/workflows/ci.yml` التحليل والاختبارات وبناء الويب والخادم، مع فحوص ترجمة Windows وAndroid عند الدفع إلى `main` أو فتح Pull Request. بناء Android في CI للتحقق فقط، ولا يُنتج إصدارًا موقّعًا بمفتاح إنتاجي.
+
 نسخة الويب تُستخدم للمعاينة أثناء التطوير فقط. ملف APK الحالي موقّع بمفتاح تجريبي.
 
 ## خادم الـ API
