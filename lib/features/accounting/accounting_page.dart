@@ -150,94 +150,92 @@ class _CashTab extends StatelessWidget {
             totalOut += r.amountMinor;
           }
         }
-        return Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _summaryItem(
-                          context,
-                          'رصيد الصندوق',
-                          formatMoney(totalIn - totalOut),
-                          bold: true,
+        return CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _summaryItem(
+                            context,
+                            'رصيد الصندوق',
+                            formatMoney(totalIn - totalOut),
+                            bold: true,
+                          ),
                         ),
-                      ),
-                      Expanded(
-                        child: _summaryItem(
-                          context,
-                          'إجمالي الوارد',
-                          formatMoney(totalIn),
-                          color: Colors.green,
+                        Expanded(
+                          child: _summaryItem(
+                            context,
+                            'إجمالي الوارد',
+                            formatMoney(totalIn),
+                            color: Colors.green,
+                          ),
                         ),
-                      ),
-                      Expanded(
-                        child: _summaryItem(
-                          context,
-                          'إجمالي الصادر',
-                          formatMoney(totalOut),
-                          color: Colors.red,
+                        Expanded(
+                          child: _summaryItem(
+                            context,
+                            'إجمالي الصادر',
+                            formatMoney(totalOut),
+                            color: Colors.red,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-            Expanded(
-              child: rows.isEmpty
-                  ? LayoutBuilder(
-                      builder: (context, constraints) => SingleChildScrollView(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minHeight: constraints.maxHeight,
-                          ),
-                          child: const Center(
-                            child: EmptyState(
-                              icon: Icons.account_balance_wallet_outlined,
-                              title: 'لا حركات صندوق بعد',
-                              message: 'تظهر هنا دفعات الفواتير والحركات اليدوية تلقائيًا.',
-                            ),
+            if (rows.isEmpty)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: EmptyState(
+                    icon: Icons.account_balance_wallet_outlined,
+                    title: 'لا حركات صندوق بعد',
+                    message:
+                        'تظهر هنا دفعات الفواتير والحركات اليدوية تلقائيًا.',
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                sliver: SliverList.builder(
+                  itemCount: rows.length,
+                  itemBuilder: (context, i) {
+                    final r = rows[i];
+                    final isIn = r.direction == 'in';
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ListTile(
+                        leading: Icon(
+                          isIn ? Icons.call_received : Icons.call_made,
+                          color: isIn ? Colors.green : Colors.red,
+                        ),
+                        title: Text(
+                          '${r.category}${r.description == null ? '' : ' · ${r.description}'}',
+                        ),
+                        subtitle: Text(
+                          '${_fmtDate(r.occurredAt)}'
+                          '${r.partyName == null ? '' : ' · ${r.partyName}'}',
+                        ),
+                        trailing: Text(
+                          '${isIn ? '+' : '-'}${formatMoney(r.amountMinor)}',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: isIn ? Colors.green : Colors.red,
                           ),
                         ),
                       ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                      itemCount: rows.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, i) {
-                        final r = rows[i];
-                        final isIn = r.direction == 'in';
-                        return Card(
-                          child: ListTile(
-                            leading: Icon(
-                              isIn ? Icons.call_received : Icons.call_made,
-                              color: isIn ? Colors.green : Colors.red,
-                            ),
-                            title: Text(
-                              '${r.category}${r.description == null ? '' : ' · ${r.description}'}',
-                            ),
-                            subtitle: Text(
-                              '${_fmtDate(r.occurredAt)}'
-                              '${r.partyName == null ? '' : ' · ${r.partyName}'}',
-                            ),
-                            trailing: Text(
-                              '${isIn ? '+' : '-'}${formatMoney(r.amountMinor)}',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: isIn ? Colors.green : Colors.red,
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-            ),
+                    );
+                  },
+                ),
+              ),
           ],
         );
       },
