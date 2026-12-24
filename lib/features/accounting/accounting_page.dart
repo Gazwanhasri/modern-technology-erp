@@ -60,13 +60,22 @@ class _AccountingPageState extends State<AccountingPage> {
               ],
             ),
           ),
-          const TabBar(
-            tabs: [
-              Tab(icon: Icon(Icons.payments_outlined), text: 'الصندوق'),
-              Tab(icon: Icon(Icons.balance_outlined), text: 'ميزان المراجعة'),
-              Tab(icon: Icon(Icons.people_alt_outlined), text: 'أرصدة الأطراف'),
-              Tab(icon: Icon(Icons.receipt_long_outlined), text: 'كشوف الحساب'),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) => TabBar(
+              isScrollable: constraints.maxWidth < 600,
+              tabs: const [
+                Tab(icon: Icon(Icons.payments_outlined), text: 'الصندوق'),
+                Tab(icon: Icon(Icons.balance_outlined), text: 'ميزان المراجعة'),
+                Tab(
+                  icon: Icon(Icons.people_alt_outlined),
+                  text: 'أرصدة الأطراف',
+                ),
+                Tab(
+                  icon: Icon(Icons.receipt_long_outlined),
+                  text: 'كشوف الحساب',
+                ),
+              ],
+            ),
           ),
           Expanded(
             child: TabBarView(
