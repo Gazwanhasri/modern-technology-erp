@@ -6,6 +6,8 @@ import 'package:modern_tech_erp/app/sync_settings.dart';
 import 'package:modern_tech_erp/sync/sync_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_api_key_storage.dart';
+
 class _FakeClient extends http.BaseClient {
   _FakeClient(this._respond);
 
@@ -45,7 +47,8 @@ Map<String, dynamic> _status({required int revision, required int totalRows}) =>
 Future<SyncSettings> _settings() async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
-  final settings = SyncSettings(prefs);
+  final settings = SyncSettings(prefs, apiKeyStorage: FakeApiKeyStorage());
+  await settings.initialize();
   await settings.save(
     baseUrl: 'https://example.com',
     apiKey: 'test-key',
@@ -264,6 +267,84 @@ void main() {
   });
 
   group('SyncSettings', () {
+    test(
+      'يرحّل المفتاح القديم بعد التحقق من الحفظ الآمن ويحذف النص القديم',
+      () async {
+        SharedPreferences.setMockInitialValues({'sync_api_key': 'legacy-key'});
+        final prefs = await SharedPreferences.getInstance();
+        final secure = FakeApiKeyStorage();
+        final settings = SyncSettings(prefs, apiKeyStorage: secure);
+
+        await settings.initialize();
+
+        expect(settings.apiKey, 'legacy-key');
+        expect(secure.value, 'legacy-key');
+        expect(prefs.containsKey('sync_api_key'), isFalse);
+      },
+    );
+
+    test('يحافظ على المفتاح القديم إذا فشلت الكتابة الآمنة', () async {
+      SharedPreferences.setMockInitialValues({'sync_api_key': 'legacy-key'});
+      final prefs = await SharedPreferences.getInstance();
+      final secure = FakeApiKeyStorage()
+        ..writeError = StateError('write failed');
+      final settings = SyncSettings(prefs, apiKeyStorage: secure);
+
+      await expectLater(settings.initialize(), throwsStateError);
+
+      expect(prefs.getString('sync_api_key'), 'legacy-key');
+      expect(settings.apiKey, isEmpty);
+      settings.continueWithoutSecureStorage();
+      expect(settings.isConfigured, isFalse);
+      expect(settings.lastSyncMessage, contains('المزامنة معطلة'));
+
+      secure.writeError = null;
+      await settings.save(
+        baseUrl: 'https://example.com',
+        apiKey: 'new-secure-key',
+        autoSync: false,
+      );
+      expect(secure.value, 'new-secure-key');
+      expect(prefs.containsKey('sync_api_key'), isFalse);
+      expect(settings.lastSyncMessage, isNull);
+    });
+
+    test(
+      'يقدّم القيمة الآمنة على القديمة ويحذف النسخة النصية القديمة',
+      () async {
+        SharedPreferences.setMockInitialValues({'sync_api_key': 'legacy-key'});
+        final prefs = await SharedPreferences.getInstance();
+        final settings = SyncSettings(
+          prefs,
+          apiKeyStorage: FakeApiKeyStorage('secure-key'),
+        );
+
+        await settings.initialize();
+
+        expect(settings.apiKey, 'secure-key');
+        expect(prefs.containsKey('sync_api_key'), isFalse);
+      },
+    );
+
+    test('يحفظ المفتاح في التخزين الآمن ويمسحه عند clear', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final secure = FakeApiKeyStorage();
+      final settings = SyncSettings(prefs, apiKeyStorage: secure);
+      await settings.initialize();
+      await settings.save(
+        baseUrl: 'https://example.com',
+        apiKey: 'secure-key',
+        autoSync: false,
+      );
+
+      expect(secure.value, 'secure-key');
+      expect(prefs.containsKey('sync_api_key'), isFalse);
+      await settings.clear();
+      expect(secure.value, isNull);
+      expect(settings.apiKey, isEmpty);
+    });
+
     test('لا يحفظ revision القديم إذا تزامن تغيير الوجهة مع الطلب', () async {
       final settings = await _settings();
       await _remember(settings, 9);
@@ -300,6 +381,52 @@ void main() {
         autoSync: false,
       );
       expect(settings.serverRevision, isNull);
+    });
+
+    test('يقبل HTTPS وHTTP على loopback فقط ويرفض HTTP العام', () async {
+      final settings = await _settings();
+      expect(settings.normalizedBaseUrl, 'https://example.com');
+
+      for (final url in [
+        'http://localhost:8080',
+        'http://127.0.0.1:8080',
+        'http://[::1]:8080',
+      ]) {
+        await settings.save(baseUrl: url, apiKey: 'test-key', autoSync: false);
+        expect(settings.normalizedBaseUrl, url);
+      }
+
+      await expectLater(
+        settings.save(
+          baseUrl: 'http://public.example.com',
+          apiKey: 'test-key',
+          autoSync: false,
+        ),
+        throwsA(isA<ArgumentError>()),
+      );
+      expect(settings.baseUrl, 'http://[::1]:8080');
+    });
+
+    test('لا يرسل Bearer key من إعداد قديم يحتوي HTTP عامًا', () async {
+      SharedPreferences.setMockInitialValues({
+        'sync_base_url': 'http://public.example.com',
+        'sync_api_key': 'must-not-leak',
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final insecureSettings = SyncSettings(
+        prefs,
+        apiKeyStorage: FakeApiKeyStorage(),
+      );
+      await insecureSettings.initialize();
+      final fake = _FakeClient((request) => _json({'data': {}}));
+
+      expect(insecureSettings.normalizedBaseUrl, isNull);
+      expect(insecureSettings.isConfigured, isFalse);
+      await expectLater(
+        SyncClient(insecureSettings, client: fake).fetchStatus(),
+        throwsA(isA<StateError>()),
+      );
+      expect(fake.requests, isEmpty);
     });
   });
 }

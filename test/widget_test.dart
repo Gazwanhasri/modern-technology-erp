@@ -9,6 +9,8 @@ import 'package:modern_tech_erp/app/theme_controller.dart';
 import 'package:modern_tech_erp/data/app_database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_api_key_storage.dart';
+
 void _printOverflowingRenderFlexes(WidgetTester tester) {
   void visit(RenderObject object) {
     if (object is RenderFlex &&
@@ -28,6 +30,8 @@ Future<SharedPreferences> pumpApp(WidgetTester tester, Size size) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final prefs = await SharedPreferences.getInstance();
+  final syncSettings = SyncSettings(prefs, apiKeyStorage: FakeApiKeyStorage());
+  await syncSettings.initialize();
   final database = AppDatabase.inMemory();
   addTearDown(() async {
     await tester.pumpWidget(const SizedBox.shrink());
@@ -37,7 +41,7 @@ Future<SharedPreferences> pumpApp(WidgetTester tester, Size size) async {
   await tester.pumpWidget(
     ModernTechApp(
       theme: ThemeController(prefs),
-      syncSettings: SyncSettings(prefs),
+      syncSettings: syncSettings,
       database: database,
     ),
   );

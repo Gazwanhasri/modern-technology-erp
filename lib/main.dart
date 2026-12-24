@@ -9,10 +9,18 @@ import 'data/app_database.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
+  final syncSettings = SyncSettings(prefs);
+  try {
+    await syncSettings.initialize();
+  } on Object {
+    // لا نقرأ السر القديم نصيًا عند فشل التخزين الآمن؛ يظل الاستخدام المحلي
+    // متاحًا وتعرض الإعدادات أن المزامنة غير مهيأة.
+    syncSettings.continueWithoutSecureStorage();
+  }
   runApp(
     ModernTechApp(
       theme: ThemeController(prefs),
-      syncSettings: SyncSettings(prefs),
+      syncSettings: syncSettings,
       database: AppDatabase(),
     ),
   );

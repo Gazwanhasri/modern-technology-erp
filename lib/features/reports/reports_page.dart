@@ -1,18 +1,25 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/sync_settings.dart';
 import '../../app/theme.dart';
 import '../../core/money.dart';
 import '../../data/reports_repository.dart';
 import '../../shared/empty_state.dart';
+import 'report_analysis_card.dart';
 
 /// صفحة التقارير (المرحلة 9): ملخص مالي بفلتر فترة، رسم آخر 6 أشهر،
 /// كبار العملاء والموردين، تنبيهات المخزون والعمليات. كل الأرقام من
 /// [ReportsRepository] والفواتير الملغاة مستبعدة دائمًا.
 class ReportsPage extends StatefulWidget {
-  const ReportsPage({super.key, required this.reports});
+  const ReportsPage({
+    super.key,
+    required this.reports,
+    required this.syncSettings,
+  });
 
   final ReportsRepository reports;
+  final SyncSettings syncSettings;
 
   @override
   State<ReportsPage> createState() => _ReportsPageState();
@@ -72,7 +79,45 @@ class _ReportsPageState extends State<ReportsPage> {
                 },
               ),
               const SizedBox(height: 16),
-              _monthlyChartCard(),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final analysis = ReportAnalysisCard(
+                    reports: widget.reports,
+                    settings: widget.syncSettings,
+                    range: _range,
+                  );
+                  final chart = _monthlyChartCard();
+                  final lowStock = _lowStockCard();
+                  if (constraints.maxWidth >= 900) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 2, child: chart),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              analysis,
+                              const SizedBox(height: 12),
+                              lowStock,
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      analysis,
+                      const SizedBox(height: 16),
+                      chart,
+                      const SizedBox(height: 16),
+                      lowStock,
+                    ],
+                  );
+                },
+              ),
               const SizedBox(height: 16),
               LayoutBuilder(
                 builder: (context, constraints) {
@@ -98,8 +143,6 @@ class _ReportsPageState extends State<ReportsPage> {
                         );
                 },
               ),
-              const SizedBox(height: 16),
-              _lowStockCard(),
               const SizedBox(height: 16),
               _opsCard(),
             ],
