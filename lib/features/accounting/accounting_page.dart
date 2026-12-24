@@ -181,11 +181,20 @@ class _CashTab extends StatelessWidget {
             ),
             Expanded(
               child: rows.isEmpty
-                  ? const Center(
-                      child: EmptyState(
-                        icon: Icons.account_balance_wallet_outlined,
-                        title: 'لا حركات صندوق بعد',
-                        message: 'تظهر هنا دفعات الفواتير والحركات اليدوية تلقائيًا.',
+                  ? LayoutBuilder(
+                      builder: (context, constraints) => SingleChildScrollView(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight,
+                          ),
+                          child: const Center(
+                            child: EmptyState(
+                              icon: Icons.account_balance_wallet_outlined,
+                              title: 'لا حركات صندوق بعد',
+                              message: 'تظهر هنا دفعات الفواتير والحركات اليدوية تلقائيًا.',
+                            ),
+                          ),
+                        ),
                       ),
                     )
                   : ListView.separated(
