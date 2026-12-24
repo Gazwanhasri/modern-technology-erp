@@ -70,6 +70,26 @@ class SyncClient {
     }
   }
 
+  /// تنزيل نسخة كاملة من الخادم للتحقق منها ودمجها يدويًا على الجهاز.
+  Future<Map<String, dynamic>> pullBackup() async {
+    final base = _settings.normalizedBaseUrl;
+    if (base == null || !_settings.isConfigured) {
+      throw StateError('إعدادات المزامنة غير مكتملة');
+    }
+    final response = await _client
+        .get(Uri.parse('$base/api/v1/backup/export'), headers: _headers)
+        .timeout(const Duration(seconds: 30));
+    if (response.statusCode != 200) {
+      throw StateError('رفض الخادم تصدير النسخة برمز ${response.statusCode}');
+    }
+    final decoded = jsonDecode(response.body);
+    final backup = decoded is Map ? decoded['data'] : null;
+    if (backup is! Map) {
+      throw const FormatException('استجابة تصدير النسخة غير صالحة');
+    }
+    return Map<String, dynamic>.from(backup);
+  }
+
   /// رفع نسخة احتياطية JSON إلى الخادم. يُعيد عدد الصفوف المستوردة.
   Future<int> pushBackup(Map<String, dynamic> backup) async {
     final base = _settings.normalizedBaseUrl;

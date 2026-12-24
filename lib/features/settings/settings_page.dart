@@ -186,6 +186,49 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  Future<void> _pullFromServer() async {
+    setState(() => _busy = true);
+    try {
+      await _saveSync();
+      final remoteBackup = await SyncClient(widget.syncSettings).pullBackup();
+      final backup = BackupService(widget.database);
+      final errors = backup.validateBackup(remoteBackup);
+      if (errors.isNotEmpty) {
+        throw FormatException('نسخة الخادم غير صالحة: ${errors.join('، ')}');
+      }
+      if (!mounted) return;
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('استعادة نسخة من الخادم'),
+          content: const Text(
+            'سيُدمج محتوى الخادم مع بيانات هذا الجهاز. السجلات ذات المعرف '
+            'المتطابق ستُحدَّث بقيم الخادم، ولن تُحذف السجلات المحلية غير '
+            'الموجودة على الخادم. إذا كانت بيانات الجهاز أحدث، صدّر نسخة '
+            'محلية أولًا. متابعة؟',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('دمج نسخة الخادم'),
+            ),
+          ],
+        ),
+      );
+      if (confirm != true) return;
+      final count = await backup.importBackup(remoteBackup);
+      _setStatus('دُمجت نسخة الخادم على الجهاز: $count صفًا');
+    } catch (e) {
+      _setStatus('تعذرت الاستعادة من الخادم: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -247,8 +290,9 @@ class _SettingsPageState extends State<SettingsPage> {
                       contentPadding: EdgeInsets.zero,
                       title: const Text('المزامنة التلقائية عند فتح التطبيق'),
                       subtitle: const Text(
-                        'عند الفتح تُرفع نسخة كاملة إلى الخادم في الخلفية '
-                        'دون جلب أو مزامنة تفاضلية. الرفع اليدوي متاح أدناه دائمًا.',
+                        'عند الفتح تُرفع نسخة كاملة إلى الخادم في الخلفية. '
+                        'الاستعادة من الخادم يدوية وتتطلب تأكيدًا؛ لا توجد '
+                        'مزامنة تفاضلية أو معالجة تلقائية للتعارضات.',
                       ),
                       value: _autoSync,
                       onChanged: (v) => setState(() => _autoSync = v),
@@ -272,6 +316,11 @@ class _SettingsPageState extends State<SettingsPage> {
                           onPressed: _busy ? null : _pushToServer,
                           icon: const Icon(Icons.cloud_upload_outlined),
                           label: const Text('رفع نسخة إلى الخادم'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: _busy ? null : _pullFromServer,
+                          icon: const Icon(Icons.cloud_download_outlined),
+                          label: const Text('استعادة نسخة من الخادم'),
                         ),
                       ],
                     ),

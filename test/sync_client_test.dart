@@ -12,9 +12,11 @@ class _FakeClient extends http.BaseClient {
 
   final String _responseBody;
   final int _statusCode;
+  http.BaseRequest? lastRequest;
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    lastRequest = request;
     return http.StreamedResponse(
       Stream.value(utf8.encode(_responseBody)),
       _statusCode,
@@ -59,6 +61,57 @@ void main() {
       );
       expect(
         () => client.pushBackup({'format': 'x'}),
+        throwsA(isA<StateError>()),
+      );
+    });
+  });
+
+  group('SyncClient.pullBackup', () {
+    late SyncSettings settings;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      settings = SyncSettings(prefs);
+      await settings.save(
+        baseUrl: 'https://example.com',
+        apiKey: 'test-key',
+        autoSync: false,
+      );
+    });
+
+    test('يجلب نسخة الخادم من مسار التصدير مع مفتاح المصادقة', () async {
+      final client = _FakeClient(
+        '{"data":{"format":"modern-tech-erp-backup",'
+        '"formatVersion":1,"tables":{"customers":[]}}}',
+      );
+      final backup = await SyncClient(settings, client: client).pullBackup();
+
+      expect(backup['format'], 'modern-tech-erp-backup');
+      expect(client.lastRequest?.method, 'GET');
+      expect(client.lastRequest?.url.path, '/api/v1/backup/export');
+      expect(
+        client.lastRequest?.headers.entries.any(
+          (entry) =>
+              entry.key.toLowerCase() == 'authorization' &&
+              entry.value == 'Bearer test-key',
+        ),
+        isTrue,
+      );
+    });
+
+    test('يرفض استجابة تصدير لا تحتوي نسخة ضمن data', () async {
+      final client = _FakeClient('{}');
+      expect(
+        () => SyncClient(settings, client: client).pullBackup(),
+        throwsA(isA<FormatException>()),
+      );
+    });
+
+    test('يرفع استثناء عند رفض المصادقة أو الطلب', () async {
+      final client = _FakeClient('{}', statusCode: 401);
+      expect(
+        () => SyncClient(settings, client: client).pullBackup(),
         throwsA(isA<StateError>()),
       );
     });
