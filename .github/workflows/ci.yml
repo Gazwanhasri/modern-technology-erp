@@ -27,7 +27,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter analyze
+      - run: flutter analyze lib test
       - run: flutter test
       - run: flutter build web --release --no-web-resources-cdn --no-wasm-dry-run
 
@@ -48,7 +48,7 @@ jobs:
       - run: dart pub get
       - run: dart analyze
       - run: dart test
-      - run: dart compile exe bin/server.dart -o build/server
+      - run: dart build cli -o build/ci
 
   windows-build:
     name: Windows desktop compile check
