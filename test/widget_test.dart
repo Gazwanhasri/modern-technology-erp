@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:modern_tech_erp/app/app.dart';
 import 'package:modern_tech_erp/app/app_shell.dart';
@@ -7,6 +8,20 @@ import 'package:modern_tech_erp/app/sync_settings.dart';
 import 'package:modern_tech_erp/app/theme_controller.dart';
 import 'package:modern_tech_erp/data/app_database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+void _printOverflowingRenderFlexes(WidgetTester tester) {
+  void visit(RenderObject object) {
+    if (object is RenderFlex &&
+        object.toStringShort().contains('OVERFLOWING')) {
+      debugPrint('Overflowing RenderFlex:\n${object.toStringDeep()}');
+    }
+    object.visitChildren(visit);
+  }
+
+  for (final view in tester.binding.renderViews) {
+    visit(view);
+  }
+}
 
 Future<SharedPreferences> pumpApp(WidgetTester tester, Size size) async {
   tester.view.physicalSize = size;
@@ -80,6 +95,7 @@ void main() {
         }
         await tester.pumpAndSettle();
         final error = tester.takeException();
+        if (error != null) _printOverflowingRenderFlexes(tester);
         expect(
           error,
           isNull,
