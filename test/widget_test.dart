@@ -79,7 +79,14 @@ void main() {
           await tester.tap(item);
         }
         await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: section.label);
+        final error = tester.takeException();
+        expect(
+          error,
+          isNull,
+          reason: error is FlutterError
+              ? '${section.label}\n${error.toStringDeep()}'
+              : section.label,
+        );
       }
     });
   }
