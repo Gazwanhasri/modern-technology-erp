@@ -1795,13 +1795,20 @@ Handler buildApiHandler(ApiContext ctx) {
 
   router.get('/api/v1/sync/status', (Request request) async {
     _requireAuth(request, ctx);
-    final counts = await _backupTableCounts(ctx.db);
-    final total = counts.values.fold<int>(0, (a, b) => a + b);
+    final status = await ctx.db.transaction(() async {
+      final counts = await _backupTableCounts(ctx.db);
+      return (
+        counts: counts,
+        total: counts.values.fold<int>(0, (a, b) => a + b),
+        revision: await ctx.db.syncRevision(),
+      );
+    });
     return _ok({
       'data': {
-        'schemaVersion': 5,
-        'tables': counts,
-        'totalRows': total,
+        'schemaVersion': 6,
+        'revision': status.revision,
+        'tables': status.counts,
+        'totalRows': status.total,
         'serverTime': DateTime.now().toUtc().toIso8601String(),
       },
     });
@@ -1809,8 +1816,13 @@ Handler buildApiHandler(ApiContext ctx) {
 
   router.get('/api/v1/backup/export', (Request request) async {
     _requireAuth(request, ctx);
-    final backup = await _exportBackup(ctx.db);
-    return _ok({'data': backup});
+    late final Map<String, dynamic> backup;
+    late final int revision;
+    await ctx.db.transaction(() async {
+      backup = await _exportBackup(ctx.db);
+      revision = await ctx.db.syncRevision();
+    });
+    return _ok({'data': backup, 'serverRevision': revision});
   });
 
   router.post('/api/v1/backup/import', (Request request) async {
@@ -1825,9 +1837,25 @@ Handler buildApiHandler(ApiContext ctx) {
         fields: {'backup': errors.join('، ')},
       );
     }
-    final imported = await _importBackup(ctx.db, body);
+    final baseRevision = body['baseRevision'];
+    if (baseRevision is! int || baseRevision < 0) {
+      throw ApiException(
+        428,
+        'sync_revision_required',
+        'يلزم إرسال إصدار الخادم الذي بُنيت عليه النسخة.',
+        fields: {'baseRevision': 'قيمة صحيحة غير سالبة مطلوبة'},
+      );
+    }
+    final result = await _importBackup(
+      ctx.db,
+      body,
+      baseRevision: baseRevision,
+    );
     return _ok({
-      'data': {'imported': imported},
+      'data': {
+        'imported': result.imported,
+        'serverRevision': result.serverRevision,
+      },
     });
   });
 
@@ -3427,10 +3455,24 @@ List<String> _validateBackup(Map<String, dynamic> backup) {
   return errors;
 }
 
-Future<int> _importBackup(ApiDatabase db, Map<String, dynamic> backup) async {
+Future<({int imported, int serverRevision})> _importBackup(
+  ApiDatabase db,
+  Map<String, dynamic> backup, {
+  required int baseRevision,
+}) async {
   final tables = backup['tables'] as Map;
   var imported = 0;
+  late final int serverRevision;
   await db.transaction(() async {
+    final currentRevision = await db.syncRevision();
+    if (currentRevision != baseRevision) {
+      throw ApiException(
+        409,
+        'sync_conflict',
+        'تغيرت بيانات الخادم منذ آخر مزامنة؛ لم تُطبق النسخة لتجنب استبدال تغييرات أحدث.',
+        fields: {'serverRevision': '$currentRevision'},
+      );
+    }
     for (final name in _backupTables) {
       final rows = tables[name] as List;
       for (final raw in rows) {
@@ -3468,8 +3510,9 @@ Future<int> _importBackup(ApiDatabase db, Map<String, dynamic> backup) async {
         imported++;
       }
     }
+    serverRevision = await db.syncRevision();
   });
-  return imported;
+  return (imported: imported, serverRevision: serverRevision);
 }
 
 // ---------- المرحلة 9: التقارير (نفس منطق مستودع تطبيق Flutter) ----------

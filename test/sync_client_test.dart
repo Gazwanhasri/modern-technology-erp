@@ -6,23 +6,62 @@ import 'package:modern_tech_erp/app/sync_settings.dart';
 import 'package:modern_tech_erp/sync/sync_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// عميل HTTP وهمي يعيد استجابة ثابتة ببنية الخادم الفعلية.
 class _FakeClient extends http.BaseClient {
-  _FakeClient(this._responseBody, {this._statusCode = 200});
+  _FakeClient(this._respond);
 
-  final String _responseBody;
-  final int _statusCode;
-  http.BaseRequest? lastRequest;
+  final http.Response Function(http.BaseRequest request) _respond;
+  final requests = <http.BaseRequest>[];
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    lastRequest = request;
+    requests.add(request);
+    final response = _respond(request);
     return http.StreamedResponse(
-      Stream.value(utf8.encode(_responseBody)),
-      _statusCode,
-      headers: {'content-type': 'application/json'},
+      Stream.value(response.bodyBytes),
+      response.statusCode,
+      headers: response.headers,
+      reasonPhrase: response.reasonPhrase,
     );
   }
+}
+
+http.Response _json(Map<String, dynamic> body, {int statusCode = 200}) =>
+    http.Response(
+      jsonEncode(body),
+      statusCode,
+      headers: {'content-type': 'application/json'},
+    );
+
+Map<String, dynamic> _status({required int revision, required int totalRows}) =>
+    {
+      'data': {
+        'schemaVersion': 6,
+        'revision': revision,
+        'tables': {'customers': totalRows},
+        'totalRows': totalRows,
+      },
+    };
+
+Future<SyncSettings> _settings() async {
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  final settings = SyncSettings(prefs);
+  await settings.save(
+    baseUrl: 'https://example.com',
+    apiKey: 'test-key',
+    autoSync: false,
+  );
+  return settings;
+}
+
+Future<void> _remember(SyncSettings settings, int revision) async {
+  expect(
+    await settings.rememberServerRevision(
+      revision,
+      expectedConnection: settings.connectionIdentity,
+    ),
+    isTrue,
+  );
 }
 
 void main() {
@@ -30,38 +69,120 @@ void main() {
     late SyncSettings settings;
 
     setUp(() async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      settings = SyncSettings(prefs);
-      await settings.save(
-        baseUrl: 'https://example.com',
-        apiKey: 'test-key',
-        autoSync: false,
-      );
+      settings = await _settings();
     });
 
-    test('يقرأ عدد الصفوف من data.imported كما يعيدها الخادم', () async {
-      final client = SyncClient(
+    test('يرسل baseRevision ويحفظ revision الجديد بعد نجاح الخادم', () async {
+      await _remember(settings, 7);
+      final fake = _FakeClient((request) {
+        expect(request.method, 'POST');
+        expect(request.url.path, '/api/v1/backup/import');
+        final payload = jsonDecode((request as http.Request).body) as Map;
+        expect(payload['baseRevision'], 7);
+        expect(request.headers['Authorization'], 'Bearer test-key');
+        return _json({
+          'data': {'imported': 42, 'serverRevision': 8},
+        });
+      });
+
+      final result = await SyncClient(
         settings,
-        client: _FakeClient('{"data":{"imported":42}}'),
-      );
-      final count = await client.pushBackup({'format': 'x'});
-      expect(count, 42);
+        client: fake,
+      ).pushBackup({'format': 'modern-tech-erp-backup'});
+
+      expect(result.imported, 42);
+      expect(result.serverRevision, 8);
+      expect(result.baselineSaved, isTrue);
+      expect(settings.serverRevision, 8);
+      expect(fake.requests, hasLength(1));
     });
 
-    test('استجابة بلا data تعيد صفرًا بدل الانهيار', () async {
-      final client = SyncClient(settings, client: _FakeClient('{}'));
-      expect(await client.pushBackup({'format': 'x'}), 0);
+    test(
+      'يسمح بأول رفع فقط إذا كان الخادم فارغًا ويستخدم revision المرصود',
+      () async {
+        final fake = _FakeClient((request) {
+          if (request.url.path == '/api/v1/sync/status') {
+            expect(request.method, 'GET');
+            return _json(_status(revision: 3, totalRows: 0));
+          }
+          expect(request.url.path, '/api/v1/backup/import');
+          final payload = jsonDecode((request as http.Request).body) as Map;
+          expect(payload['baseRevision'], 3);
+          return _json({
+            'data': {'imported': 2, 'serverRevision': 4},
+          });
+        });
+
+        final result = await SyncClient(
+          settings,
+          client: fake,
+        ).pushBackup({'format': 'modern-tech-erp-backup'});
+
+        expect(fake.requests.map((r) => r.url.path), [
+          '/api/v1/sync/status',
+          '/api/v1/backup/import',
+        ]);
+        expect(result.serverRevision, 4);
+        expect(settings.serverRevision, 4);
+      },
+    );
+
+    test('يمنع أول رفع إلى خادم غير فارغ عند غياب baseline', () async {
+      final fake = _FakeClient((request) {
+        expect(request.url.path, '/api/v1/sync/status');
+        return _json(_status(revision: 5, totalRows: 1));
+      });
+      final client = SyncClient(settings, client: fake);
+
+      await expectLater(
+        client.pushBackup({'format': 'modern-tech-erp-backup'}),
+        throwsA(isA<SyncBaselineRequiredException>()),
+      );
+
+      expect(fake.requests, hasLength(1));
+      expect(settings.serverRevision, isNull);
     });
 
-    test('رمز خطأ من الخادم يرفع استثناء', () async {
-      final client = SyncClient(
-        settings,
-        client: _FakeClient('{}', statusCode: 401),
+    test('يحوّل 409 إلى تعارض ولا يحدّث baseline القديم', () async {
+      await _remember(settings, 2);
+      final fake = _FakeClient((request) {
+        return _json({
+          'error': {
+            'code': 'sync_conflict',
+            'message': 'تغيرت بيانات الخادم',
+            'fields': {'serverRevision': '3'},
+          },
+        }, statusCode: 409);
+      });
+      final client = SyncClient(settings, client: fake);
+
+      try {
+        await client.pushBackup({'format': 'modern-tech-erp-backup'});
+        fail('كان يجب رفض النسخة القديمة');
+      } on SyncConflictException catch (error) {
+        expect(error.serverRevision, 3);
+        expect(error.toString(), 'تغيرت بيانات الخادم');
+      }
+      expect(settings.serverRevision, 2);
+    });
+
+    test('تظهر رسالة خطأ الخادم عند رفض المصادقة', () async {
+      await _remember(settings, 0);
+      final fake = _FakeClient(
+        (_) => _json({
+          'error': {'code': 'unauthorized', 'message': 'مفتاح غير صالح'},
+        }, statusCode: 401),
       );
-      expect(
-        () => client.pushBackup({'format': 'x'}),
-        throwsA(isA<StateError>()),
+
+      await expectLater(
+        SyncClient(settings, client: fake).pushBackup({'format': 'x'}),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.toString(),
+            'message',
+            contains('مفتاح غير صالح'),
+          ),
+        ),
       );
     });
   });
@@ -70,50 +191,95 @@ void main() {
     late SyncSettings settings;
 
     setUp(() async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      settings = SyncSettings(prefs);
-      await settings.save(
-        baseUrl: 'https://example.com',
-        apiKey: 'test-key',
-        autoSync: false,
-      );
+      settings = await _settings();
     });
 
-    test('يجلب نسخة الخادم من مسار التصدير مع مفتاح المصادقة', () async {
-      final client = _FakeClient(
-        '{"data":{"format":"modern-tech-erp-backup",'
-        '"formatVersion":1,"tables":{"customers":[]}}}',
-      );
-      final backup = await SyncClient(settings, client: client).pullBackup();
+    test(
+      'يجلب النسخة وrevision دون اعتماد baseline قبل الدمج المحلي',
+      () async {
+        final fake = _FakeClient((request) {
+          expect(request.method, 'GET');
+          expect(request.url.path, '/api/v1/backup/export');
+          expect(request.headers['Authorization'], 'Bearer test-key');
+          return _json({
+            'data': {
+              'format': 'modern-tech-erp-backup',
+              'formatVersion': 1,
+              'tables': {'customers': []},
+            },
+            'serverRevision': 11,
+          });
+        });
+        final client = SyncClient(settings, client: fake);
+        final pulled = await client.pullBackup();
 
-      expect(backup['format'], 'modern-tech-erp-backup');
-      expect(client.lastRequest?.method, 'GET');
-      expect(client.lastRequest?.url.path, '/api/v1/backup/export');
-      expect(
-        client.lastRequest?.headers.entries.any(
-          (entry) =>
-              entry.key.toLowerCase() == 'authorization' &&
-              entry.value == 'Bearer test-key',
-        ),
-        isTrue,
-      );
-    });
+        expect(pulled.backup['format'], 'modern-tech-erp-backup');
+        expect(pulled.serverRevision, 11);
+        expect(settings.serverRevision, isNull);
 
-    test('يرفض استجابة تصدير لا تحتوي نسخة ضمن data', () async {
-      final client = _FakeClient('{}');
-      expect(
-        () => SyncClient(settings, client: client).pullBackup(),
+        await client.recordPulledBackupApplied(pulled);
+        expect(settings.serverRevision, 11);
+      },
+    );
+
+    test('يرفض استجابة تصدير بلا بيانات نسخة أو revision', () async {
+      final missingBackup = _FakeClient((_) => _json({'serverRevision': 4}));
+      await expectLater(
+        SyncClient(settings, client: missingBackup).pullBackup(),
+        throwsA(isA<FormatException>()),
+      );
+
+      final missingRevision = _FakeClient(
+        (_) => _json({
+          'data': {'format': 'modern-tech-erp-backup', 'tables': {}},
+        }),
+      );
+      await expectLater(
+        SyncClient(settings, client: missingRevision).pullBackup(),
         throwsA(isA<FormatException>()),
       );
     });
 
-    test('يرفع استثناء عند رفض المصادقة أو الطلب', () async {
-      final client = _FakeClient('{}', statusCode: 401);
-      expect(
-        () => SyncClient(settings, client: client).pullBackup(),
+    test('يرفض اعتماد baseline إذا تغيرت الوجهة بعد تنزيل النسخة', () async {
+      final fake = _FakeClient(
+        (_) => _json({
+          'data': {'format': 'modern-tech-erp-backup', 'tables': {}},
+          'serverRevision': 11,
+        }),
+      );
+      final client = SyncClient(settings, client: fake);
+      final pulled = await client.pullBackup();
+      await settings.save(
+        baseUrl: 'https://other.example.com',
+        apiKey: 'other-key',
+        autoSync: false,
+      );
+
+      await expectLater(
+        client.recordPulledBackupApplied(pulled),
         throwsA(isA<StateError>()),
       );
+      expect(settings.serverRevision, isNull);
+    });
+  });
+
+  group('SyncSettings', () {
+    test('يمسح baseline عند تغيير الخادم أو مفتاح API فقط', () async {
+      final settings = await _settings();
+      await _remember(settings, 9);
+      await settings.save(
+        baseUrl: 'https://example.com/',
+        apiKey: 'test-key',
+        autoSync: false,
+      );
+      expect(settings.serverRevision, 9);
+
+      await settings.save(
+        baseUrl: 'https://example.com',
+        apiKey: 'new-key',
+        autoSync: false,
+      );
+      expect(settings.serverRevision, isNull);
     });
   });
 }

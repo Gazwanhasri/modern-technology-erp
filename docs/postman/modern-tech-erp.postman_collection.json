@@ -2784,7 +2784,7 @@
                 "packages": [],
                 "exec": [
                   "pm.test('200', function(){ pm.response.to.have.status(200); });",
-                  "var j=pm.response.json(); pm.test('schema 5', function(){ pm.expect(j.data.schemaVersion).to.eql(5); });"
+                  "var j=pm.response.json(); pm.test('schema 6', function(){ pm.expect(j.data.schemaVersion).to.eql(6); }); pm.collectionVariables.set('serverRevision', String(j.data.revision));"
                 ]
               }
             }
@@ -2812,7 +2812,7 @@
                 "export"
               ]
             },
-            "description": "نسخة JSON كاملة بصيغة modern-tech-erp-backup. احفظ الاستجابة كملف.",
+            "description": "نسخة JSON كاملة بصيغة modern-tech-erp-backup. احفظ الاستجابة كملف؛ قيمة serverRevision تُستخدم كـ baseRevision للاستيراد الآمن.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2831,7 +2831,8 @@
                 "type": "text/javascript",
                 "packages": [],
                 "exec": [
-                  "pm.test('200', function(){ pm.response.to.have.status(200); });"
+                  "pm.test('200', function(){ pm.response.to.have.status(200); });",
+                  "var j=pm.response.json(); pm.collectionVariables.set('serverRevision', String(j.serverRevision));"
                 ]
               }
             }
@@ -2859,7 +2860,7 @@
                 "import"
               ]
             },
-            "description": "دمج نسخة بالمعرفات دون حذف. الاستيراد المكرر لا يكرر السجلات.",
+            "description": "دمج نسخة بالمعرفات دون حذف. أرسل baseRevision المأخوذ من آخر حالة/تصدير؛ النسخة الأقدم تُرفض بـ 409.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2872,7 +2873,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"format\": \"modern-tech-erp-backup\",\n  \"formatVersion\": 1,\n  \"exportedAt\": \"2026-01-01T00:00:00.000Z\",\n  \"tables\": {\n    \"customers\": [\n      {\n        \"id\": \"demo-customer-1\",\n        \"name\": \"عميل مستورد\",\n        \"phone\": null,\n        \"email\": null,\n        \"address\": null,\n        \"notes\": null,\n        \"openingBalanceMinor\": 0,\n        \"createdAt\": \"2026-01-01T00:00:00.000Z\",\n        \"updatedAt\": \"2026-01-01T00:00:00.000Z\",\n        \"archivedAt\": null\n      }\n    ],\n    \"suppliers\": [],\n    \"products\": [],\n    \"accounts\": [],\n    \"invoices\": [],\n    \"invoice_items\": [],\n    \"stock_movements\": [],\n    \"journal_entries\": [],\n    \"journal_lines\": [],\n    \"cash_movements\": [],\n    \"projects\": [],\n    \"project_tasks\": [],\n    \"project_expenses\": [],\n    \"project_invoices\": [],\n    \"maintenance_orders\": [],\n    \"maintenance_parts\": [],\n    \"message_templates\": [],\n    \"message_log\": []\n  }\n}",
+              "raw": "{\n  \"format\": \"modern-tech-erp-backup\",\n  \"formatVersion\": 1,\n  \"baseRevision\": {{serverRevision}},\n  \"exportedAt\": \"2026-01-01T00:00:00.000Z\",\n  \"tables\": {\n    \"customers\": [\n      {\n        \"id\": \"demo-customer-1\",\n        \"name\": \"عميل مستورد\",\n        \"phone\": null,\n        \"email\": null,\n        \"address\": null,\n        \"notes\": null,\n        \"openingBalanceMinor\": 0,\n        \"createdAt\": \"2026-01-01T00:00:00.000Z\",\n        \"updatedAt\": \"2026-01-01T00:00:00.000Z\",\n        \"archivedAt\": null\n      }\n    ],\n    \"suppliers\": [],\n    \"products\": [],\n    \"accounts\": [],\n    \"invoices\": [],\n    \"invoice_items\": [],\n    \"stock_movements\": [],\n    \"journal_entries\": [],\n    \"journal_lines\": [],\n    \"cash_movements\": [],\n    \"projects\": [],\n    \"project_tasks\": [],\n    \"project_expenses\": [],\n    \"project_invoices\": [],\n    \"maintenance_orders\": [],\n    \"maintenance_parts\": [],\n    \"message_templates\": [],\n    \"message_log\": []\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2888,7 +2889,8 @@
                 "packages": [],
                 "exec": [
                   "pm.test('200', function(){ pm.response.to.have.status(200); });",
-                  "var j=pm.response.json(); pm.test('imported>=1', function(){ pm.expect(j.data.imported).to.be.at.least(1); });"
+                  "var j=pm.response.json(); pm.test('imported>=1', function(){ pm.expect(j.data.imported).to.be.at.least(1); });",
+                  "var j=pm.response.json(); pm.collectionVariables.set('serverRevision', String(j.data.serverRevision));"
                 ]
               }
             }

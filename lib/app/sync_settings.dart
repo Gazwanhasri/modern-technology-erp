@@ -1,12 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// إعدادات الاتصال بخادم ERP (المرحلة 8).
 ///
 /// تُحفظ محليًا على الجهاز فقط: عنوان الخادم ومفتاح API وخيار
-/// المزامنة التلقائية عند الفتح. التطبيق يعمل محليًا أولًا؛ هذه
-/// الإعدادات تتيح التحقق من اتصال الخادم ونسخ البيانات إليه عبر
-/// واجهة الإعدادات دون تغيير سلوك العمل المحلي الافتراضي.
-class SyncSettings {
+/// المزامنة التلقائية وآخر revision معروف للخادم. هذه المراجعة حاجز
+/// تعارض لرفع النسخ الكاملة وليست سجل مزامنة تفاضلية.
+class SyncSettings extends ChangeNotifier {
   SyncSettings(this._prefs);
 
   final SharedPreferences _prefs;
@@ -14,11 +14,23 @@ class SyncSettings {
   static const _baseUrlKey = 'sync_base_url';
   static const _apiKeyKey = 'sync_api_key';
   static const _autoSyncKey = 'sync_auto';
+  static const _serverRevisionKey = 'sync_server_revision';
+  static const _lastSyncMessageKey = 'sync_last_message';
 
   String get baseUrl => (_prefs.getString(_baseUrlKey) ?? '').trim();
   String get apiKey => _prefs.getString(_apiKeyKey) ?? '';
   bool get autoSync => _prefs.getBool(_autoSyncKey) ?? false;
   bool get isConfigured => baseUrl.isNotEmpty && apiKey.isNotEmpty;
+  int? get serverRevision => _prefs.getInt(_serverRevisionKey);
+  String? get lastSyncMessage =>
+      _lastSyncMessage ?? _prefs.getString(_lastSyncMessageKey);
+
+  String? _lastSyncMessage;
+
+  /// معرّف اتصال مؤقت داخل الذاكرة فقط؛ لا يُحفظ ولا يُسجَّل لأنه
+  /// يتضمن مفتاح API. يمنع تسجيل revision لوجهة تغيّرت أثناء الطلب.
+  String get connectionIdentity =>
+      '${_canonicalBaseUrl(normalizedBaseUrl ?? baseUrl)}\u0000$apiKey';
 
   /// رابط أساسي صالح دون شرطة أخيرة، أو `null` عند غياب العنوان.
   String? get normalizedBaseUrl {
@@ -26,11 +38,7 @@ class SyncSettings {
     if (raw.isEmpty) return null;
     final uri = Uri.tryParse(raw);
     if (uri == null || !uri.hasScheme || uri.host.isEmpty) return null;
-    var text = raw;
-    while (text.endsWith('/')) {
-      text = text.substring(0, text.length - 1);
-    }
-    return text;
+    return _canonicalBaseUrl(raw);
   }
 
   Future<void> save({
@@ -38,14 +46,54 @@ class SyncSettings {
     required String apiKey,
     required bool autoSync,
   }) async {
-    await _prefs.setString(_baseUrlKey, baseUrl.trim());
-    await _prefs.setString(_apiKeyKey, apiKey.trim());
+    final nextBaseUrl = baseUrl.trim();
+    final nextApiKey = apiKey.trim();
+    final connectionChanged =
+        _canonicalBaseUrl(this.baseUrl) != _canonicalBaseUrl(nextBaseUrl) ||
+        this.apiKey != nextApiKey;
+    if (connectionChanged) {
+      await _prefs.remove(_serverRevisionKey);
+      await _prefs.remove(_lastSyncMessageKey);
+      _lastSyncMessage = null;
+    }
+    await _prefs.setString(_baseUrlKey, nextBaseUrl);
+    await _prefs.setString(_apiKeyKey, nextApiKey);
     await _prefs.setBool(_autoSyncKey, autoSync);
+    notifyListeners();
+  }
+
+  /// يسجل revision فقط إذا كانت الوجهة لا تزال هي التي بدأ معها الطلب.
+  Future<bool> rememberServerRevision(
+    int revision, {
+    required String expectedConnection,
+  }) async {
+    if (revision < 0) throw ArgumentError.value(revision, 'revision');
+    if (connectionIdentity != expectedConnection) return false;
+    await _prefs.setInt(_serverRevisionKey, revision);
+    return true;
+  }
+
+  Future<void> setLastSyncMessage(String message) async {
+    _lastSyncMessage = message;
+    await _prefs.setString(_lastSyncMessageKey, message);
+    notifyListeners();
   }
 
   Future<void> clear() async {
     await _prefs.remove(_baseUrlKey);
     await _prefs.remove(_apiKeyKey);
     await _prefs.remove(_autoSyncKey);
+    await _prefs.remove(_serverRevisionKey);
+    await _prefs.remove(_lastSyncMessageKey);
+    _lastSyncMessage = null;
+    notifyListeners();
+  }
+
+  static String _canonicalBaseUrl(String value) {
+    var text = value.trim();
+    while (text.endsWith('/')) {
+      text = text.substring(0, text.length - 1);
+    }
+    return text;
   }
 }

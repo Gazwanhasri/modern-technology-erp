@@ -13,19 +13,96 @@ class SyncHealth {
   final int? statusCode;
 }
 
-/// عميل HTTP بسيط لمزامنة النسخ الاحتياطي مع خادم ERP (المرحلة 8).
-/// يستخدم مفتاح API من الإعدادات المحلية ولا يخزن أي بيانات بنفسه.
+/// حالة البيانات التي يعيدها `/api/v1/sync/status`.
+class SyncStatus {
+  const SyncStatus({
+    required this.schemaVersion,
+    required this.revision,
+    required this.totalRows,
+    required this.tableCounts,
+  });
+
+  final int schemaVersion;
+  final int revision;
+  final int totalRows;
+  final Map<String, int> tableCounts;
+}
+
+/// نسخة خادم كاملة مع revision الذي جرى تصديرها عنده.
+class PulledBackup {
+  const PulledBackup._(
+    this.backup,
+    this.serverRevision,
+    this._connectionIdentity,
+  );
+
+  final Map<String, dynamic> backup;
+  final int serverRevision;
+  final String _connectionIdentity;
+}
+
+/// نتيجة استيراد نسخة كاملة إلى الخادم.
+class SyncImportResult {
+  const SyncImportResult({
+    required this.imported,
+    required this.serverRevision,
+    required this.baselineSaved,
+  });
+
+  final int imported;
+  final int serverRevision;
+  final bool baselineSaved;
+}
+
+/// لا يوجد baseline موثوق، والخادم يحتوي بيانات لا يجوز استبدالها تلقائيًا.
+class SyncBaselineRequiredException implements Exception {
+  const SyncBaselineRequiredException();
+
+  @override
+  String toString() =>
+      'الخادم يحتوي بيانات ولا يوجد إصدار مزامنة محفوظ. استعد نسخة الخادم '
+      'ودمجها بعد مراجعتها لتأسيس baseline آمن قبل الرفع.';
+}
+
+/// رفض الخادم نسخة مبنية على revision أقدم من بياناته الحالية.
+class SyncConflictException implements Exception {
+  const SyncConflictException({this.serverRevision, this.serverMessage});
+
+  final int? serverRevision;
+  final String? serverMessage;
+
+  @override
+  String toString() {
+    if (serverMessage != null && serverMessage!.isNotEmpty) {
+      return serverMessage!;
+    }
+    final revision = serverRevision == null
+        ? ''
+        : ' (revision الحالي: $serverRevision)';
+    return 'تغيرت بيانات الخادم منذ آخر مزامنة؛ أوقفنا الرفع لتجنب استبدال '
+        'تغييرات أحدث$revision. استعد النسخة وراجعها قبل المحاولة مجددًا.';
+  }
+}
+
+/// عميل HTTP لمزامنة النسخ الاحتياطية الكاملة مع خادم ERP.
+/// يستخدم مفتاح API من الإعدادات المحلية ولا يحتفظ بالنسخ.
 class SyncClient {
   SyncClient(this._settings, {http.Client? client})
-    : _client = client ?? http.Client();
+    : _client = client ?? http.Client(),
+      _ownsClient = client == null;
 
   final SyncSettings _settings;
   final http.Client _client;
+  final bool _ownsClient;
 
   Map<String, String> get _headers => {
     'Authorization': 'Bearer ${_settings.apiKey}',
     'Content-Type': 'application/json',
   };
+
+  void close() {
+    if (_ownsClient) _client.close();
+  }
 
   /// التحقق من صحة الخادم والمصادقة عبر `/health` ثم قائمة العملاء.
   Future<SyncHealth> checkConnection() async {
@@ -70,46 +147,190 @@ class SyncClient {
     }
   }
 
-  /// تنزيل نسخة كاملة من الخادم للتحقق منها ودمجها يدويًا على الجهاز.
-  Future<Map<String, dynamic>> pullBackup() async {
-    final base = _settings.normalizedBaseUrl;
-    if (base == null || !_settings.isConfigured) {
-      throw StateError('إعدادات المزامنة غير مكتملة');
+  /// قراءة حجم بيانات الخادم ورقم revision دون تغيير baseline المحلي.
+  Future<SyncStatus> fetchStatus() async {
+    final identity = _requireConfiguredTarget();
+    return _fetchStatus(identity);
+  }
+
+  Future<SyncStatus> _fetchStatus(String expectedIdentity) async {
+    final base = _settings.normalizedBaseUrl!;
+    final response = await _client
+        .get(Uri.parse('$base/api/v1/sync/status'), headers: _headers)
+        .timeout(const Duration(seconds: 15));
+    if (response.statusCode != 200) _throwResponse(response);
+    _ensureConnectionUnchanged(expectedIdentity);
+
+    final decoded = _decodeObject(response.body);
+    final data = decoded['data'];
+    if (data is! Map) {
+      throw const FormatException('استجابة حالة المزامنة غير صالحة');
     }
+    final schemaVersion = _requiredNonnegativeInt(data['schemaVersion']);
+    final revision = _requiredNonnegativeInt(data['revision']);
+    final totalRows = _requiredNonnegativeInt(data['totalRows']);
+    final rawCounts = data['tables'];
+    if (rawCounts is! Map) {
+      throw const FormatException('قائمة أعداد الجداول غير صالحة');
+    }
+    final counts = <String, int>{};
+    for (final entry in rawCounts.entries) {
+      final value = entry.value;
+      if (value is! num || value < 0 || value != value.toInt()) {
+        throw const FormatException('عدد صفوف أحد الجداول غير صالح');
+      }
+      counts[entry.key.toString()] = value.toInt();
+    }
+    return SyncStatus(
+      schemaVersion: schemaVersion,
+      revision: revision,
+      totalRows: totalRows,
+      tableCounts: Map.unmodifiable(counts),
+    );
+  }
+
+  /// تنزيل نسخة كاملة للتحقق والدمج اليدوي. لا يحفظ baseline حتى يؤكد
+  /// المستخدم اكتمال دمج النسخة محليًا.
+  Future<PulledBackup> pullBackup() async {
+    final identity = _requireConfiguredTarget();
+    final base = _settings.normalizedBaseUrl!;
     final response = await _client
         .get(Uri.parse('$base/api/v1/backup/export'), headers: _headers)
         .timeout(const Duration(seconds: 30));
-    if (response.statusCode != 200) {
-      throw StateError('رفض الخادم تصدير النسخة برمز ${response.statusCode}');
-    }
-    final decoded = jsonDecode(response.body);
-    final backup = decoded is Map ? decoded['data'] : null;
-    if (backup is! Map) {
+    if (response.statusCode != 200) _throwResponse(response);
+    _ensureConnectionUnchanged(identity);
+
+    final decoded = _decodeObject(response.body);
+    final rawBackup = decoded['data'];
+    if (rawBackup is! Map) {
       throw const FormatException('استجابة تصدير النسخة غير صالحة');
     }
-    return Map<String, dynamic>.from(backup);
+    final revision = _requiredNonnegativeInt(decoded['serverRevision']);
+    return PulledBackup._(
+      Map<String, dynamic>.from(rawBackup),
+      revision,
+      identity,
+    );
   }
 
-  /// رفع نسخة احتياطية JSON إلى الخادم. يُعيد عدد الصفوف المستوردة.
-  Future<int> pushBackup(Map<String, dynamic> backup) async {
-    final base = _settings.normalizedBaseUrl;
-    if (base == null || !_settings.isConfigured) {
-      throw StateError('إعدادات المزامنة غير مكتملة');
+  /// اعتماد revision لنسخة جرى دمجها محليًا بعد تأكيد المستخدم.
+  Future<void> recordPulledBackupApplied(PulledBackup pulled) async {
+    _ensureConnectionUnchanged(pulled._connectionIdentity);
+    final saved = await _settings.rememberServerRevision(
+      pulled.serverRevision,
+      expectedConnection: pulled._connectionIdentity,
+    );
+    if (!saved) {
+      throw StateError(
+        'تغيرت إعدادات الخادم؛ لم يُحفظ baseline للنسخة المستعادة',
+      );
     }
+  }
+
+  /// رفع نسخة كاملة مع baseRevision. إذا لم يوجد baseline، لا يسمح
+  /// بالرفع إلا إلى خادم بلا صفوف بيانات؛ وإلا يلزم استعادة النسخة أولًا.
+  Future<SyncImportResult> pushBackup(Map<String, dynamic> backup) async {
+    final identity = _requireConfiguredTarget();
+    var baseRevision = _settings.serverRevision;
+    if (baseRevision == null) {
+      final status = await _fetchStatus(identity);
+      if (status.totalRows > 0) {
+        throw const SyncBaselineRequiredException();
+      }
+      baseRevision = status.revision;
+    }
+    _ensureConnectionUnchanged(identity);
+
+    final base = _settings.normalizedBaseUrl!;
+    final payload = Map<String, dynamic>.from(backup)
+      ..['baseRevision'] = baseRevision;
     final response = await _client
         .post(
           Uri.parse('$base/api/v1/backup/import'),
           headers: _headers,
-          body: jsonEncode(backup),
+          body: jsonEncode(payload),
         )
         .timeout(const Duration(seconds: 30));
     if (response.statusCode != 200 && response.statusCode != 201) {
-      throw StateError('رفض الخادم النسخة برمز ${response.statusCode}');
+      _throwResponse(response);
     }
-    final decoded = jsonDecode(response.body);
-    // الخادم يعيد النتيجة داخل غلاف data الموحد: {data: {imported: N}}
-    final data = decoded is Map ? decoded['data'] : null;
-    final imported = data is Map ? data['imported'] : null;
-    return imported is int ? imported : 0;
+    _ensureConnectionUnchanged(identity);
+
+    final decoded = _decodeObject(response.body);
+    final data = decoded['data'];
+    if (data is! Map) {
+      throw const FormatException('استجابة استيراد النسخة غير صالحة');
+    }
+    final imported = _requiredNonnegativeInt(data['imported']);
+    final serverRevision = _requiredNonnegativeInt(data['serverRevision']);
+    final baselineSaved = await _settings.rememberServerRevision(
+      serverRevision,
+      expectedConnection: identity,
+    );
+    return SyncImportResult(
+      imported: imported,
+      serverRevision: serverRevision,
+      baselineSaved: baselineSaved,
+    );
+  }
+
+  String _requireConfiguredTarget() {
+    if (_settings.normalizedBaseUrl == null || !_settings.isConfigured) {
+      throw StateError('إعدادات المزامنة غير مكتملة أو عنوان الخادم غير صالح');
+    }
+    return _settings.connectionIdentity;
+  }
+
+  void _ensureConnectionUnchanged(String expectedIdentity) {
+    if (_settings.connectionIdentity != expectedIdentity) {
+      throw StateError('تغيرت إعدادات الخادم أثناء المزامنة؛ أعد المحاولة');
+    }
+  }
+
+  Never _throwResponse(http.Response response) {
+    Map<String, dynamic>? decoded;
+    try {
+      decoded = _decodeObject(response.body);
+    } on FormatException {
+      decoded = null;
+    }
+    final error = decoded?['error'];
+    final errorMap = error is Map ? error : const <String, dynamic>{};
+    final code = errorMap['code']?.toString();
+    final message = errorMap['message']?.toString();
+    final fields = errorMap['fields'];
+
+    if (response.statusCode == 409 && code == 'sync_conflict') {
+      final rawRevision = fields is Map ? fields['serverRevision'] : null;
+      throw SyncConflictException(
+        serverRevision: rawRevision == null
+            ? null
+            : int.tryParse(rawRevision.toString()),
+        serverMessage: message,
+      );
+    }
+    if (response.statusCode == 428 || code == 'sync_revision_required') {
+      throw const SyncBaselineRequiredException();
+    }
+    throw StateError(
+      message?.isNotEmpty == true
+          ? message!
+          : 'رفض الخادم الطلب برمز ${response.statusCode}',
+    );
+  }
+
+  Map<String, dynamic> _decodeObject(String body) {
+    final decoded = jsonDecode(body);
+    if (decoded is! Map) {
+      throw const FormatException('استجابة الخادم ليست كائن JSON');
+    }
+    return Map<String, dynamic>.from(decoded);
+  }
+
+  int _requiredNonnegativeInt(dynamic value) {
+    if (value is! num || value < 0 || value != value.toInt()) {
+      throw const FormatException('رقم revision أو عدد الصفوف غير صالح');
+    }
+    return value.toInt();
   }
 }

@@ -645,13 +645,14 @@ void main() {
     final custId = (await jsonBody(cust))['data']['id'] as String;
 
     final status = await jsonBody(await call('GET', '/api/v1/sync/status'));
-    expect(status['data']['schemaVersion'], 5);
+    expect(status['data']['schemaVersion'], 6);
     expect(status['data']['tables']['customers'], greaterThanOrEqualTo(1));
     expect(status['data']['totalRows'], greaterThanOrEqualTo(1));
+    final baseRevision = status['data']['revision'] as int;
 
-    final exported = (await jsonBody(
-      await call('GET', '/api/v1/backup/export'),
-    ))['data'];
+    final exported =
+        (await jsonBody(await call('GET', '/api/v1/backup/export')))['data']
+            as Map<String, dynamic>;
     expect(exported['format'], 'modern-tech-erp-backup');
     final exportedCustomers = exported['tables']['customers'] as List;
     expect(exportedCustomers.where((c) => c['id'] == custId), hasLength(1));
@@ -660,17 +661,23 @@ void main() {
     final imported = await call(
       'POST',
       '/api/v1/backup/import',
-      body: exported,
+      body: {...exported, 'baseRevision': baseRevision},
     );
     expect(imported.statusCode, 200);
-    expect(
-      (await jsonBody(imported))['data']['imported'],
-      greaterThanOrEqualTo(1),
-    );
+    final importData = (await jsonBody(imported))['data'];
+    expect(importData['imported'], greaterThanOrEqualTo(1));
+    expect(importData['serverRevision'], baseRevision);
     final afterImport =
         (await jsonBody(await call('GET', '/api/v1/customers')))['data']
             as List;
     expect(afterImport.where((c) => c['id'] == custId), hasLength(1));
+
+    final missingRevision = await call(
+      'POST',
+      '/api/v1/backup/import',
+      body: exported,
+    );
+    expect(missingRevision.statusCode, 428);
 
     // نسخة بصيغة خاطئة تُرفض 400
     final badImport = await call(
@@ -679,6 +686,51 @@ void main() {
       body: {'format': 'other', 'formatVersion': 1, 'tables': {}},
     );
     expect(badImport.statusCode, 400);
+  });
+
+  test('نسخة مبنية على revision قديم تُرفض دون استبدال تعديل أحدث', () async {
+    final created = await call(
+      'POST',
+      '/api/v1/customers',
+      body: {'name': 'عميل قبل التعديل'},
+    );
+    final customerId = (await jsonBody(created))['data']['id'] as String;
+    final status = await jsonBody(await call('GET', '/api/v1/sync/status'));
+    final staleRevision = status['data']['revision'] as int;
+    final oldBackup =
+        (await jsonBody(await call('GET', '/api/v1/backup/export')))['data']
+            as Map<String, dynamic>;
+
+    final updated = await call(
+      'PUT',
+      '/api/v1/customers/$customerId',
+      body: {'name': 'قيمة أحدث على الخادم'},
+    );
+    expect(updated.statusCode, 200);
+    final revisionAfterUpdate =
+        (await jsonBody(
+              await call('GET', '/api/v1/sync/status'),
+            ))['data']['revision']
+            as int;
+    expect(revisionAfterUpdate, greaterThan(staleRevision));
+
+    final rejected = await call(
+      'POST',
+      '/api/v1/backup/import',
+      body: {...oldBackup, 'baseRevision': staleRevision},
+    );
+    expect(rejected.statusCode, 409);
+
+    final current = (await jsonBody(
+      await call('GET', '/api/v1/customers/$customerId'),
+    ))['data'];
+    expect(current['name'], 'قيمة أحدث على الخادم');
+    final revisionAfterConflict =
+        (await jsonBody(
+              await call('GET', '/api/v1/sync/status'),
+            ))['data']['revision']
+            as int;
+    expect(revisionAfterConflict, revisionAfterUpdate);
   });
 
   test('استيراد نسخة بعمود أو جدول مجهول يُرفض 400 دون كتابة', () async {

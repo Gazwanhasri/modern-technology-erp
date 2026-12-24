@@ -45,10 +45,19 @@ class _SettingsPageState extends State<SettingsPage> {
   void initState() {
     super.initState();
     _autoSync = widget.syncSettings.autoSync;
+    _status = widget.syncSettings.lastSyncMessage;
+    widget.syncSettings.addListener(_syncStatusChanged);
+  }
+
+  void _syncStatusChanged() {
+    if (mounted) {
+      setState(() => _status = widget.syncSettings.lastSyncMessage);
+    }
   }
 
   @override
   void dispose() {
+    widget.syncSettings.removeListener(_syncStatusChanged);
     _baseUrl.dispose();
     _apiKey.dispose();
     super.dispose();
@@ -69,15 +78,19 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _checkConnection() async {
     setState(() => _busy = true);
+    final client = SyncClient(widget.syncSettings);
     try {
       await _saveSync();
-      final result = await SyncClient(widget.syncSettings).checkConnection();
+      final result = await client.checkConnection();
       _setStatus(
         result.ok
             ? 'نجح الاتصال: ${result.message}'
             : 'فشل الاتصال: ${result.message}',
       );
+    } catch (e) {
+      _setStatus('فشل فحص الاتصال: $e');
     } finally {
+      client.close();
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -174,23 +187,31 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _pushToServer() async {
     setState(() => _busy = true);
+    final client = SyncClient(widget.syncSettings);
     try {
       await _saveSync();
       final backup = await BackupService(widget.database).exportAll();
-      final count = await SyncClient(widget.syncSettings).pushBackup(backup);
-      _setStatus('رُفعت النسخة إلى الخادم: $count صفًا');
+      final result = await client.pushBackup(backup);
+      _setStatus(
+        'رُفعت النسخة إلى الخادم: ${result.imported} صفًا، '
+        'revision ${result.serverRevision}'
+        '${result.baselineSaved ? '' : '؛ لم يُحفظ baseline لأن إعدادات الخادم تغيرت'}',
+      );
     } catch (e) {
       _setStatus('تعذر الرفع إلى الخادم: $e');
     } finally {
+      client.close();
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _pullFromServer() async {
     setState(() => _busy = true);
+    final client = SyncClient(widget.syncSettings);
     try {
       await _saveSync();
-      final remoteBackup = await SyncClient(widget.syncSettings).pullBackup();
+      final pulled = await client.pullBackup();
+      final remoteBackup = pulled.backup;
       final backup = BackupService(widget.database);
       final errors = backup.validateBackup(remoteBackup);
       if (errors.isNotEmpty) {
@@ -221,10 +242,15 @@ class _SettingsPageState extends State<SettingsPage> {
       );
       if (confirm != true) return;
       final count = await backup.importBackup(remoteBackup);
-      _setStatus('دُمجت نسخة الخادم على الجهاز: $count صفًا');
+      await client.recordPulledBackupApplied(pulled);
+      _setStatus(
+        'دُمجت نسخة الخادم على الجهاز: $count صفًا؛ '
+        'حُفظ baseline عند revision ${pulled.serverRevision}',
+      );
     } catch (e) {
       _setStatus('تعذرت الاستعادة من الخادم: $e');
     } finally {
+      client.close();
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -271,6 +297,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   children: [
                     TextField(
                       controller: _baseUrl,
+                      enabled: !_busy,
                       decoration: const InputDecoration(
                         labelText: 'عنوان الخادم',
                         hintText: 'https://your-server.example.com',
@@ -281,6 +308,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     TextField(
                       controller: _apiKey,
                       obscureText: true,
+                      enabled: !_busy,
                       decoration: const InputDecoration(
                         labelText: 'مفتاح API',
                         border: OutlineInputBorder(),
@@ -290,9 +318,10 @@ class _SettingsPageState extends State<SettingsPage> {
                       contentPadding: EdgeInsets.zero,
                       title: const Text('المزامنة التلقائية عند فتح التطبيق'),
                       subtitle: const Text(
-                        'عند الفتح تُرفع نسخة كاملة إلى الخادم في الخلفية. '
-                        'الاستعادة من الخادم يدوية وتتطلب تأكيدًا؛ لا توجد '
-                        'مزامنة تفاضلية أو معالجة تلقائية للتعارضات.',
+                        'عند الفتح تُرفع نسخة كاملة بعد فحص revision. '
+                        'إذا كان الخادم غير فارغ ولا يوجد baseline، يتوقف الرفع '
+                        'حتى تدمج نسخة الخادم يدويًا. أي تعارض يرفض الرفع؛ لا '
+                        'توجد مزامنة تفاضلية.',
                       ),
                       value: _autoSync,
                       onChanged: (v) => setState(() => _autoSync = v),

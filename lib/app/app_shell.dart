@@ -75,19 +75,29 @@ class _AppShellState extends State<AppShell> {
     _autoSyncOnOpen();
   }
 
-  /// المزامنة التلقائية عند فتح التطبيق (المرحلة 8): عند تفعيل الخيار
-  /// ووجود إعدادات خادم مكتملة، تُرفع نسخة كاملة إلى الخادم في
-  /// الخلفية دون حظر الواجهة. أي فشل يُبتلع بصمت؛ العمل المحلي
-  /// يبقى مستقلًا والرفع اليدوي متاح دائمًا من الإعدادات.
-  /// ملاحظة: لا يوجد جلب من الخادم ولا مزامنة تفاضلية بعد.
+  /// يرفع نسخة كاملة في الخلفية عند تفعيل الخيار. يفحص العميل baseline
+  /// والتعارضات قبل الكتابة، وتُحفظ النتيجة كي تظهر في صفحة الإعدادات.
+  /// لا يوجد جلب تلقائي أو مزامنة تفاضلية.
   Future<void> _autoSyncOnOpen() async {
     final settings = widget.syncSettings;
     if (!settings.autoSync || !settings.isConfigured) return;
+    final client = SyncClient(settings);
     try {
       final backup = await BackupService(widget.database).exportAll();
-      await SyncClient(settings).pushBackup(backup);
-    } catch (_) {
-      // صامت عمدًا: انقطاع الشبكة لا يجب أن يعطل فتح التطبيق.
+      final result = await client.pushBackup(backup);
+      final message = result.baselineSaved
+          ? 'نجح الرفع التلقائي: ${result.imported} صفًا، revision ${result.serverRevision}.'
+          : 'نجح الرفع، لكن تغيرت إعدادات الخادم فلم يُحفظ baseline؛ '
+                'تحقق من الوجهة قبل الرفع التالي.';
+      await settings.setLastSyncMessage(message);
+    } on SyncBaselineRequiredException catch (e) {
+      await settings.setLastSyncMessage('أُوقف الرفع التلقائي بأمان: $e');
+    } on SyncConflictException catch (e) {
+      await settings.setLastSyncMessage('تعارض مزامنة؛ لم تُرفع النسخة: $e');
+    } catch (e) {
+      await settings.setLastSyncMessage('تعذرت المزامنة التلقائية: $e');
+    } finally {
+      client.close();
     }
   }
 
