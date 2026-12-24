@@ -264,6 +264,26 @@ void main() {
   });
 
   group('SyncSettings', () {
+    test('لا يحفظ revision القديم إذا تزامن تغيير الوجهة مع الطلب', () async {
+      final settings = await _settings();
+      await _remember(settings, 9);
+      final oldConnection = settings.connectionIdentity;
+
+      final saving = settings.save(
+        baseUrl: 'https://other.example.com',
+        apiKey: 'other-key',
+        autoSync: false,
+      );
+      final baselineSaved = await settings.rememberServerRevision(
+        10,
+        expectedConnection: oldConnection,
+      );
+      await saving;
+
+      expect(baselineSaved, isFalse);
+      expect(settings.serverRevision, isNull);
+    });
+
     test('يمسح baseline عند تغيير الخادم أو مفتاح API فقط', () async {
       final settings = await _settings();
       await _remember(settings, 9);

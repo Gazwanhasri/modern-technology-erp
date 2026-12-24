@@ -51,14 +51,20 @@ class SyncSettings extends ChangeNotifier {
     final connectionChanged =
         _canonicalBaseUrl(this.baseUrl) != _canonicalBaseUrl(nextBaseUrl) ||
         this.apiKey != nextApiKey;
+    // SharedPreferences updates its in-memory cache when each operation is
+    // called. Start all writes before awaiting so an in-flight response cannot
+    // save an old server revision after the target changes.
+    final writes = <Future<bool>>[
+      _prefs.setString(_baseUrlKey, nextBaseUrl),
+      _prefs.setString(_apiKeyKey, nextApiKey),
+      _prefs.setBool(_autoSyncKey, autoSync),
+    ];
     if (connectionChanged) {
-      await _prefs.remove(_serverRevisionKey);
-      await _prefs.remove(_lastSyncMessageKey);
       _lastSyncMessage = null;
+      writes.add(_prefs.remove(_serverRevisionKey));
+      writes.add(_prefs.remove(_lastSyncMessageKey));
     }
-    await _prefs.setString(_baseUrlKey, nextBaseUrl);
-    await _prefs.setString(_apiKeyKey, nextApiKey);
-    await _prefs.setBool(_autoSyncKey, autoSync);
+    await Future.wait(writes);
     notifyListeners();
   }
 
