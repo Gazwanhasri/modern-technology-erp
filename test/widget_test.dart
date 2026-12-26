@@ -169,28 +169,37 @@ void main() {
     // فلا تُبنى عناصرها إلا بعد التمرير نحوها. نمرّر حتى تظهر في الشجرة.
     // القائمة الأولى في الشجرة هي قائمة الشريط الجانبي؛ نحدد قائمة الإعدادات
     // بأنها القائمة التي تحوي عنوان «المظهر» في أعلى الصفحة.
+    // نسحب من إحداثيات الشاشة مباشرة لأن محدد الأب المرتبط بـ«المظهر»
+    // يختفي من الشجرة بعد التمرير لأسفل فيفشل السحب اللاحق.
     final listFinder = find.ancestor(
       of: find.text('المظهر'),
       matching: find.byType(ListView),
     );
     for (
       var i = 0;
-      i < 30 && find.text('تشغيل الفحوص').evaluate().isEmpty;
+      i < 30 &&
+          (find.text('تشغيل الفحوص').evaluate().isEmpty ||
+              find.text('تشخيص النظام').evaluate().isEmpty);
       i++
     ) {
-      await tester.drag(listFinder, const Offset(0, -400));
+      if (listFinder.evaluate().isNotEmpty) {
+        await tester.drag(listFinder, const Offset(0, -400));
+      } else {
+        await tester.dragFrom(const Offset(640, 400), const Offset(0, -400));
+      }
       await pumpFrames(tester, 3);
     }
-    await tester.ensureVisible(find.text('تشغيل الفحوص'));
-    await pumpFrames(tester, 4);
-
-    expect(find.text('تشخيص النظام'), findsOneWidget);
+    // حلقة التمرير قد تتجاوز عنوان البطاقة إلى الزر وما بعده؛ نتحقق من
+    // الزر وحالة البداية أولًا وهو مرئي، ثم نمرّر للعنوان ونتحقق منه.
     expect(find.text('تشغيل الفحوص'), findsOneWidget);
     expect(find.text('لم يتم تشغيل أي فحص بعد.'), findsOneWidget);
     expect(
       find.textContaining('لا يُرسل مفتاح API أو بيانات ERP'),
       findsOneWidget,
     );
+    await tester.ensureVisible(find.text('تشخيص النظام'));
+    await pumpFrames(tester, 4);
+    expect(find.text('تشخيص النظام'), findsOneWidget);
 
     await tester.tap(find.text('تشغيل الفحوص'));
     // استعلام Drift على الويب يعمل في عامل حقيقي لا يتقدم مع الساعة

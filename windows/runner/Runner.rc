@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.moderntech" "\0"
-            VALUE "FileDescription", "modern_tech_erp" "\0"
+            VALUE "FileDescription", "Modern Technology ERP - نظام محاسبة متكامل" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "modern_tech_erp" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.moderntech. All rights reserved." "\0"
             VALUE "OriginalFilename", "modern_tech_erp.exe" "\0"
-            VALUE "ProductName", "modern_tech_erp" "\0"
+            VALUE "ProductName", "Modern Technology ERP" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

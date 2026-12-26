@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/sync_settings.dart';
 import '../../app/theme_controller.dart';
 import '../../data/app_database.dart';
+import '../../data/auto_backup_service.dart';
 import '../../data/backup_encryption_service.dart';
 import '../../data/backup_service.dart';
 import '../../data/diagnostic_analysis_service.dart';
@@ -42,6 +43,9 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _autoSync = false;
   bool _busy = false;
   String? _status;
+  bool _autoBackupEnabled = false;
+  DateTime? _autoBackupLastRun;
+  int _autoBackupCount = 0;
   List<_DiagnosticFinding>? _diagnosticFindings;
   DiagnosticAnalysis? _diagnosticAnalysis;
   String? _diagnosticAnalysisError;
@@ -52,12 +56,89 @@ class _SettingsPageState extends State<SettingsPage> {
     _autoSync = widget.syncSettings.autoSync;
     _status = widget.syncSettings.lastSyncMessage;
     widget.syncSettings.addListener(_syncStatusChanged);
+    _loadAutoBackupState();
+  }
+
+  Future<void> _loadAutoBackupState() async {
+    final service = AutoBackupService(database: widget.database);
+    if (!service.isSupported) return;
+    try {
+      final enabled = await service.isEnabled();
+      final lastRun = await service.lastRun();
+      final count = (await service.listBackups()).length;
+      if (!mounted) return;
+      setState(() {
+        _autoBackupEnabled = enabled;
+        _autoBackupLastRun = lastRun;
+        _autoBackupCount = count;
+      });
+    } catch (_) {
+      // حالة النسخ الآلي اختيارية؛ فشل قراءتها لا يعطل الصفحة.
+    }
+  }
+
+  Future<void> _toggleAutoBackup(bool value) async {
+    final service = AutoBackupService(database: widget.database);
+    if (!value) {
+      setState(() => _busy = true);
+      try {
+        await service.disable();
+        if (mounted) {
+          setState(() {
+            _autoBackupEnabled = false;
+            _autoBackupLastRun = null;
+          });
+        }
+        _setStatus('أُوقف النسخ الآلي وحُذفت عبارة المرور المحفوظة.');
+      } catch (e) {
+        _setStatus('تعذر إيقاف النسخ الآلي: $e');
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+      return;
+    }
+    final password = await _askBackupPassword(exporting: true);
+    if (password == null) return;
+    setState(() => _busy = true);
+    try {
+      await service.enable(password);
+      await service.createBackupNow();
+      await _loadAutoBackupState();
+      _setStatus(
+        'فُعّل النسخ الآلي المشفّر؛ تُحفظ نسخة يومية مع الاحتفاظ بآخر '
+        '${AutoBackupService.keepLast} نسخة.',
+      );
+    } catch (e) {
+      _setStatus('تعذر تفعيل النسخ الآلي: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _createAutoBackupNow() async {
+    final service = AutoBackupService(database: widget.database);
+    setState(() => _busy = true);
+    try {
+      final path = await service.createBackupNow();
+      await _loadAutoBackupState();
+      _setStatus('أُنشئت نسخة آلية مشفرة: $path');
+    } catch (e) {
+      _setStatus('تعذر إنشاء النسخة الآلية: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   void _syncStatusChanged() {
     if (mounted) {
       setState(() => _status = widget.syncSettings.lastSyncMessage);
     }
+  }
+
+  String _formatBackupTime(DateTime time) {
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${time.year}-${two(time.month)}-${two(time.day)} '
+        '${two(time.hour)}:${two(time.minute)}';
   }
 
   @override
@@ -833,6 +914,27 @@ class _SettingsPageState extends State<SettingsPage> {
                       'عن الملف. يقبل التطبيق النسخ القديمة غير المشفرة مع تحذير. '
                       'الاستيراد يدمج بالمعرفات ولا يحذف أي سجل.',
                     ),
+                    const SizedBox(height: 12),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('النسخ الاحتياطي الآلي المشفّر'),
+                      subtitle: Text(
+                        _autoBackupEnabled
+                            ? 'مفعّل: نسخة يومية في مجلد بيانات التطبيق، مع الاحتفاظ بآخر ${AutoBackupService.keepLast} نسخة. آخر نسخة: ${_autoBackupLastRun == null ? 'لم تُنشأ بعد' : _formatBackupTime(_autoBackupLastRun!)} ($_autoBackupCount نسخة محفوظة).'
+                            : 'إنشاء نسخة مشفرة يوميًا تلقائيًا في مجلد بيانات التطبيق مع الاحتفاظ بآخر ${AutoBackupService.keepLast} نسخة.',
+                      ),
+                      value: _autoBackupEnabled,
+                      onChanged: _busy ? null : _toggleAutoBackup,
+                    ),
+                    if (_autoBackupEnabled)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: OutlinedButton.icon(
+                          onPressed: _busy ? null : _createAutoBackupNow,
+                          icon: const Icon(Icons.backup_outlined),
+                          label: const Text('إنشاء نسخة آلية الآن'),
+                        ),
+                      ),
                     const SizedBox(height: 12),
                     Wrap(
                       spacing: 8,
