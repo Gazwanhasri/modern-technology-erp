@@ -97,6 +97,10 @@ class SyncSettings extends ChangeNotifier {
 
   String get baseUrl => (_prefs.getString(_baseUrlKey) ?? '').trim();
   String get apiKey => _apiKey;
+
+  /// يوضح أن التهيئة نجحت ولم يُتجاوز التخزين الآمن.
+  bool get secureStorageAvailable =>
+      _initialized && _initializationWarning == null;
   bool get autoSync => _prefs.getBool(_autoSyncKey) ?? false;
   bool get isConfigured => normalizedBaseUrl != null && apiKey.isNotEmpty;
   int? get serverRevision => _prefs.getInt(_serverRevisionKey);

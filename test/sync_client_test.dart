@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +25,16 @@ class _FakeClient extends http.BaseClient {
       headers: response.headers,
       reasonPhrase: response.reasonPhrase,
     );
+  }
+}
+
+class _HangingClient extends http.BaseClient {
+  final requests = <http.BaseRequest>[];
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    requests.add(request);
+    return Completer<http.StreamedResponse>().future;
   }
 }
 
@@ -68,6 +79,77 @@ Future<void> _remember(SyncSettings settings, int revision) async {
 }
 
 void main() {
+  group('SyncClient.checkServerHealth', () {
+    late SyncSettings settings;
+
+    setUp(() async {
+      settings = await _settings();
+    });
+
+    test('يطلب /health فقط ولا يرسل مفتاح API أو يقرأ بيانات ERP', () async {
+      final fake = _FakeClient((request) {
+        expect(request.method, 'GET');
+        expect(request.url.path, '/health');
+        expect(request.headers['Authorization'], isNull);
+        expect(request.headers['x-api-key'], isNull);
+        return _json({'status': 'ok'});
+      });
+
+      final result = await SyncClient(
+        settings,
+        client: fake,
+      ).checkServerHealth();
+
+      expect(result.ok, isTrue);
+      expect(fake.requests, hasLength(1));
+      expect(fake.requests.single.url.path, '/health');
+    });
+
+    test('لا يعرض جسم الاستجابة عند فشل الخادم', () async {
+      final fake = _FakeClient(
+        (_) => http.Response(
+          '{"token":"test-key","customer":"Private Name"}',
+          503,
+        ),
+      );
+
+      final result = await SyncClient(
+        settings,
+        client: fake,
+      ).checkServerHealth();
+
+      expect(result.ok, isFalse);
+      expect(result.statusCode, 503);
+      expect(result.message, contains('HTTP 503'));
+      expect(result.message, isNot(contains('test-key')));
+      expect(result.message, isNot(contains('Private Name')));
+    });
+
+    test('ينقح تفاصيل الاستثناء ويحوّل انتهاء المهلة لرسالة عامة', () async {
+      final throwing = _FakeClient(
+        (_) => throw StateError('test-key customer@example.test'),
+      );
+      final failed = await SyncClient(
+        settings,
+        client: throwing,
+      ).checkServerHealth();
+
+      expect(failed.ok, isFalse);
+      expect(failed.message, isNot(contains('test-key')));
+      expect(failed.message, isNot(contains('customer@example.test')));
+
+      final hanging = _HangingClient();
+      final timedOut = await SyncClient(
+        settings,
+        client: hanging,
+      ).checkServerHealth(timeout: const Duration(milliseconds: 5));
+
+      expect(timedOut.ok, isFalse);
+      expect(timedOut.message, isNot(contains('test-key')));
+      expect(hanging.requests, hasLength(1));
+    });
+  });
+
   group('SyncClient.pushBackup', () {
     late SyncSettings settings;
 
@@ -295,6 +377,7 @@ void main() {
       expect(prefs.getString('sync_api_key'), 'legacy-key');
       expect(settings.apiKey, isEmpty);
       settings.continueWithoutSecureStorage();
+      expect(settings.secureStorageAvailable, isFalse);
       expect(settings.isConfigured, isFalse);
       expect(settings.lastSyncMessage, contains('المزامنة معطلة'));
 
@@ -305,6 +388,7 @@ void main() {
         autoSync: false,
       );
       expect(secure.value, 'new-secure-key');
+      expect(settings.secureStorageAvailable, isTrue);
       expect(prefs.containsKey('sync_api_key'), isFalse);
       expect(settings.lastSyncMessage, isNull);
     });

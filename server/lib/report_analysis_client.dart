@@ -28,9 +28,19 @@ class ReportAnalysisClient {
   final Uri _endpoint;
   final Duration _timeout;
 
-  Future<Map<String, dynamic>> analyze(Map<String, dynamic> payload) async {
+  Future<Map<String, dynamic>> analyze(Map<String, dynamic> payload) =>
+      _post(payload, _endpoint);
+
+  Future<Map<String, dynamic>> analyzeDiagnostics(
+    Map<String, dynamic> payload,
+  ) => _post(payload, _endpoint.replace(path: '/analyze-diagnostics'));
+
+  Future<Map<String, dynamic>> _post(
+    Map<String, dynamic> payload,
+    Uri endpoint,
+  ) async {
     try {
-      final request = await _httpClient.postUrl(_endpoint).timeout(_timeout);
+      final request = await _httpClient.postUrl(endpoint).timeout(_timeout);
       request.headers.contentType = ContentType.json;
       request.headers.set(HttpHeaders.cacheControlHeader, 'no-store');
       request.add(utf8.encode(jsonEncode(payload)));

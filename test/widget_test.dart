@@ -149,4 +149,36 @@ void main() {
     );
     expect(ThemeController(prefs).value, ThemeMode.dark);
   });
+
+  testWidgets('التشخيص متاح عند الطلب ولا يبدأ تلقائيًا', (tester) async {
+    await pumpApp(tester, const Size(1280, 800));
+
+    await tester.tap(find.widgetWithText(ListTile, 'الإعدادات'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('تشغيل الفحوص'));
+
+    expect(find.text('تشخيص النظام'), findsOneWidget);
+    expect(find.text('تشغيل الفحوص'), findsOneWidget);
+    expect(find.text('لم يتم تشغيل أي فحص بعد.'), findsOneWidget);
+    expect(
+      find.textContaining('لا يُرسل مفتاح API أو بيانات ERP'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('تشغيل الفحوص'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('تعمل. نجح اختبار قراءة فقط دون قراءة سجلات ERP.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('متاح على هذا الجهاز؛ لم تُقرأ قيمة المفتاح للتقرير.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('أدخل عنوان HTTPS صالحًا ثم احفظه لإجراء فحص الخادم.'),
+      findsOneWidget,
+    );
+  });
 }

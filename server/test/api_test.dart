@@ -969,6 +969,189 @@ void main() {
     expect(response.statusCode, 413);
   });
 
+  test('تحليل التشخيص يحتاج المصادقة وGemini المهيأ', () async {
+    final unauthorized = await call(
+      'POST',
+      '/api/v1/diagnostics/analyze',
+      key: null,
+      body: {
+        'issues': [
+          {
+            'component': 'server_connection',
+            'code': 'server_unreachable',
+            'severity': 'error',
+          },
+        ],
+      },
+    );
+    expect(unauthorized.statusCode, 401);
+
+    final notConfigured = await call(
+      'POST',
+      '/api/v1/diagnostics/analyze',
+      body: {
+        'issues': [
+          {
+            'component': 'server_connection',
+            'code': 'server_unreachable',
+            'severity': 'error',
+          },
+        ],
+      },
+    );
+    expect(notConfigured.statusCode, 503);
+    expect(
+      (await jsonBody(notConfigured))['error']['code'],
+      'ai_not_configured',
+    );
+  });
+
+  test('تحليل التشخيص يقبل الرموز المحددة فقط ويعيد خطوات منظمة', () async {
+    Map<String, dynamic>? received;
+    handler = buildApiHandler(
+      ApiContext(
+        db: db,
+        apiKeyHash: hashToken('test-key'),
+        diagnosticAnalyzer: (payload) async {
+          received = payload;
+          return {
+            'summary':
+                'تعذر الوصول إلى الخادم؛ السبب غير مؤكد من هذا الفحص وحده.',
+            'actions': [
+              {
+                'step': 'تحقق من تشغيل خدمة API وعنوانها، ثم أعد الفحص.',
+                'priority': 'medium',
+              },
+            ],
+          };
+        },
+      ),
+    );
+    final issue = {
+      'component': 'server_connection',
+      'code': 'server_http_error',
+      'severity': 'error',
+      'httpStatus': 503,
+    };
+
+    final injection = await call(
+      'POST',
+      '/api/v1/diagnostics/analyze',
+      body: {
+        'issues': [
+          {...issue, 'rawError': 'secret value'},
+        ],
+      },
+    );
+    expect(injection.statusCode, 400);
+    expect(received, isNull);
+
+    final response = await call(
+      'POST',
+      '/api/v1/diagnostics/analyze',
+      body: {
+        'issues': [issue],
+      },
+    );
+    expect(response.statusCode, 200);
+    expect(response.headers['cache-control'], 'no-store');
+    expect(received, {
+      'issues': [issue],
+    });
+    final data = (await jsonBody(response))['data'];
+    expect(data['summary'], contains('غير مؤكد'));
+    expect(data['actions'], hasLength(1));
+  });
+
+  test(
+    'تحليل التشخيص يرفض نصوص URL ورسائل الاستثناءات ومعرّفات غير معروفة',
+    () async {
+      var called = false;
+      handler = buildApiHandler(
+        ApiContext(
+          db: db,
+          apiKeyHash: hashToken('test-key'),
+          diagnosticAnalyzer: (_) async {
+            called = true;
+            return {
+              'summary': 'ملخص',
+              'actions': [
+                {'step': 'أعد الفحص.', 'priority': 'low'},
+              ],
+            };
+          },
+        ),
+      );
+      for (final invalid in [
+        {
+          'component': 'server_connection',
+          'code': 'server_unreachable',
+          'severity': 'error',
+          'message': 'customer@example.test',
+        },
+        {
+          'component': 'server_connection',
+          'code': 'unknown_error',
+          'severity': 'error',
+        },
+        {
+          'component': 'server_connection',
+          'code': 'server_http_error',
+          'severity': 'error',
+          'httpStatus': 200,
+        },
+      ]) {
+        final response = await call(
+          'POST',
+          '/api/v1/diagnostics/analyze',
+          body: {
+            'issues': [invalid],
+          },
+        );
+        expect(response.statusCode, 400);
+      }
+      expect(called, isFalse);
+    },
+  );
+
+  test('حصة Gemini مشتركة بين تحليل التقارير والتشخيص', () async {
+    handler = buildApiHandler(
+      ApiContext(
+        db: db,
+        apiKeyHash: hashToken('test-key'),
+        aiMaxRequestsPerHour: 1,
+        reportAnalyzer: (_) async => {'summary': 'ملخص', 'insights': []},
+        diagnosticAnalyzer: (_) async => {
+          'summary': 'ملخص',
+          'actions': [
+            {'step': 'تحقق من الخادم.', 'priority': 'low'},
+          ],
+        },
+      ),
+    );
+    final report = await call(
+      'POST',
+      '/api/v1/report-analyses',
+      body: reportBody(),
+    );
+    expect(report.statusCode, 200);
+
+    final diagnostics = await call(
+      'POST',
+      '/api/v1/diagnostics/analyze',
+      body: {
+        'issues': [
+          {
+            'component': 'server_connection',
+            'code': 'server_unreachable',
+            'severity': 'error',
+          },
+        ],
+      },
+    );
+    expect(diagnostics.statusCode, 429);
+  });
+
   test('CORS يستجيب لمصدر مسموح ويرفض مصدرًا غير مسموح', () async {
     handler = buildApiHandler(
       ApiContext(

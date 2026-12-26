@@ -5,10 +5,13 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from worker import (
+    DiagnosticsAnalysis,
+    DiagnosticsRequest,
     ReportAnalysis,
     ReportRequest,
     WorkerConfigurationError,
     analyze_report,
+    analyze_diagnostics,
 )
 
 
@@ -44,6 +47,40 @@ class FakeModels:
 
 
 class GeminiWorkerTests(unittest.TestCase):
+    def test_generates_structured_arabic_diagnostic_analysis(self):
+        payload = {"issues": [{"component": "server_connection", "code": "server_http_error",
+                               "severity": "error", "httpStatus": 503}]}
+        analysis = DiagnosticsAnalysis(summary="تعذر الاتصال بالخادم؛ السبب غير مؤكد.", actions=[
+            {"step": "تحقق من حالة الخدمة وسجلاتها دون مشاركة أسرار.", "priority": "high"}
+        ])
+        models = FakeModels(SimpleNamespace(parsed=analysis, text=analysis.model_dump_json()))
+        output = analyze_diagnostics(payload, client=SimpleNamespace(models=models))
+        self.assertEqual(output["summary"], analysis.summary)
+        self.assertEqual(len(output["actions"]), 1)
+        self.assertEqual(models.request["model"], "gemini-helium")
+        self.assertEqual(models.request["config"].response_mime_type, "application/json")
+        self.assertIs(models.request["config"].response_schema, DiagnosticsAnalysis)
+        self.assertIn("غير مؤكد", models.request["config"].system_instruction)
+        self.assertIn("إصلاحات تلقائية", models.request["config"].system_instruction)
+        self.assertIn('"httpStatus":503', models.request["contents"])
+
+    def test_diagnostics_reject_unknown_free_text_and_invalid_identifiers(self):
+        valid = {"issues": [{"component": "database", "code": "local_db_unavailable", "severity": "warning"}]}
+        for mutation in (
+            lambda item: item.update({"rawError": "secret"}),
+            lambda item: item.update({"url": "https://private.example"}),
+            lambda item: item.update({"secret": "credential"}),
+            lambda item: item.update({"component": "other"}),
+        ):
+            payload = json.loads(json.dumps(valid))
+            mutation(payload["issues"][0])
+            with self.assertRaises(ValueError):
+                DiagnosticsRequest.model_validate(payload)
+        with self.assertRaises(ValueError):
+            DiagnosticsRequest.model_validate({"issues": []})
+        with self.assertRaises(ValueError):
+            DiagnosticsRequest.model_validate({"issues": valid["issues"], "extra": "text"})
+
     def test_rejects_personal_or_unrecognized_fields(self):
         payload = json.loads(json.dumps(VALID_REPORT))
         payload["metrics"]["customerName"] = "يجب ألا يُرسل"

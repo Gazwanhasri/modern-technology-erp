@@ -71,12 +71,17 @@ typedef ReportAnalyzer = Future<Map<String, dynamic>> Function(
   Map<String, dynamic> payload,
 );
 
+typedef DiagnosticAnalyzer = Future<Map<String, dynamic>> Function(
+  Map<String, dynamic> payload,
+);
+
 /// سياق معالج الطلب: القاعدة والمصادقة وخيارات الخدمات الداخلية.
 class ApiContext {
   ApiContext({
     required this.db,
     required this.apiKeyHash,
     this.reportAnalyzer,
+    this.diagnosticAnalyzer,
     this.aiMaxRequestsPerHour = 30,
     this.allowedOrigins = const {},
   });
@@ -84,6 +89,7 @@ class ApiContext {
   final ApiDatabase db;
   final String apiKeyHash;
   final ReportAnalyzer? reportAnalyzer;
+  final DiagnosticAnalyzer? diagnosticAnalyzer;
   final int aiMaxRequestsPerHour;
   final Set<String> allowedOrigins;
 }
@@ -110,7 +116,7 @@ class _HourlyRequestLimit {
 /// بناء معالج Shelf كامل لمسارات الـ API.
 Handler buildApiHandler(ApiContext ctx) {
   final router = Router();
-  final reportAnalysisLimit = _HourlyRequestLimit(ctx.aiMaxRequestsPerHour);
+  final aiRequestLimit = _HourlyRequestLimit(ctx.aiMaxRequestsPerHour);
 
   router.get('/health', (Request request) async {
     return _ok({'status': 'ok', 'service': 'modern-tech-erp-api'});
@@ -1832,7 +1838,7 @@ Handler buildApiHandler(ApiContext ctx) {
     }
     final body = await _readJsonObjectLimited(request, maxBytes: 16 * 1024);
     final payload = _validateReportAnalysisInput(body);
-    if (!reportAnalysisLimit.tryAcquire()) {
+    if (!aiRequestLimit.tryAcquire()) {
       throw ApiException(
         429,
         'rate_limited',
@@ -1885,6 +1891,72 @@ Handler buildApiHandler(ApiContext ctx) {
         'generatedAt': DateTime.now().toUtc().toIso8601String(),
       },
     }).change(headers: {'cache-control': 'no-store'});
+  });
+
+  router.post('/api/v1/diagnostics/analyze', (Request request) async {
+    _requireAuth(request, ctx);
+    final analyzer = ctx.diagnosticAnalyzer;
+    if (analyzer == null) {
+      throw ApiException(
+        503,
+        'ai_not_configured',
+        'تحليل التشخيص باستخدام Gemini غير مهيأ على الخادم.',
+      );
+    }
+    final body = await _readJsonObjectLimited(
+      request,
+      maxBytes: 4 * 1024,
+      context: 'التشخيص',
+    );
+    final payload = _validateDiagnosticAnalysisInput(body);
+    if (!aiRequestLimit.tryAcquire()) {
+      throw ApiException(
+        429,
+        'rate_limited',
+        'تم بلوغ حد طلبات تحليل Gemini لهذا الخادم؛ حاول لاحقًا.',
+      );
+    }
+
+    late final Map<String, dynamic> rawAnalysis;
+    try {
+      rawAnalysis = await analyzer(payload)
+          .timeout(const Duration(seconds: 50));
+    } on TimeoutException {
+      throw ApiException(
+        504,
+        'analysis_timeout',
+        'انتهت مهلة تحليل التشخيص؛ حاول مرة أخرى لاحقًا.',
+      );
+    } on ReportAnalysisGatewayException catch (error) {
+      if (error.statusCode == 503) {
+        throw ApiException(
+          503,
+          'ai_not_configured',
+          'لم يضبط مسؤول الخادم مفتاح Gemini أو تعذر تهيئة الخدمة.',
+        );
+      }
+      if (error.statusCode == 429) {
+        throw ApiException(
+          429,
+          'rate_limited',
+          'محرك التحليل مشغول؛ حاول مرة أخرى بعد قليل.',
+        );
+      }
+      throw ApiException(
+        502,
+        'analysis_unavailable',
+        'تعذر الاتصال بخدمة Gemini؛ حاول مرة أخرى لاحقًا.',
+      );
+    } catch (_) {
+      throw ApiException(
+        502,
+        'analysis_unavailable',
+        'تعذر الاتصال بخدمة Gemini؛ حاول مرة أخرى لاحقًا.',
+      );
+    }
+    final analysis = _validateDiagnosticAnalysisOutput(rawAnalysis);
+    return _ok({'data': analysis})
+        .change(headers: {'cache-control': 'no-store'});
   });
 
   // ---------- المرحلة 8: النسخ الاحتياطي والمزامنة والأمان ----------
@@ -2344,13 +2416,14 @@ void _requireAuth(Request request, ApiContext ctx) {
 Future<Map<String, dynamic>> _readJsonObjectLimited(
   Request request, {
   required int maxBytes,
+  String context = 'تحليل التقرير',
 }) async {
   final declared = int.tryParse(request.headers['content-length'] ?? '');
   if (declared != null && declared > maxBytes) {
     throw ApiException(
       413,
       'payload_too_large',
-      'جسم طلب تحليل التقرير يتجاوز الحد الأقصى.',
+      'جسم $context يتجاوز الحد الأقصى.',
     );
   }
   final bytes = BytesBuilder(copy: false);
@@ -2361,7 +2434,7 @@ Future<Map<String, dynamic>> _readJsonObjectLimited(
       throw ApiException(
         413,
         'payload_too_large',
-        'جسم طلب تحليل التقرير يتجاوز الحد الأقصى.',
+        'جسم $context يتجاوز الحد الأقصى.',
       );
     }
     bytes.add(chunk);
@@ -2370,13 +2443,13 @@ Future<Map<String, dynamic>> _readJsonObjectLimited(
   try {
     decoded = jsonDecode(utf8.decode(bytes.takeBytes()));
   } on FormatException {
-    throw ApiException(400, 'validation_error', 'JSON التحليل غير صالح.');
+    throw ApiException(400, 'validation_error', 'JSON $context غير صالح.');
   }
   if (decoded is! Map<String, dynamic>) {
     throw ApiException(
       400,
       'validation_error',
-      'يجب أن يكون جسم التحليل كائن JSON.',
+      'يجب أن يكون جسم $context كائن JSON.',
     );
   }
   return decoded;
@@ -2479,6 +2552,125 @@ Map<String, dynamic> _validateReportAnalysisInput(Map<String, dynamic> body) {
   }
   safeMetrics['monthly'] = monthly;
   return {'range': body['range'], 'metrics': safeMetrics};
+}
+
+Map<String, dynamic> _validateDiagnosticAnalysisInput(
+  Map<String, dynamic> body,
+) {
+  const componentByCode = {
+    'local_db_unavailable': 'database',
+    'secure_storage_unavailable': 'secure_storage',
+    'api_key_missing': 'api_key',
+    'server_config_unsaved': 'server_config',
+    'server_url_invalid': 'server_config',
+    'server_unreachable': 'server_connection',
+    'server_http_error': 'server_connection',
+  };
+  const warningCodes = {
+    'secure_storage_unavailable',
+    'api_key_missing',
+    'server_config_unsaved',
+    'server_url_invalid',
+  };
+  if (body.length != 1 ||
+      !body.containsKey('issues') ||
+      body['issues'] is! List ||
+      (body['issues'] as List).isEmpty ||
+      (body['issues'] as List).length > 8) {
+    throw ApiException(
+      400,
+      'validation_error',
+      'يجب إرسال أكواد تشخيص مسموحة فقط.',
+    );
+  }
+
+  final issues = <Map<String, dynamic>>[];
+  for (final item in body['issues'] as List) {
+    if (item is! Map) {
+      throw ApiException(400, 'validation_error', 'عنصر تشخيص غير صالح.');
+    }
+    final row = Map<String, dynamic>.from(item);
+    const allowedFields = {'component', 'code', 'severity', 'httpStatus'};
+    final code = row['code'];
+    final component = row['component'];
+    final severity = row['severity'];
+    final hasHttpStatus = row.containsKey('httpStatus');
+    final httpStatus = row['httpStatus'];
+    if (row.keys.any((key) => !allowedFields.contains(key)) ||
+        (row.length != 3 && row.length != 4) ||
+        code is! String ||
+        !componentByCode.containsKey(code) ||
+        component != componentByCode[code] ||
+        severity != (warningCodes.contains(code) ? 'warning' : 'error') ||
+        (code == 'server_http_error' &&
+            (!hasHttpStatus ||
+                httpStatus is! int ||
+                httpStatus < 400 ||
+                httpStatus > 599)) ||
+        (code != 'server_http_error' && hasHttpStatus)) {
+      throw ApiException(
+        400,
+        'validation_error',
+        'أكواد التشخيص أو حقولها غير صالحة؛ النصوص الحرة غير مسموحة.',
+      );
+    }
+    issues.add({
+      'component': component,
+      'code': code,
+      'severity': severity,
+      if (hasHttpStatus) 'httpStatus': httpStatus,
+    });
+  }
+  return {'issues': issues};
+}
+
+Map<String, dynamic> _validateDiagnosticAnalysisOutput(
+  Map<String, dynamic> output,
+) {
+  final summary = output['summary'];
+  final rawActions = output['actions'];
+  if (output.length != 2 ||
+      summary is! String ||
+      summary.trim().isEmpty ||
+      summary.length > 360 ||
+      rawActions is! List ||
+      rawActions.isEmpty ||
+      rawActions.length > 4) {
+    throw ApiException(
+      502,
+      'invalid_analysis_response',
+      'أعاد محرك التحليل نتيجة لا تطابق الصيغة المطلوبة.',
+    );
+  }
+  const priorities = {'low', 'medium', 'high'};
+  final actions = <Map<String, dynamic>>[];
+  for (final item in rawActions) {
+    if (item is! Map) {
+      throw ApiException(
+        502,
+        'invalid_analysis_response',
+        'خطوة تحليل تشخيص غير صالحة.',
+      );
+    }
+    final row = Map<String, dynamic>.from(item);
+    final step = row['step'];
+    final priority = row['priority'];
+    if (row.length != 2 ||
+        row.keys.any((key) => !const {'step', 'priority'}.contains(key)) ||
+        step is! String ||
+        step.trim().isEmpty ||
+        step.length > 180 ||
+        priority is! String ||
+        !priorities.contains(priority)) {
+      throw ApiException(
+        502,
+        'invalid_analysis_response',
+        'حقول خطوة تحليل التشخيص غير صالحة.',
+      );
+    }
+    actions.add({'step': step, 'priority': priority});
+  }
+  return {'summary': summary, 'actions': actions};
 }
 
 Map<String, dynamic> _validateReportAnalysisOutput(

@@ -1,0 +1,300 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Modern Technology ERP Diagnostic Analysis API
+  version: 1.0.0
+  description: |
+    تحليل أخطاء تشخيص محلي بواسطة Gemini، بموافقة صريحة من المستخدم داخل
+    التطبيق فقط. يجمع Flutter معرّفات ثابتة (المكوّن والرمز والخطورة ورمز HTTP
+    اختياري)، ويتحقق Dart من قائمة السماح والمطابقة بين الحقول، ثم يمررها إلى
+    عامل Python مربوط على loopback؛ ولا يصل إلى Gemini إلا هذه المعرّفات.
+
+    ```mermaid
+    flowchart LR
+      A[Flutter: فحوص محلية] -->|معرّفات ثابتة فقط| B[Dart API: تحقق ومصادقة]
+      B -->|loopback| C[عامل Python: تحقق المخطط]
+      C -->|GOOGLE_API_KEY من بيئة الخادم| D[Gemini API]
+      D --> C --> B --> A
+    ```
+
+    لا تُرسل رسائل استثناء خام أو عناوين خادم أو سجلات أو أسماء أو أي بيانات
+    ERP. التحليل لا يتم تلقائيًا ولا يصلح النظام تلقائيًا، والنتيجة إرشادية
+    وقد لا تكون دقيقة. لا تُحفظ النتيجة على الخادم (`Cache-Control: no-store`).
+
+    التوافق: أخطاء API v1 على الغلاف `{error:{code,message}}` (مع `fields`
+    اختياريًا). حد الجسم 4 KiB، وبين 1 و8 مؤشرات. تشترك طلبات التشخيص في
+    حصة Gemini بالساعة مع تحليل التقارير (الافتراضي 30 لكل ساعة لكل عملية
+    خادم؛ `AI_MAX_REQUESTS_PER_HOUR=0` يعطل التحليل).
+  contact:
+    name: Modern Technology ERP
+  license:
+    name: Not specified in repository
+    identifier: NOASSERTION
+servers:
+  - url: https://{host}
+    description: عنوان API المنشور؛ استبدل المضيف بعنوان خدمتك.
+    variables:
+      host:
+        default: api.example.com
+        description: اسم مضيف خدمة API فقط، دون مسار.
+tags:
+  - name: Diagnostics
+    description: تحليل مؤشرات التشخيص الثابتة، دون حفظ نتيجة التحليل.
+paths:
+  /api/v1/diagnostics/analyze:
+    post:
+      operationId: analyzeDiagnostics
+      tags: [Diagnostics]
+      summary: تحليل مؤشرات تشخيص ثابتة باستخدام Gemini
+      description: |
+        يرفض الخادم أي حقل إضافي أو نص حر. يجب أن يطابق كل مؤشر الجدول
+        التالي، وإلا رُفض الطلب بخطأ تحقق:
+
+        | code | component | severity | httpStatus |
+        | --- | --- | --- | --- |
+        | `local_db_unavailable` | `database` | `error` | ممنوع |
+        | `secure_storage_unavailable` | `secure_storage` | `warning` | ممنوع |
+        | `api_key_missing` | `api_key` | `warning` | ممنوع |
+        | `server_config_unsaved` | `server_config` | `warning` | ممنوع |
+        | `server_url_invalid` | `server_config` | `warning` | ممنوع |
+        | `server_unreachable` | `server_connection` | `error` | ممنوع |
+        | `server_http_error` | `server_connection` | `error` | مطلوب، 400–599 |
+
+        التحليل آلي وقد لا يكون دقيقًا؛ راجع الخطوات المقترحة يدويًا قبل
+        تنفيذ أي منها.
+      security:
+        - BearerAuth: []
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiagnosticAnalysisRequest'
+            examples:
+              serverUnreachable:
+                summary: تعذر الوصول إلى الخادم
+                value:
+                  issues:
+                    - component: server_connection
+                      code: server_unreachable
+                      severity: error
+              serverHttpError:
+                summary: خطأ HTTP من الخادم مع رمز الحالة
+                value:
+                  issues:
+                    - component: server_connection
+                      code: server_http_error
+                      severity: error
+                      httpStatus: 503
+      responses:
+        '200':
+          description: اكتمل التحليل المنظم؛ لا تُحفظ النتيجة على الخادم.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              description: يمنع تخزين نتيجة التحليل في cache.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiagnosticAnalysisResponse'
+              examples:
+                result:
+                  value:
+                    data:
+                      summary: يرجّح أن الخادم غير متاح مؤقتًا؛ تحقق من الشبكة والعنوان.
+                      actions:
+                        - step: أعد تشغيل الفحص المحلي بعد التحقق من الاتصال.
+                          priority: high
+                        - step: تأكد من صحة عنوان الخادم في الإعدادات.
+                          priority: medium
+        '400':
+          description: JSON أو أكواد تشخيص غير صالحة، أو مطابقة مكوّن/خطورة غير صحيحة، أو حقل غير مسموح.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorEnvelope'}
+              example:
+                error:
+                  code: validation_error
+                  message: أكواد التشخيص أو حقولها غير صالحة؛ النصوص الحرة غير مسموحة.
+        '401':
+          description: مفتاح API مفقود أو غير صالح.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorEnvelope'}
+              example:
+                error:
+                  code: unauthorized
+                  message: مفتاح API غير صالح أو مفقود
+        '413':
+          description: تجاوز جسم الطلب 4 KiB.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorEnvelope'}
+              example:
+                error:
+                  code: payload_too_large
+                  message: جسم طلب التشخيص يتجاوز الحد الأقصى.
+        '429':
+          description: بلوغ حد طلبات Gemini بالساعة أو ازدحام العامل.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorEnvelope'}
+              example:
+                error:
+                  code: rate_limited
+                  message: تم بلوغ حد طلبات تحليل Gemini لهذا الخادم؛ حاول لاحقًا.
+        '502':
+          description: تعذر الاتصال بالمزود أو كانت استجابته غير مطابقة للمخطط.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorEnvelope'}
+              examples:
+                providerUnavailable:
+                  value:
+                    error:
+                      code: analysis_unavailable
+                      message: تعذر الاتصال بخدمة Gemini؛ حاول مرة أخرى لاحقًا.
+                invalidResponse:
+                  value:
+                    error:
+                      code: invalid_analysis_response
+                      message: أعاد محرك التحليل نتيجة لا تطابق الصيغة المطلوبة.
+        '503':
+          description: تحليل Gemini غير مهيأ أو مفتاح المزود غير مضبوط.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorEnvelope'}
+              example:
+                error:
+                  code: ai_not_configured
+                  message: لم يضبط مسؤول الخادم مفتاح Gemini أو تعذر تهيئة الخدمة.
+        '504':
+          description: تجاوز التحليل المهلة المحددة.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorEnvelope'}
+              example:
+                error:
+                  code: analysis_timeout
+                  message: انتهت مهلة تحليل التشخيص؛ حاول مرة أخرى لاحقًا.
+        '500':
+          description: خطأ داخلي غير متوقع؛ لا يتضمن الرد تفاصيل سرية.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorEnvelope'}
+        '403':
+          description: مصدر CORS غير مسموح لطلب preflight.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorEnvelope'}
+              example:
+                error:
+                  code: cors_origin_denied
+                  message: مصدر الطلب غير مسموح.
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: مفتاح API يوضع كـ Bearer token.
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: بديل Bearer لمفتاح API نفسه.
+  schemas:
+    DiagnosticAnalysisRequest:
+      type: object
+      additionalProperties: false
+      required: [issues]
+      properties:
+        issues:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/DiagnosticIssue'
+    DiagnosticIssue:
+      type: object
+      additionalProperties: false
+      required: [component, code, severity]
+      description: |
+        يفرض الخادم مطابقة `component` و`severity` مع `code` وفق الجدول في
+        وصف العملية، ويقبل `httpStatus` فقط مع `server_http_error`.
+      properties:
+        component:
+          type: string
+          enum: [database, secure_storage, api_key, server_config, server_connection]
+        code:
+          type: string
+          enum:
+            - local_db_unavailable
+            - secure_storage_unavailable
+            - api_key_missing
+            - server_config_unsaved
+            - server_url_invalid
+            - server_unreachable
+            - server_http_error
+        severity:
+          type: string
+          enum: [warning, error]
+        httpStatus:
+          type: integer
+          minimum: 400
+          maximum: 599
+          description: مطلوب فقط عندما يكون `code` هو `server_http_error`.
+    DiagnosticAnalysisResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/DiagnosticAnalysis'
+    DiagnosticAnalysis:
+      type: object
+      additionalProperties: false
+      required: [summary, actions]
+      properties:
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 360
+        actions:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/DiagnosticAction'
+    DiagnosticAction:
+      type: object
+      additionalProperties: false
+      required: [step, priority]
+      properties:
+        step:
+          type: string
+          minLength: 1
+          maxLength: 180
+        priority:
+          type: string
+          enum: [low, medium, high]
+    ApiErrorEnvelope:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            fields:
+              type: object
+              additionalProperties:
+                type: string

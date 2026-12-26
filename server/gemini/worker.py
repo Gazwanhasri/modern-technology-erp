@@ -66,6 +66,30 @@ class ReportAnalysis(_StrictModel):
     insights: list[Insight] = Field(max_length=4)
 
 
+class DiagnosticIssue(_StrictModel):
+    component: Literal["database", "secure_storage", "api_key", "server_config", "server_connection"]
+    code: Literal[
+        "local_db_unavailable", "secure_storage_unavailable", "api_key_missing",
+        "server_config_unsaved", "server_url_invalid", "server_unreachable", "server_http_error",
+    ]
+    severity: Literal["warning", "error"]
+    httpStatus: int = Field(default=None, ge=400, le=599)  # type: ignore[assignment]
+
+
+class DiagnosticsRequest(_StrictModel):
+    issues: list[DiagnosticIssue] = Field(min_length=1, max_length=8)
+
+
+class DiagnosticAction(_StrictModel):
+    step: str = Field(min_length=1, max_length=180)
+    priority: Literal["low", "medium", "high"]
+
+
+class DiagnosticsAnalysis(_StrictModel):
+    summary: str = Field(min_length=1, max_length=360)
+    actions: list[DiagnosticAction] = Field(min_length=1, max_length=4)
+
+
 class WorkerConfigurationError(Exception):
     """Raised when a Google API key is not configured on the server."""
 
@@ -126,6 +150,56 @@ def analyze_report(
         raise WorkerProviderError(type(exc).__name__) from None
 
 
+def analyze_diagnostics(
+    payload: dict[str, object],
+    *,
+    client: object | None = None,
+    model: str | None = None,
+) -> dict[str, object]:
+    """Analyze only allowlisted diagnostic identifiers and HTTP status codes."""
+    diagnostics = DiagnosticsRequest.model_validate(payload)
+    if client is None:
+        api_key = os.environ.get("GOOGLE_API_KEY", "").strip()
+        if not api_key:
+            raise WorkerConfigurationError("Gemini API key is not configured")
+        client = genai.Client(enterprise=True, api_key=api_key)
+    diagnostic_json = json.dumps(
+        diagnostics.model_dump(mode="json", exclude_none=True),
+        ensure_ascii=False, separators=(",", ":"),
+    )
+    system_instruction = (
+        "أنت مساعد تشخيص تقني باللغة العربية. استدل فقط من المعرّفات الثابتة وحالة HTTP المقدمة؛ "
+        "وضح أن الاستنتاج غير مؤكد عندما لا تكفي المعطيات. اقترح خطوات آمنة غير مدمرة فقط. "
+        "لا تطلب أو تكرر أي أسرار أو بيانات عميل أو مالية، ولا تنفذ إصلاحات تلقائية. "
+        "أعد ملخصًا من 1 إلى 360 حرفًا و1 إلى 4 خطوات عملية، مع أولوية لكل خطوة."
+    )
+    try:
+        response = client.models.generate_content(  # type: ignore[attr-defined]
+            model=model or MODEL_ID,
+            contents=f"معرّفات التشخيص الثابتة (JSON):\n{diagnostic_json}",
+            config=types.GenerateContentConfig(
+                system_instruction=system_instruction,
+                response_mime_type="application/json",
+                response_schema=DiagnosticsAnalysis,
+                max_output_tokens=1024,
+                temperature=0.2,
+            ),
+        )
+        parsed = getattr(response, "parsed", None)
+        if isinstance(parsed, DiagnosticsAnalysis):
+            analysis = parsed
+        else:
+            text = getattr(response, "text", None)
+            if not isinstance(text, str) or not text.strip():
+                raise WorkerProviderError("Gemini returned no structured content")
+            analysis = DiagnosticsAnalysis.model_validate_json(text)
+        return analysis.model_dump(mode="json")
+    except (ValidationError, WorkerProviderError):
+        raise
+    except Exception as exc:
+        raise WorkerProviderError(type(exc).__name__) from None
+
+
 def _send_json(handler: BaseHTTPRequestHandler, status: int, body: dict[str, object]) -> None:
     raw = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     handler.send_response(status)
@@ -146,9 +220,14 @@ class WorkerHandler(BaseHTTPRequestHandler):
             _send_json(self, 404, {"error": "not_found"})
 
     def do_POST(self) -> None:  # noqa: N802 - stdlib handler API
-        if self.path != "/analyze":
+        route_config = {
+            "/analyze": (ReportRequest, analyze_report, "invalid_report_metrics"),
+            "/analyze-diagnostics": (DiagnosticsRequest, analyze_diagnostics, "invalid_diagnostics"),
+        }.get(self.path)
+        if route_config is None:
             _send_json(self, 404, {"error": "not_found"})
             return
+        request_model, analyzer, invalid_error = route_config
         try:
             length = int(self.headers.get("Content-Length", "-1"))
         except ValueError:
@@ -164,15 +243,15 @@ class WorkerHandler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(length).decode("utf-8"))
             if not isinstance(body, dict):
                 raise ValueError("JSON object required")
-            payload = ReportRequest.model_validate(body).model_dump(mode="json")
+            payload = request_model.model_validate(body).model_dump(mode="json", exclude_none=True)
         except (UnicodeDecodeError, json.JSONDecodeError, ValueError, ValidationError):
-            _send_json(self, 400, {"error": "invalid_report_metrics"})
+            _send_json(self, 400, {"error": invalid_error})
             return
         if not _PROVIDER_SLOTS.acquire(blocking=False):
             _send_json(self, 429, {"error": "analysis_busy"})
             return
         try:
-            result = analyze_report(payload)
+            result = analyzer(payload)
             _send_json(self, 200, result)
         except WorkerConfigurationError:
             _send_json(self, 503, {"error": "gemini_not_configured"})

@@ -100,6 +100,7 @@ Future<void> main(List<String> args) async {
       db: db,
       apiKeyHash: hashToken(apiKey),
       reportAnalyzer: reportAnalysisClient?.analyze,
+      diagnosticAnalyzer: reportAnalysisClient?.analyzeDiagnostics,
       aiMaxRequestsPerHour: aiLimit,
       allowedOrigins: allowedOrigins,
     );

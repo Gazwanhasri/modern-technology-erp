@@ -8,6 +8,7 @@ import '../../app/theme_controller.dart';
 import '../../data/app_database.dart';
 import '../../data/backup_encryption_service.dart';
 import '../../data/backup_service.dart';
+import '../../data/diagnostic_analysis_service.dart';
 import '../../sync/sync_client.dart';
 
 /// صفحة الإعدادات: المظهر، المزامنة مع الخادم، النسخ الاحتياطي، والأمان.
@@ -41,6 +42,9 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _autoSync = false;
   bool _busy = false;
   String? _status;
+  List<_DiagnosticFinding>? _diagnosticFindings;
+  DiagnosticAnalysis? _diagnosticAnalysis;
+  String? _diagnosticAnalysisError;
 
   @override
   void initState() {
@@ -184,6 +188,228 @@ class _SettingsPageState extends State<SettingsPage> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  Future<void> _runDiagnostics() async {
+    setState(() {
+      _busy = true;
+      _diagnosticAnalysis = null;
+      _diagnosticAnalysisError = null;
+    });
+    final findings = <_DiagnosticFinding>[];
+    final settings = widget.syncSettings;
+    try {
+      try {
+        await widget.database.customSelect('SELECT 1').getSingle();
+        findings.add(
+          const _DiagnosticFinding(
+            level: _DiagnosticLevel.success,
+            title: 'قاعدة البيانات المحلية',
+            detail: 'تعمل. نجح اختبار قراءة فقط دون قراءة سجلات ERP.',
+          ),
+        );
+      } catch (_) {
+        findings.add(
+          const _DiagnosticFinding(
+            level: _DiagnosticLevel.error,
+            title: 'قاعدة البيانات المحلية',
+            detail: 'تعذر فتح قاعدة البيانات. أعد تشغيل التطبيق، وأنشئ نسخة احتياطية قبل أي إجراء إصلاحي.',
+            issue: DiagnosticIssue(
+              component: DiagnosticComponent.database,
+              code: DiagnosticCode.localDatabaseUnavailable,
+              severity: DiagnosticSeverity.error,
+            ),
+          ),
+        );
+      }
+
+      findings.add(
+        settings.secureStorageAvailable
+            ? const _DiagnosticFinding(
+                level: _DiagnosticLevel.success,
+                title: 'التخزين الآمن',
+                detail: 'متاح على هذا الجهاز؛ لم تُقرأ قيمة المفتاح للتقرير.',
+              )
+            : const _DiagnosticFinding(
+                level: _DiagnosticLevel.warning,
+                title: 'التخزين الآمن',
+                detail: 'غير متاح حاليًا؛ تحقق من إعدادات الجهاز أو HTTPS قبل حفظ مفتاح API.',
+                issue: DiagnosticIssue(
+                  component: DiagnosticComponent.secureStorage,
+                  code: DiagnosticCode.secureStorageUnavailable,
+                  severity: DiagnosticSeverity.warning,
+                ),
+              ),
+      );
+      findings.add(
+        settings.apiKey.isNotEmpty
+            ? const _DiagnosticFinding(
+                level: _DiagnosticLevel.success,
+                title: 'مفتاح API',
+                detail: 'موجود على الجهاز؛ لم يُعرض أو يُرسل في فحص التشخيص.',
+              )
+            : const _DiagnosticFinding(
+                level: _DiagnosticLevel.warning,
+                title: 'مفتاح API',
+                detail: 'غير مضبوط. فحص /health لا يحتاج المفتاح ولا يتحقق من صلاحيته.',
+                issue: DiagnosticIssue(
+                  component: DiagnosticComponent.apiKey,
+                  code: DiagnosticCode.apiKeyMissing,
+                  severity: DiagnosticSeverity.warning,
+                ),
+              ),
+      );
+
+      if (_baseUrl.text.trim() != settings.baseUrl) {
+        findings.add(
+          const _DiagnosticFinding(
+            level: _DiagnosticLevel.warning,
+            title: 'إعدادات الخادم',
+            detail: 'يوجد عنوان غير محفوظ؛ احفظ الإعدادات ثم أعد تشغيل الفحص.',
+            issue: DiagnosticIssue(
+              component: DiagnosticComponent.serverConfig,
+              code: DiagnosticCode.serverConfigUnsaved,
+              severity: DiagnosticSeverity.warning,
+            ),
+          ),
+        );
+      } else if (settings.normalizedBaseUrl == null) {
+        findings.add(
+          const _DiagnosticFinding(
+            level: _DiagnosticLevel.warning,
+            title: 'إعدادات الخادم',
+            detail: 'أدخل عنوان HTTPS صالحًا ثم احفظه لإجراء فحص الخادم.',
+            issue: DiagnosticIssue(
+              component: DiagnosticComponent.serverConfig,
+              code: DiagnosticCode.serverUrlInvalid,
+              severity: DiagnosticSeverity.warning,
+            ),
+          ),
+        );
+      } else {
+        findings.add(
+          const _DiagnosticFinding(
+            level: _DiagnosticLevel.success,
+            title: 'إعدادات الخادم',
+            detail: 'عنوان HTTPS صالح. لا تُعرض قيمة العنوان في تقرير التشخيص.',
+          ),
+        );
+        final client = SyncClient(settings);
+        try {
+          final health = await client.checkServerHealth();
+          findings.add(
+            _DiagnosticFinding(
+              level: health.ok
+                  ? _DiagnosticLevel.success
+                  : _DiagnosticLevel.error,
+              title: 'وصول الخادم',
+              detail: health.ok
+                  ? 'استجاب /health (HTTP ${health.statusCode ?? 200}). هذا لا يؤكد صلاحية المفتاح أو جاهزية المزامنة.'
+                  : '${health.message}. راجع عنوان الخادم وحالة تشغيله.',
+              issue: _issueForHealth(health),
+            ),
+          );
+        } finally {
+          client.close();
+        }
+      }
+    } catch (_) {
+      findings.add(
+        const _DiagnosticFinding(
+          level: _DiagnosticLevel.error,
+          title: 'إكمال الفحص',
+          detail:
+              'تعذر إكمال جميع الفحوص؛ أعد المحاولة. لم تُعرض تفاصيل داخلية.',
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _diagnosticFindings = List.unmodifiable(findings);
+          _busy = false;
+        });
+      }
+    }
+  }
+
+  DiagnosticIssue? _issueForHealth(SyncHealth health) {
+    if (health.ok) return null;
+    final status = health.statusCode;
+    if (status != null && status >= 400 && status <= 599) {
+      return DiagnosticIssue(
+        component: DiagnosticComponent.serverConnection,
+        code: DiagnosticCode.serverHttpError,
+        severity: DiagnosticSeverity.error,
+        httpStatus: status,
+      );
+    }
+    return const DiagnosticIssue(
+      component: DiagnosticComponent.serverConnection,
+      code: DiagnosticCode.serverUnreachable,
+      severity: DiagnosticSeverity.error,
+    );
+  }
+
+  Future<void> _analyzeDiagnosticsWithGemini() async {
+    final findings = _diagnosticFindings;
+    if (findings == null || !_canSendDiagnosticAnalysis) return;
+    final issues = findings
+        .map((finding) => finding.issue)
+        .whereType<DiagnosticIssue>()
+        .toList(growable: false);
+    if (issues.isEmpty) return;
+
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('تحليل آمن باستخدام Gemini'),
+        content: const Text(
+          'سيُرسل إلى خادمك ثم Gemini عدد قليل من أكواد التشخيص الثابتة، مثل نوع الفحص ورمز HTTP عند وجوده. لن تُرسل رسائل الأخطاء أو عناوين الخادم أو مفاتيح API أو أسماء أو بيانات ERP. لن يبدأ التحليل إلا بعد موافقتك هنا.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('موافقة وتحليل'),
+          ),
+        ],
+      ),
+    );
+    if (accepted != true || !mounted) return;
+
+    final service = DiagnosticAnalysisService(widget.syncSettings);
+    setState(() {
+      _busy = true;
+      _diagnosticAnalysis = null;
+      _diagnosticAnalysisError = null;
+    });
+    try {
+      final analysis = await service.analyze(issues);
+      if (mounted) setState(() => _diagnosticAnalysis = analysis);
+    } on DiagnosticAnalysisException catch (error) {
+      if (mounted) setState(() => _diagnosticAnalysisError = error.message);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _diagnosticAnalysisError =
+              'تعذر إكمال التحليل؛ لم تُعرض تفاصيل داخلية.',
+        );
+      }
+    } finally {
+      service.close();
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  bool get _canSendDiagnosticAnalysis {
+    final settings = widget.syncSettings;
+    return settings.isConfigured && _baseUrl.text.trim() == settings.baseUrl;
+  }
+
+  bool get _hasDiagnosticIssues =>
+      _diagnosticFindings?.any((finding) => finding.issue != null) ?? false;
 
   Future<void> _exportBackup() async {
     final password = await _askBackupPassword(exporting: true);
@@ -478,6 +704,122 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
             const SizedBox(height: 24),
+            Text('تشخيص النظام', style: text.titleLarge),
+            const SizedBox(height: 8),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'فحوص بسيطة لقاعدة البيانات المحلية والتخزين وإعدادات الخادم.',
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'عند التشغيل يُرسل طلب /health فقط؛ لا يُرسل مفتاح API أو بيانات ERP، ولا تُرسل النتائج لأي جهة.',
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : _runDiagnostics,
+                      icon: const Icon(Icons.health_and_safety_outlined),
+                      label: const Text('تشغيل الفحوص'),
+                    ),
+                    if (_diagnosticFindings == null)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 8),
+                        child: Text('لم يتم تشغيل أي فحص بعد.'),
+                      )
+                    else ...[
+                      const Divider(height: 24),
+                      for (final finding in _diagnosticFindings!)
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(
+                            switch (finding.level) {
+                              _DiagnosticLevel.success =>
+                                Icons.check_circle_outline,
+                              _DiagnosticLevel.warning =>
+                                Icons.warning_amber_outlined,
+                              _DiagnosticLevel.error => Icons.error_outline,
+                            },
+                            color: switch (finding.level) {
+                              _DiagnosticLevel.success => Theme.of(
+                                context,
+                              ).colorScheme.primary,
+                              _DiagnosticLevel.warning => Theme.of(
+                                context,
+                              ).colorScheme.tertiary,
+                              _DiagnosticLevel.error => Theme.of(
+                                context,
+                              ).colorScheme.error,
+                            },
+                          ),
+                          title: Text(finding.title),
+                          subtitle: Text(finding.detail),
+                        ),
+                      if (_hasDiagnosticIssues) ...[
+                        const Divider(height: 24),
+                        const Text(
+                          'يمكن طلب تفسير إضافي من Gemini. لا يعمل تلقائيًا، ويتطلب تأكيدك في الخطوة التالية.',
+                        ),
+                        const SizedBox(height: 8),
+                        FilledButton.icon(
+                          onPressed: _busy || !_canSendDiagnosticAnalysis
+                              ? null
+                              : _analyzeDiagnosticsWithGemini,
+                          icon: const Icon(Icons.auto_awesome_outlined),
+                          label: const Text(
+                            'تحليل الرموز المنقحة بواسطة Gemini',
+                          ),
+                        ),
+                        if (!_canSendDiagnosticAnalysis)
+                          const Text(
+                            'احفظ عنوان HTTPS ومفتاح API أولًا لاستخدام خدمة التحليل على الخادم.',
+                          ),
+                      ] else ...[
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: Text('لا توجد مؤشرات تحذير أو خطأ لتحليلها.'),
+                        ),
+                      ],
+                      if (_diagnosticAnalysisError != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(
+                            _diagnosticAnalysisError!,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                        ),
+                      if (_diagnosticAnalysis case final analysis?) ...[
+                        const Divider(height: 24),
+                        Text(
+                          'ملخص Gemini',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(analysis.summary),
+                        for (final action in analysis.actions)
+                          ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.arrow_forward_outlined),
+                            title: Text(action.step),
+                            subtitle: Text('الأولوية: ${action.priority}'),
+                          ),
+                        const Text(
+                          'اقتراح آلي غير مؤكد؛ راجع الإعدادات يدويًا. لا ينفذ التطبيق إصلاحًا تلقائيًا.',
+                        ),
+                      ],
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
             Text('النسخ الاحتياطي', style: text.titleLarge),
             const SizedBox(height: 8),
             Card(
@@ -547,4 +889,20 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     );
   }
+}
+
+enum _DiagnosticLevel { success, warning, error }
+
+class _DiagnosticFinding {
+  const _DiagnosticFinding({
+    required this.level,
+    required this.title,
+    required this.detail,
+    this.issue,
+  });
+
+  final _DiagnosticLevel level;
+  final String title;
+  final String detail;
+  final DiagnosticIssue? issue;
 }

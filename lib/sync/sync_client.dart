@@ -104,6 +104,38 @@ class SyncClient {
     if (_ownsClient) _client.close();
   }
 
+  /// فحص وصول آمن للتشخيص: طلب GET عام واحد إلى `/health` فقط.
+  /// لا يرسل مفتاح API أو بيانات ERP، ولا يعرض جسم الاستجابة أو تفاصيل الاستثناء.
+  Future<SyncHealth> checkServerHealth({
+    Duration timeout = const Duration(seconds: 6),
+  }) async {
+    final base = _settings.normalizedBaseUrl;
+    if (base == null) {
+      return const SyncHealth(
+        ok: false,
+        message: 'عنوان الخادم غير مضبوط أو غير صالح',
+      );
+    }
+    try {
+      final response = await _client
+          .get(Uri.parse('$base/health'))
+          .timeout(timeout);
+      if (response.statusCode == 200) {
+        return const SyncHealth(ok: true, message: 'الخادم متاح على /health');
+      }
+      return SyncHealth(
+        ok: false,
+        message: 'رد الخادم برمز HTTP ${response.statusCode}',
+        statusCode: response.statusCode,
+      );
+    } catch (_) {
+      return const SyncHealth(
+        ok: false,
+        message: 'تعذر الوصول إلى الخادم؛ تحقق من الشبكة وعنوان الخادم',
+      );
+    }
+  }
+
   /// التحقق من صحة الخادم والمصادقة عبر `/health` ثم قائمة العملاء.
   Future<SyncHealth> checkConnection() async {
     final base = _settings.normalizedBaseUrl;
