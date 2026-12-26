@@ -50,7 +50,7 @@ class DiagnosticIssue {
   final DiagnosticSeverity severity;
   final int? httpStatus;
 
-  Map<String, Object> toJson() {
+  Map<String, Object?> toJson() {
     final status = httpStatus;
     if (code == DiagnosticCode.serverHttpError) {
       if (status == null || status < 400 || status > 599) {
@@ -67,6 +67,7 @@ class DiagnosticIssue {
       'component': component.wireValue,
       'code': code.wireValue,
       'severity': severity.wireValue,
+      // ignore: use_null_aware_elements
       if (status != null) 'httpStatus': status,
     };
   }

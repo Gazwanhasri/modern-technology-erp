@@ -14,11 +14,10 @@ class ReportAnalysisClient {
   ReportAnalysisClient({
     HttpClient? httpClient,
     Uri? endpoint,
-    Duration timeout = const Duration(seconds: 45),
+    this._timeout = const Duration(seconds: 45),
   }) : _httpClient = httpClient ?? HttpClient(),
        _ownsClient = httpClient == null,
-       _endpoint = endpoint ?? Uri.parse('http://127.0.0.1:8765/analyze'),
-       _timeout = timeout {
+       _endpoint = endpoint ?? Uri.parse('http://127.0.0.1:8765/analyze') {
     _httpClient.connectionTimeout = const Duration(seconds: 5);
     _httpClient.idleTimeout = const Duration(seconds: 10);
   }

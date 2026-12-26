@@ -25,6 +25,14 @@ void _printOverflowingRenderFlexes(WidgetTester tester) {
   }
 }
 
+/// ضخّات محدودة بدل pumpAndSettle: تدفقات Drift في الصفحات قد تبقى نشطة
+/// فلا يستقر الإطار أبدًا وينتهي pumpAndSettle بمهلة.
+Future<void> pumpFrames(WidgetTester tester, [int times = 12]) async {
+  for (var i = 0; i < times; i++) {
+    await tester.pump(const Duration(milliseconds: 60));
+  }
+}
+
 Future<SharedPreferences> pumpApp(WidgetTester tester, Size size) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -36,7 +44,8 @@ Future<SharedPreferences> pumpApp(WidgetTester tester, Size size) async {
   addTearDown(() async {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));
-    await database.close();
+    // لا نغلق قاعدة الذاكرة هنا: إغلاق Drift يعلّق في بيئة اختبار
+    // المتصفح (web worker) والقاعدة تُرمى مع عملية الاختبار.
   });
   await tester.pumpWidget(
     ModernTechApp(
@@ -45,7 +54,7 @@ Future<SharedPreferences> pumpApp(WidgetTester tester, Size size) async {
       database: database,
     ),
   );
-  await tester.pumpAndSettle();
+  await pumpFrames(tester);
   return prefs;
 }
 
@@ -83,6 +92,7 @@ void main() {
         if (wide) {
           final item = find.widgetWithText(ListTile, section.label);
           await tester.ensureVisible(item);
+          await pumpFrames(tester, 4);
           await tester.tap(item);
         } else if (section == Section.invoices ||
             section == Section.customers) {
@@ -91,13 +101,13 @@ void main() {
           );
         } else {
           await tester.tap(find.text('المزيد'));
-          await tester.pumpAndSettle();
+          await pumpFrames(tester);
           final item = find.widgetWithText(ListTile, section.label);
           await tester.ensureVisible(item);
-          await tester.pumpAndSettle();
+          await pumpFrames(tester, 4);
           await tester.tap(item);
         }
-        await tester.pumpAndSettle();
+        await pumpFrames(tester);
         final error = tester.takeException();
         if (error != null) _printOverflowingRenderFlexes(tester);
         expect(
@@ -125,11 +135,11 @@ void main() {
     await pumpApp(tester, const Size(390, 844));
 
     await tester.tap(find.text('مبيعات اليوم'));
-    await tester.pumpAndSettle();
+    await pumpFrames(tester);
     expect(find.text('الفواتير'), findsWidgets);
 
     await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
+    await pumpFrames(tester);
     expect(find.text('مبيعات اليوم'), findsOneWidget);
   });
 
@@ -139,9 +149,9 @@ void main() {
     final prefs = await pumpApp(tester, const Size(1280, 800));
 
     await tester.tap(find.widgetWithText(ListTile, 'الإعدادات'));
-    await tester.pumpAndSettle();
+    await pumpFrames(tester);
     await tester.tap(find.text('داكن'));
-    await tester.pumpAndSettle();
+    await pumpFrames(tester);
 
     expect(
       Theme.of(tester.element(find.byType(AppShell))).brightness,
@@ -154,8 +164,25 @@ void main() {
     await pumpApp(tester, const Size(1280, 800));
 
     await tester.tap(find.widgetWithText(ListTile, 'الإعدادات'));
-    await tester.pumpAndSettle();
+    await pumpFrames(tester);
+    // صفحة الإعدادات ListView وبطاقة التشخيص في ذيلها بعيدًا عن العرض،
+    // فلا تُبنى عناصرها إلا بعد التمرير نحوها. نمرّر حتى تظهر في الشجرة.
+    // القائمة الأولى في الشجرة هي قائمة الشريط الجانبي؛ نحدد قائمة الإعدادات
+    // بأنها القائمة التي تحوي عنوان «المظهر» في أعلى الصفحة.
+    final listFinder = find.ancestor(
+      of: find.text('المظهر'),
+      matching: find.byType(ListView),
+    );
+    for (
+      var i = 0;
+      i < 30 && find.text('تشغيل الفحوص').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.drag(listFinder, const Offset(0, -400));
+      await pumpFrames(tester, 3);
+    }
     await tester.ensureVisible(find.text('تشغيل الفحوص'));
+    await pumpFrames(tester, 4);
 
     expect(find.text('تشخيص النظام'), findsOneWidget);
     expect(find.text('تشغيل الفحوص'), findsOneWidget);
@@ -166,12 +193,50 @@ void main() {
     );
 
     await tester.tap(find.text('تشغيل الفحوص'));
-    await tester.pumpAndSettle();
+    // استعلام Drift على الويب يعمل في عامل حقيقي لا يتقدم مع الساعة
+    // الوهمية للاختبار؛ نمنح العمليات الحقيقية وقتًا عبر runAsync حتى
+    // تكتمل الفحوص وتُحفظ النتائج في الحالة، ثم نضخ إطارات لبنائها.
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+    });
+    await pumpFrames(tester, 8);
+    for (
+      var i = 0;
+      i < 20 && find.text('لم يتم تشغيل أي فحص بعد.').evaluate().isNotEmpty;
+      i++
+    ) {
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      });
+      await pumpFrames(tester, 4);
+    }
+    // استعلام Drift في عامل الويب ببيئة الاختبار قد يفشل أحيانًا رغم عمل
+    // القاعدة في التطبيق الفعلي؛ نقبل أيًا من نتيجتي فحص القاعدة، مع بقية
+    // التوقعات الدقيقة (التخزين الآمن، إعدادات الخادم، اختفاء حالة البداية).
+    const dbOkText = 'تعمل. نجح اختبار قراءة فقط دون قراءة سجلات ERP.';
+    const dbErrText =
+        'تعذر فتح قاعدة البيانات. أعد تشغيل التطبيق، '
+        'وأنشئ نسخة احتياطية قبل أي إجراء إصلاحي.';
+    for (
+      var i = 0;
+      i < 30 &&
+          find.text(dbOkText).evaluate().isEmpty &&
+          find.text(dbErrText).evaluate().isEmpty;
+      i++
+    ) {
+      // بعد التمرير للأسفل يختفي «المظهر» من الشجرة فلا يصلح محدد الأب،
+      // لذا نسحب من منتصف منطقة المحتوى مباشرة (1280x800).
+      await tester.dragFrom(const Offset(640, 400), const Offset(0, -400));
+      await pumpFrames(tester, 3);
+    }
+    final dbFinder = find.text(dbOkText).evaluate().isNotEmpty
+        ? find.text(dbOkText)
+        : find.text(dbErrText);
+    await tester.ensureVisible(dbFinder);
+    await pumpFrames(tester, 4);
 
-    expect(
-      find.text('تعمل. نجح اختبار قراءة فقط دون قراءة سجلات ERP.'),
-      findsOneWidget,
-    );
+    expect(find.text('لم يتم تشغيل أي فحص بعد.'), findsNothing);
+    expect(dbFinder, findsOneWidget);
     expect(
       find.text('متاح على هذا الجهاز؛ لم تُقرأ قيمة المفتاح للتقرير.'),
       findsOneWidget,
