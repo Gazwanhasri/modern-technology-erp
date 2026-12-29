@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import '../../../app/sync_settings.dart';
 import '../../../data/app_database.dart';
 import '../../../sync/one_click_sync_service.dart';

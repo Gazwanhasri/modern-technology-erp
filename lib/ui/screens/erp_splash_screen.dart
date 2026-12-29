@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import '../animations/erp_animations.dart';
 
 class ErpSplashScreen extends StatefulWidget {
   const ErpSplashScreen({
     super.key,
     required this.nextPage,
-    this.title = 'التقنية الحديثة ERP',
-    this.subtitle = 'طاقة شمسية • كهرباء منزلية • مشاريع • صيانة',
+    this.title = 'Ø§Ù„ØªÙ‚Ù†ÙŠØ© Ø§Ù„Ø­Ø¯ÙŠØ«Ø© ERP',
+    this.subtitle = 'Ø·Ø§Ù‚Ø© Ø´Ù…Ø³ÙŠØ© â€¢ ÙƒÙ‡Ø±Ø¨Ø§Ø¡ Ù…Ù†Ø²Ù„ÙŠØ© â€¢ Ù…Ø´Ø§Ø±ÙŠØ¹ â€¢ ØµÙŠØ§Ù†Ø©',
   });
 
   final Widget nextPage;

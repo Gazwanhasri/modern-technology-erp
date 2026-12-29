@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
 class PendingCollectionItem {
   const PendingCollectionItem({
@@ -40,7 +40,7 @@ class TodayCollectionsCard extends StatelessWidget {
                 Icon(Icons.payments_outlined, color: scheme.primary),
                 const SizedBox(width: 8),
                 Text(
-                  'دفعات بانتظار التحصيل',
+                  'Ø¯ÙØ¹Ø§Øª Ø¨Ø§Ù†ØªØ¸Ø§Ø± Ø§Ù„ØªØ­ØµÙŠÙ„',
                   style: Theme.of(context).textTheme.titleMedium
                       ?.copyWith(fontWeight: FontWeight.bold),
                 ),
@@ -52,16 +52,16 @@ class TodayCollectionsCard extends StatelessWidget {
             if (items.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text('لا توجد دفعات مستحقة حالياً.'),
+                child: Text('Ù„Ø§ ØªÙˆØ¬Ø¯ Ø¯ÙØ¹Ø§Øª Ù…Ø³ØªØ­Ù‚Ø© Ø­Ø§Ù„ÙŠØ§Ù‹.'),
               )
             else
               for (final item in items.take(5))
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text('${item.customerName} • ${item.amountFormatted}'),
-                  subtitle: Text('${item.projectTitle} — ${item.stageTitle}'),
+                  title: Text('${item.customerName} â€¢ ${item.amountFormatted}'),
+                  subtitle: Text('${item.projectTitle} â€” ${item.stageTitle}'),
                   trailing: IconButton(
-                    tooltip: 'إرسال تذكير واتساب',
+                    tooltip: 'Ø¥Ø±Ø³Ø§Ù„ ØªØ°ÙƒÙŠØ± ÙˆØ§ØªØ³Ø§Ø¨',
                     icon: const Icon(Icons.chat_outlined),
                     onPressed: () => onRemindWhatsApp(item),
                   ),
