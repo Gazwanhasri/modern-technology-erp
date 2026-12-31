@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 class PendingCollectionItem {
   const PendingCollectionItem({
@@ -39,12 +39,14 @@ class TodayCollectionsCard extends StatelessWidget {
               children: [
                 Icon(Icons.payments_outlined, color: scheme.primary),
                 const SizedBox(width: 8),
-                Text(
-                  'Ø¯ÙØ¹Ø§Øª Ø¨Ø§Ù†ØªØ¸Ø§Ø± Ø§Ù„ØªØ­ØµÙŠÙ„',
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.bold),
+                Expanded(
+                  child: Text(
+                    'دفعات بانتظار التحصيل',
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.bold),
+                  ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 Chip(label: Text('${items.length}')),
               ],
             ),
@@ -52,16 +54,16 @@ class TodayCollectionsCard extends StatelessWidget {
             if (items.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text('Ù„Ø§ ØªÙˆØ¬Ø¯ Ø¯ÙØ¹Ø§Øª Ù…Ø³ØªØ­Ù‚Ø© Ø­Ø§Ù„ÙŠØ§Ù‹.'),
+                child: Text('لا توجد دفعات مستحقة حالياً.'),
               )
             else
               for (final item in items.take(5))
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text('${item.customerName} â€¢ ${item.amountFormatted}'),
-                  subtitle: Text('${item.projectTitle} â€” ${item.stageTitle}'),
+                  title: Text('${item.customerName} • ${item.amountFormatted}'),
+                  subtitle: Text('${item.projectTitle} — ${item.stageTitle}'),
                   trailing: IconButton(
-                    tooltip: 'Ø¥Ø±Ø³Ø§Ù„ ØªØ°ÙƒÙŠØ± ÙˆØ§ØªØ³Ø§Ø¨',
+                    tooltip: 'إرسال تذكير واتساب',
                     icon: const Icon(Icons.chat_outlined),
                     onPressed: () => onRemindWhatsApp(item),
                   ),

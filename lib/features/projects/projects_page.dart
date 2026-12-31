@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/currency/currency_service.dart';
 import '../../core/money.dart';
 import '../../core/validators.dart' as v;
 import '../../data/app_database.dart';
@@ -8,6 +9,10 @@ import '../../data/operations_repository.dart';
 import '../../data/operations_tables.dart';
 import '../../data/parties_repository.dart';
 import '../../shared/entity_list.dart';
+import 'screens/project_milestones_page.dart';
+import 'screens/project_quotes_page.dart';
+import 'screens/solar_packages_page.dart';
+import 'screens/solar_warranties_page.dart';
 
 String fmtDate(DateTime d) =>
     '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
@@ -27,11 +32,13 @@ class ProjectsPage extends StatelessWidget {
     required this.projects,
     required this.customers,
     required this.invoices,
+    this.database,
   });
 
   final ProjectsRepository projects;
   final CustomersRepository customers;
   final InvoicesRepository invoices;
+  final AppDatabase? database;
 
   Future<void> _showForm(BuildContext context, {Project? existing}) async {
     await showModalBottomSheet<void>(
@@ -63,8 +70,22 @@ class ProjectsPage extends StatelessWidget {
         invoices: invoices,
         projectId: project.id,
         onEdit: () => _showForm(context, existing: project),
+        database: database,
       ),
     );
+  }
+
+  Future<void> _openSolarTool(BuildContext context, String action) async {
+    final db = database;
+    if (db == null) return;
+    final rate = await CurrencyService.loadRate();
+    if (!context.mounted) return;
+    final Widget page = switch (action) {
+      'packages' => SolarPackagesPage(database: db, rateLbpPerUsd: rate),
+      'quotes' => ProjectQuotesPage(database: db, rateLbpPerUsd: rate),
+      _ => SolarWarrantiesPage(database: db),
+    };
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
   }
 
   Future<void> _confirmArchive(BuildContext context, Project p) async {
@@ -102,6 +123,38 @@ class ProjectsPage extends StatelessWidget {
       emptyMessage: 'أضف أول مشروع لمتابعة التنفيذ والتكاليف.',
       onAdd: () => _showForm(context),
       trailingActions: [
+        if (database != null)
+          PopupMenuButton<String>(
+            tooltip: 'أدوات الطاقة الشمسية',
+            icon: const Icon(Icons.wb_sunny_outlined),
+            onSelected: (value) => _openSolarTool(context, value),
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'packages',
+                child: ListTile(
+                  dense: true,
+                  leading: Icon(Icons.solar_power_outlined),
+                  title: Text('الباقات الجاهزة'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'quotes',
+                child: ListTile(
+                  dense: true,
+                  leading: Icon(Icons.request_quote_outlined),
+                  title: Text('عروض الأسعار'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'warranties',
+                child: ListTile(
+                  dense: true,
+                  leading: Icon(Icons.verified_user_outlined),
+                  title: Text('بطاقات الكفالة'),
+                ),
+              ),
+            ],
+          ),
         IconButton(
           tooltip: 'الأرشيف',
           icon: const Icon(Icons.archive_outlined),
@@ -382,12 +435,30 @@ class ProjectDetailsSheet extends StatelessWidget {
     required this.invoices,
     required this.projectId,
     required this.onEdit,
+    this.database,
   });
 
   final ProjectsRepository projects;
   final InvoicesRepository invoices;
   final String projectId;
   final VoidCallback onEdit;
+  final AppDatabase? database;
+
+  Future<void> _openMilestones(BuildContext context) async {
+    final db = database;
+    if (db == null) return;
+    final rate = await CurrencyService.loadRate();
+    if (!context.mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProjectMilestonesPage(
+          database: db,
+          projectId: projectId,
+          rateLbpPerUsd: rate,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -414,6 +485,12 @@ class ProjectDetailsSheet extends StatelessWidget {
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                     ),
+                    if (database != null)
+                      IconButton(
+                        tooltip: 'مراحل الدفع',
+                        icon: const Icon(Icons.payments_outlined),
+                        onPressed: () => _openMilestones(context),
+                      ),
                     IconButton(
                       tooltip: 'تحرير',
                       icon: const Icon(Icons.edit_outlined),

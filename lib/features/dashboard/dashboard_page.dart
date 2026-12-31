@@ -8,6 +8,7 @@ import '../../data/accounting_repository.dart';
 import '../../data/app_database.dart';
 import '../../data/invoices_repository.dart';
 import '../../shared/empty_state.dart';
+import 'widgets/today_collections_card.dart';
 
 typedef _Kpi = (String, IconData, Section, String);
 
@@ -349,6 +350,23 @@ class DashboardPage extends StatelessWidget {
                               ],
                             ),
                     ),
+                  ),
+                  const SizedBox(height: gap),
+                  TodayCollectionsCard(
+                    items: [
+                      for (final r in rows)
+                        if (r.kind == 'sale' && r.paidMinor < r.totalMinor)
+                          PendingCollectionItem(
+                            customerName: r.partyName,
+                            phoneE164: '',
+                            projectTitle: 'فاتورة ${r.number}',
+                            stageTitle: 'متبقي للتحصيل',
+                            amountFormatted: formatMoney(
+                              r.totalMinor - r.paidMinor,
+                            ),
+                          ),
+                    ],
+                    onRemindWhatsApp: (_) => onOpen(Section.whatsapp),
                   ),
                   const SizedBox(height: gap),
                   Card(

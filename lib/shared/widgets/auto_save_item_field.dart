@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 class QuickItemSuggestion {
   const QuickItemSuggestion({
@@ -18,7 +18,7 @@ class AutoSaveItemField extends StatelessWidget {
     required this.items,
     required this.onSelectedOrCreated,
     required this.findOrCreate,
-    this.label = 'Ø§Ø³Ù… Ø§Ù„ØµÙ†Ù / Ø§Ù„Ø®Ø¯Ù…Ø©',
+    this.label = 'اسم الصنف / الخدمة',
   });
 
   final List<QuickItemSuggestion> items;
@@ -43,9 +43,9 @@ class AutoSaveItemField extends StatelessWidget {
           textInputAction: TextInputAction.done,
           decoration: InputDecoration(
             labelText: label,
-            hintText: 'Ø§ÙƒØªØ¨ Ù…Ø«Ù„Ø§Ù‹: Ø¥Ù†ÙØ±ØªØ± 5.5kW Ø£Ùˆ Ù‚Ø§Ø·Ø¹ 63A',
+            hintText: 'اكتب مثلاً: إنفرتر 5.5kW أو قاطع 63A',
             suffixIcon: IconButton(
-              tooltip: 'Ø¥Ø¶Ø§ÙØ© / Ø­ÙØ¸ ØªÙ„Ù‚Ø§Ø¦ÙŠ',
+              tooltip: 'إضافة / حفظ تلقائي',
               icon: const Icon(Icons.add_circle_outline),
               onPressed: () async {
                 final name = controller.text.trim();

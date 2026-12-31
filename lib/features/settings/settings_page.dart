@@ -1,17 +1,18 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/sync_settings.dart';
 import '../../app/theme_controller.dart';
+import '../../core/currency/currency_service.dart';
 import '../../data/app_database.dart';
 import '../../data/backup_encryption_service.dart';
 import '../../data/backup_service.dart';
 import '../../sync/sync_client.dart';
 import 'widgets/one_click_sync_button.dart';
 
-/// صفحة الإعدادات: المظهر، المزامنة مع الخادم، النسخ الاحتياطي، والأمان.
+/// صفحة الإعدادات: المظهر، العملة، المزامنة مع الخادم، النسخ الاحتياطي، والأمان.
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
     super.key,
@@ -39,6 +40,9 @@ class _SettingsPageState extends State<SettingsPage> {
     text: widget.syncSettings.baseUrl,
   );
   late final _apiKey = TextEditingController(text: widget.syncSettings.apiKey);
+  final _rateCtrl = TextEditingController(
+    text: '${CurrencyService.defaultRateLbpPerUsd}',
+  );
   bool _autoSync = false;
   bool _busy = false;
   String? _status;
@@ -49,6 +53,22 @@ class _SettingsPageState extends State<SettingsPage> {
     _autoSync = widget.syncSettings.autoSync;
     _status = widget.syncSettings.lastSyncMessage;
     widget.syncSettings.addListener(_syncStatusChanged);
+    _loadRate();
+  }
+
+  Future<void> _loadRate() async {
+    final rate = await CurrencyService.loadRate();
+    if (mounted) _rateCtrl.text = '$rate';
+  }
+
+  Future<void> _saveRate() async {
+    final parsed = int.tryParse(_rateCtrl.text.trim().replaceAll(',', ''));
+    if (parsed == null || parsed <= 0) {
+      _setStatus('أدخل سعر صرف صحيحًا أكبر من صفر.');
+      return;
+    }
+    await CurrencyService.saveRate(parsed);
+    _setStatus('حُفظ سعر الصرف: ${CurrencyService.formatLbp(parsed)} / \$1');
   }
 
   void _syncStatusChanged() {
@@ -62,6 +82,7 @@ class _SettingsPageState extends State<SettingsPage> {
     widget.syncSettings.removeListener(_syncStatusChanged);
     _baseUrl.dispose();
     _apiKey.dispose();
+    _rateCtrl.dispose();
     super.dispose();
   }
 
@@ -395,6 +416,37 @@ class _SettingsPageState extends State<SettingsPage> {
                             : null,
                         onTap: () => widget.theme.set(mode),
                       ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text('العملة وسعر الصرف', style: text.titleLarge),
+            const SizedBox(height: 8),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: _rateCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'سعر صرف الدولار (ل.ل / \$1)',
+                        hintText: '89500',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: FilledButton.icon(
+                        onPressed: _saveRate,
+                        icon: const Icon(Icons.currency_exchange_outlined),
+                        label: const Text('حفظ سعر الصرف'),
+                      ),
+                    ),
                   ],
                 ),
               ),

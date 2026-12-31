@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../app/sync_settings.dart';
 import '../../../data/app_database.dart';
 import '../../../sync/one_click_sync_service.dart';
@@ -25,13 +25,13 @@ class OneClickSyncButton extends StatefulWidget {
 
 class _OneClickSyncButtonState extends State<OneClickSyncButton> {
   bool _running = false;
-  String _label = 'Ù…Ø²Ø§Ù…Ù†Ø© Ø§Ù„Ø¢Ù†';
+  String _label = 'مزامنة الآن';
 
   Future<void> _run() async {
     if (_running) return;
     setState(() {
       _running = true;
-      _label = 'Ø¬Ø§Ø±ÙŠ Ø§Ù„ØªØ­Ø¶ÙŠØ±...';
+      _label = 'جاري التحضير...';
     });
 
     final service = OneClickSyncService(
@@ -55,20 +55,20 @@ class _OneClickSyncButtonState extends State<OneClickSyncButton> {
           final approved = await showDialog<bool>(
             context: context,
             builder: (ctx) => AlertDialog(
-              title: const Text('Ø£ÙˆÙ„ Ù…Ø²Ø§Ù…Ù†Ø© Ù…Ø¹ Ø§Ù„Ø®Ø§Ø¯Ù…'),
+              title: const Text('أول مزامنة مع الخادم'),
               content: Text(
-                'Ø§Ù„Ø®Ø§Ø¯Ù… ÙŠØ­ØªÙˆÙŠ Ø¨ÙŠØ§Ù†Ø§Øª Ø­Ø§Ù„ÙŠØ© (revision $rev). '
-                'Ø³ØªÙØ¯Ù…Ø¬ Ù…Ø¹ Ù‡Ø°Ø§ Ø§Ù„Ø¬Ù‡Ø§Ø² Ø£ÙˆÙ„Ø§Ù‹ Ø¯ÙˆÙ† Ø­Ø°Ù Ø§Ù„Ø³Ø¬Ù„Ø§Øª Ø§Ù„Ù…Ø­Ù„ÙŠØ©ØŒ Ø«Ù… ØªÙØ±ÙØ¹ '
-                'Ø¨ÙŠØ§Ù†Ø§Øª Ø§Ù„Ø¬Ù‡Ø§Ø² Ø§Ù„Ù…ÙˆØ­Ù‘Ø¯Ø©. Ù…ØªØ§Ø¨Ø¹Ø©ØŸ',
+                'الخادم يحتوي بيانات حالية (revision $rev). '
+                'ستُدمج مع هذا الجهاز أولاً دون حذف السجلات المحلية، ثم تُرفع '
+                'بيانات الجهاز الموحّدة. متابعة؟',
               ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('Ø¥Ù„ØºØ§Ø¡'),
+                  child: const Text('إلغاء'),
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('Ø¨Ø¯Ø¡ Ø§Ù„Ù…Ø²Ø§Ù…Ù†Ø©'),
+                  child: const Text('بدء المزامنة'),
                 ),
               ],
             ),
@@ -79,7 +79,7 @@ class _OneClickSyncButtonState extends State<OneClickSyncButton> {
 
       final message = result.cancelled
           ? result.summary
-          : 'ØªÙ…Øª Ø§Ù„Ù…Ø²Ø§Ù…Ù†Ø© Ø¨Ù†Ø¬Ø§Ø­: ${result.summary}';
+          : 'تمت المزامنة بنجاح: ${result.summary}';
       widget.onStatus?.call(message);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -87,7 +87,7 @@ class _OneClickSyncButtonState extends State<OneClickSyncButton> {
         );
       }
     } catch (e) {
-      final message = 'ØªØ¹Ø°Ø±Øª Ø§Ù„Ù…Ø²Ø§Ù…Ù†Ø©: $e';
+      final message = 'تعذرت المزامنة: $e';
       widget.onStatus?.call(message);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -99,7 +99,7 @@ class _OneClickSyncButtonState extends State<OneClickSyncButton> {
       if (mounted) {
         setState(() {
           _running = false;
-          _label = 'Ù…Ø²Ø§Ù…Ù†Ø© Ø§Ù„Ø¢Ù†';
+          _label = 'مزامنة الآن';
         });
       }
     }

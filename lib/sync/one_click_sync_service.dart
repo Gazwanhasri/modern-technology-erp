@@ -1,4 +1,4 @@
-﻿import '../app/sync_settings.dart';
+import '../app/sync_settings.dart';
 import '../data/backup_service.dart';
 import '../data/app_database.dart';
 import 'sync_client.dart';
@@ -23,16 +23,16 @@ class OneClickSyncResult {
   final bool cancelled;
 
   String get summary {
-    if (cancelled) return 'Ø£ÙÙ„ØºÙŠØª Ø§Ù„Ù…Ø²Ø§Ù…Ù†Ø© Ø¯ÙˆÙ† ØªØ¹Ø¯ÙŠÙ„ Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª Ø§Ù„Ù…Ø­Ù„ÙŠØ©';
+    if (cancelled) return 'أُلغيت المزامنة دون تعديل البيانات المحلية';
     final parts = <String>[];
-    if (pulledRows > 0) parts.add('Ø¯ÙÙ…Ø¬ $pulledRows ØµÙØ§Ù‹ Ù…Ù† Ø§Ù„Ø®Ø§Ø¯Ù…');
-    if (conflictRetried) parts.add('Ø­ÙÙ„Ù‘ ØªØ¹Ø§Ø±Ø¶ revision ØªÙ„Ù‚Ø§Ø¦ÙŠØ§Ù‹');
-    parts.add('Ø±ÙÙØ¹ $pushedRows ØµÙØ§Ù‹ Ø¥Ù„Ù‰ Ø§Ù„Ø®Ø§Ø¯Ù…');
+    if (pulledRows > 0) parts.add('دُمج $pulledRows صفاً من الخادم');
+    if (conflictRetried) parts.add('حُلّ تعارض revision تلقائياً');
+    parts.add('رُفع $pushedRows صفاً إلى الخادم');
     parts.add('revision $serverRevision');
     if (!baselineSaved) {
-      parts.add('ØªÙ†Ø¨ÙŠÙ‡: ØªØºÙŠØ±Øª Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª Ø§Ù„Ø®Ø§Ø¯Ù… ÙÙ„Ù… ÙŠÙØ­ÙØ¸ baseline');
+      parts.add('تنبيه: تغيرت إعدادات الخادم فلم يُحفظ baseline');
     }
-    return parts.join(' â€¢ ');
+    return parts.join(' • ');
   }
 }
 
@@ -68,7 +68,7 @@ class OneClickSyncService {
   void _ensureTargetUnchanged(String expectedIdentity) {
     if (syncSettings.connectionIdentity != expectedIdentity) {
       throw StateError(
-        'ØªØºÙŠØ±Øª Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª Ø§Ù„Ø®Ø§Ø¯Ù… Ø£Ø«Ù†Ø§Ø¡ Ø§Ù„Ù…Ø²Ø§Ù…Ù†Ø©Ø› Ø£ÙˆÙ‚ÙØª Ø§Ù„Ø¹Ù…Ù„ÙŠØ© Ù„Ø­Ù…Ø§ÙŠØ© Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª',
+        'تغيرت إعدادات الخادم أثناء المزامنة؛ أوقفت العملية لحماية البيانات',
       );
     }
   }
@@ -79,7 +79,7 @@ class OneClickSyncService {
   }) {
     final existing = _activeSync;
     if (existing != null) {
-      throw StateError('Ù‡Ù†Ø§Ùƒ Ø¹Ù…Ù„ÙŠØ© Ù…Ø²Ø§Ù…Ù†Ø© Ø¬Ø§Ø±ÙŠØ© Ø¨Ø§Ù„ÙØ¹Ù„ØŒ Ø§Ù†ØªØ¸Ø± Ø§ÙƒØªÙ…Ø§Ù„Ù‡Ø§');
+      throw StateError('هناك عملية مزامنة جارية بالفعل، انتظر اكتمالها');
     }
 
     final future = _runProtected(
@@ -101,12 +101,12 @@ class OneClickSyncService {
     final expectedIdentity = syncSettings.connectionIdentity;
     final backupService = BackupService(database);
 
-    onProgress?.call(SyncStep.checking, 'Ø¬Ø§Ø±ÙŠ ÙØ­Øµ Ø§Ù„Ø§ØªØµØ§Ù„...');
+    onProgress?.call(SyncStep.checking, 'جاري فحص الاتصال...');
     final health = await _client.checkConnection();
     if (!health.ok) throw StateError(health.message);
     _ensureTargetUnchanged(expectedIdentity);
 
-    onProgress?.call(SyncStep.status, 'Ø¬Ø§Ø±ÙŠ Ù…Ù‚Ø§Ø±Ù†Ø© Ù†Ø³Ø®Ø© Ø§Ù„Ø®Ø§Ø¯Ù…...');
+    onProgress?.call(SyncStep.status, 'جاري مقارنة نسخة الخادم...');
     final status = await _client.fetchStatus();
     _ensureTargetUnchanged(expectedIdentity);
 
@@ -136,7 +136,7 @@ class OneClickSyncService {
         expectedIdentity: expectedIdentity,
         onProgress: onProgress,
         step: SyncStep.pulling,
-        message: 'Ø¬Ø§Ø±ÙŠ ØªÙ†Ø²ÙŠÙ„ ÙˆØ¯Ù…Ø¬ ØªØ­Ø¯ÙŠØ«Ø§Øª Ø§Ù„Ø®Ø§Ø¯Ù…...',
+        message: 'جاري تنزيل ودمج تحديثات الخادم...',
       );
     }
 
@@ -145,12 +145,12 @@ class OneClickSyncService {
 
     while (true) {
       _ensureTargetUnchanged(expectedIdentity);
-      onProgress?.call(SyncStep.pushing, 'Ø¬Ø§Ø±ÙŠ Ø±ÙØ¹ Ø¨ÙŠØ§Ù†Ø§Øª Ø§Ù„Ø¬Ù‡Ø§Ø²...');
+      onProgress?.call(SyncStep.pushing, 'جاري رفع بيانات الجهاز...');
       final localBackup = await backupService.exportAll();
 
       try {
         final pushed = await _client.pushBackup(localBackup);
-        onProgress?.call(SyncStep.done, 'Ø§ÙƒØªÙ…Ù„Øª Ø§Ù„Ù…Ø²Ø§Ù…Ù†Ø©');
+        onProgress?.call(SyncStep.done, 'اكتملت المزامنة');
         return OneClickSyncResult(
           pulledRows: pulledRows,
           pushedRows: pushed.imported,
@@ -169,7 +169,7 @@ class OneClickSyncService {
           expectedIdentity: expectedIdentity,
           onProgress: onProgress,
           step: SyncStep.resolvingConflict,
-          message: 'ØªÙ… Ø±ØµØ¯ ØªØ­Ø¯ÙŠØ« Ø¬Ø¯ÙŠØ¯ Ù…Ù† Ø¬Ù‡Ø§Ø² Ø¢Ø®Ø±ØŒ Ø¬Ø§Ø±ÙŠ Ø§Ù„Ø¯Ù…Ø¬ ÙˆØ¥Ø¹Ø§Ø¯Ø© Ø§Ù„Ø±ÙØ¹...',
+          message: 'تم رصد تحديث جديد من جهاز آخر، جاري الدمج وإعادة الرفع...',
         );
       }
     }
@@ -189,7 +189,7 @@ class OneClickSyncService {
 
     final errors = backupService.validateBackup(pulled.backup);
     if (errors.isNotEmpty) {
-      throw FormatException('Ù†Ø³Ø®Ø© Ø§Ù„Ø®Ø§Ø¯Ù… ØºÙŠØ± ØµØ§Ù„Ø­Ø©: ${errors.join('ØŒ ')}');
+      throw FormatException('نسخة الخادم غير صالحة: ${errors.join('، ')}');
     }
 
     final count = await backupService.importBackup(pulled.backup);

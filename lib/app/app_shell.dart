@@ -133,6 +133,7 @@ class _AppShellState extends State<AppShell> {
       projects: _projects,
       customers: _customers,
       invoices: _invoices,
+      database: widget.database,
     ),
     Section.maintenance => MaintenancePage(
       maintenance: _maintenance,
