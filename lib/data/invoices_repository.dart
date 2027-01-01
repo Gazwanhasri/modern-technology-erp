@@ -90,13 +90,16 @@ class InvoicesRepository {
   /// الرقم التالي لفاتورة من نوع معين: INV-0001 / PUR-0001.
   Future<String> nextNumber(InvoiceKind kind) async {
     final prefix = kind == InvoiceKind.sale ? 'INV' : 'PUR';
-    final count =
-        await (_db.selectOnly(_db.invoices)
-              ..addColumns([_db.invoices.id.count()])
-              ..where(_db.invoices.kind.equals(kind.name)))
-            .getSingle();
-    final n = count.read(_db.invoices.id.count()) ?? 0;
-    return '$prefix-${(n + 1).toString().padLeft(4, '0')}';
+    final rows = await (_db.select(
+      _db.invoices,
+    )..where((t) => t.kind.equals(kind.name))).get();
+    var largest = 0;
+    for (final row in rows) {
+      if (!row.number.startsWith('$prefix-')) continue;
+      final value = int.tryParse(row.number.substring(prefix.length + 1));
+      if (value != null && value > largest) largest = value;
+    }
+    return '$prefix-${(largest + 1).toString().padLeft(4, '0')}';
   }
 
   /// إنشاء فاتورة معتمدة: تُنسخ الأسعار، يُحدَّث المخزون، وتُسجَّل الحركة.
@@ -125,7 +128,6 @@ class InvoicesRepository {
 
     final now = DateTime.now();
     final id = _uuid.v4();
-    final number = await nextNumber(draft.kind);
     final status = draft.paidMinor >= total && total > 0
         ? 'paid'
         : draft.paidMinor > 0
@@ -133,6 +135,7 @@ class InvoicesRepository {
         : 'open';
 
     await _db.transaction(() async {
+      final number = await nextNumber(draft.kind);
       await _accounting.ensureSystemAccounts();
       await _db
           .into(_db.invoices)
@@ -237,22 +240,22 @@ class InvoicesRepository {
   /// تسجيل دفعة على فاتورة وتحديث حالتها.
   Future<void> recordPayment(String invoiceId, int amountMinor) async {
     if (amountMinor <= 0) return;
-    final invoice = await (_db.select(
-      _db.invoices,
-    )..where((t) => t.id.equals(invoiceId))).getSingle();
-    if (invoice.cancelledAt != null) {
-      throw StateError('لا يمكن الدفع على فاتورة ملغاة');
-    }
-    final remaining = invoice.totalMinor - invoice.paidMinor;
-    if (amountMinor > remaining) {
-      throw ArgumentError('مبلغ الدفعة يتجاوز المتبقي من الفاتورة');
-    }
-    final paid = invoice.paidMinor + amountMinor;
-    final status = paid >= invoice.totalMinor && invoice.totalMinor > 0
-        ? 'paid'
-        : 'partial';
-    final now = DateTime.now();
     await _db.transaction(() async {
+      final invoice = await (_db.select(
+        _db.invoices,
+      )..where((t) => t.id.equals(invoiceId))).getSingle();
+      if (invoice.cancelledAt != null) {
+        throw StateError('لا يمكن الدفع على فاتورة ملغاة');
+      }
+      final remaining = invoice.totalMinor - invoice.paidMinor;
+      if (amountMinor > remaining) {
+        throw ArgumentError('مبلغ الدفعة يتجاوز المتبقي من الفاتورة');
+      }
+      final paid = invoice.paidMinor + amountMinor;
+      final status = paid >= invoice.totalMinor && invoice.totalMinor > 0
+          ? 'paid'
+          : 'partial';
+      final now = DateTime.now();
       await _accounting.ensureSystemAccounts();
       final entry = await _accounting.postPayment(
         invoice: invoice,
@@ -284,12 +287,12 @@ class InvoicesRepository {
 
   /// إلغاء فاتورة: تعكس حركات المخزون وتعلّمها ملغاة (لا حذف).
   Future<void> cancel(String invoiceId) async {
-    final invoice = await (_db.select(
-      _db.invoices,
-    )..where((t) => t.id.equals(invoiceId))).getSingle();
-    if (invoice.cancelledAt != null) return;
-    final now = DateTime.now();
     await _db.transaction(() async {
+      final invoice = await (_db.select(
+        _db.invoices,
+      )..where((t) => t.id.equals(invoiceId))).getSingle();
+      if (invoice.cancelledAt != null) return;
+      final now = DateTime.now();
       final items = await (_db.select(
         _db.invoiceItems,
       )..where((t) => t.invoiceId.equals(invoiceId))).get();
