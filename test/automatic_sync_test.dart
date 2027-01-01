@@ -26,7 +26,11 @@ void main() {
   late http.Client transport;
 
   http.Response reply(Map<String, dynamic> body, [int status = 200]) =>
-      http.Response(jsonEncode(body), status);
+      http.Response.bytes(
+        utf8.encode(jsonEncode(body)),
+        status,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
 
   setUp(() async {
     local = AppDatabase.inMemory();
