@@ -111,6 +111,14 @@ jobs:
         with:
           name: modern-tech-erp-windows
           path: build/windows/x64/runner/Release
+      - name: Build Windows Setup.exe installer
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" windows\installer.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: modern-tech-erp-windows-setup
+          path: dist/ModernTechERP_Setup.exe
 
   android-compile:
     name: Android compile check (not a distributable signed release)
