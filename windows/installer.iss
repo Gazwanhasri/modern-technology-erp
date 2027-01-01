@@ -1,6 +1,6 @@
-﻿[Setup]
+[Setup]
 AppName=Modern Technology ERP
-#define AppRelease "1.0.3"
+#define AppRelease "1.0.4"
 AppVersion={#AppRelease}
 DefaultDirName={autopf}\ModernTechERP
 DefaultGroupName=Modern Technology ERP

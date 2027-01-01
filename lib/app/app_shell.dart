@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/app_database.dart';
 import '../data/accounting_repository.dart';
-import '../data/backup_service.dart';
 import '../data/invoices_repository.dart';
 import '../data/messaging_repository.dart';
 import '../data/operations_repository.dart';
@@ -21,7 +20,7 @@ import '../features/settings/settings_page.dart';
 import '../features/suppliers/suppliers_page.dart';
 import '../features/whatsapp/whatsapp_page.dart';
 import '../shared/brand_logo.dart';
-import '../sync/sync_client.dart';
+import '../sync/automatic_sync_service.dart';
 import 'sections.dart';
 import 'sync_settings.dart';
 import 'theme.dart';
@@ -47,7 +46,7 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   static const _phoneTabs = [
     Section.dashboard,
     Section.invoices,
@@ -69,36 +68,28 @@ class _AppShellState extends State<AppShell> {
 
   Section _current = Section.dashboard;
 
+  late final AutomaticSyncScheduler _sync = AutomaticSyncScheduler(
+    database: widget.database,
+    settings: widget.syncSettings,
+  );
+
   @override
   void initState() {
     super.initState();
-    _autoSyncOnOpen();
+    WidgetsBinding.instance.addObserver(this);
+    _sync.start();
   }
 
-  /// يرفع نسخة كاملة في الخلفية عند تفعيل الخيار. يفحص العميل baseline
-  /// والتعارضات قبل الكتابة، وتُحفظ النتيجة كي تظهر في صفحة الإعدادات.
-  /// لا يوجد جلب تلقائي أو مزامنة تفاضلية.
-  Future<void> _autoSyncOnOpen() async {
-    final settings = widget.syncSettings;
-    if (!settings.autoSync || !settings.isConfigured) return;
-    final client = SyncClient(settings);
-    try {
-      final backup = await BackupService(widget.database).exportAll();
-      final result = await client.pushBackup(backup);
-      final message = result.baselineSaved
-          ? 'نجح الرفع التلقائي: ${result.imported} صفًا، revision ${result.serverRevision}.'
-          : 'نجح الرفع، لكن تغيرت إعدادات الخادم فلم يُحفظ baseline؛ '
-                'تحقق من الوجهة قبل الرفع التالي.';
-      await settings.setLastSyncMessage(message);
-    } on SyncBaselineRequiredException catch (e) {
-      await settings.setLastSyncMessage('أُوقف الرفع التلقائي بأمان: $e');
-    } on SyncConflictException catch (e) {
-      await settings.setLastSyncMessage('تعارض مزامنة؛ لم تُرفع النسخة: $e');
-    } catch (e) {
-      await settings.setLastSyncMessage('تعذرت المزامنة التلقائية: $e');
-    } finally {
-      client.close();
-    }
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _sync.requestSync();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _sync.dispose();
+    super.dispose();
   }
 
   void _open(Section section) => setState(() => _current = section);

@@ -229,9 +229,12 @@ class SyncClient {
 
   /// رفع نسخة كاملة مع baseRevision. إذا لم يوجد baseline، لا يسمح
   /// بالرفع إلا إلى خادم بلا صفوف بيانات؛ وإلا يلزم استعادة النسخة أولًا.
-  Future<SyncImportResult> pushBackup(Map<String, dynamic> backup) async {
+  Future<SyncImportResult> pushBackup(
+    Map<String, dynamic> backup, {
+    int? expectedRevision,
+  }) async {
     final identity = _requireConfiguredTarget();
-    var baseRevision = _settings.serverRevision;
+    var baseRevision = expectedRevision ?? _settings.serverRevision;
     if (baseRevision == null) {
       final status = await _fetchStatus(identity);
       if (status.totalRows > 0) {

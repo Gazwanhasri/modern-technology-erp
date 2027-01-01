@@ -501,12 +501,10 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('المزامنة التلقائية عند فتح التطبيق'),
+                      title: const Text('المزامنة التلقائية'),
                       subtitle: const Text(
-                        'عند الفتح تُرفع نسخة كاملة بعد فحص revision. '
-                        'إذا كان الخادم غير فارغ ولا يوجد baseline، يتوقف الرفع '
-                        'حتى تدمج نسخة الخادم يدويًا. أي تعارض يرفض الرفع؛ لا '
-                        'توجد مزامنة تفاضلية.',
+                        'يتحقق التطبيق من التغييرات أثناء تشغيله ويزامنها تلقائياً. '
+                        'إذا تغيرت البيانات على الجهازين معاً، تُطلب مراجعتها يدوياً.',
                       ),
                       value: _autoSync,
                       onChanged: (v) => setState(() => _autoSync = v),
