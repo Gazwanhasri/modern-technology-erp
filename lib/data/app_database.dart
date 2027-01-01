@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart';
+﻿import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import 'memory_database.dart';
@@ -7,13 +7,10 @@ import 'invoice_tables.dart';
 import 'accounting_tables.dart';
 import 'operations_tables.dart';
 import 'messaging_tables.dart';
+import 'tables/solar_workflow_tables.dart';
 
 part 'app_database.g.dart';
 
-/// قاعدة بيانات التطبيق المحلية (SQLite عبر Drift).
-///
-/// على الويب تُفتح نسخة WASM فوق OPFS (وIndexedDB احتياطيًا) فيبقى
-/// التخزين على جهاز المستخدم؛ وعلى Android/Windows ملف SQLite محلي.
 @DriftDatabase(
   tables: [
     Customers,
@@ -34,6 +31,13 @@ part 'app_database.g.dart';
     MaintenanceParts,
     MessageTemplates,
     MessageLog,
+    SolarPackages,
+    SolarPackageItems,
+    ProjectQuotes,
+    ProjectQuoteItems,
+    ProjectMilestones,
+    EquipmentWarranties,
+    ProjectPhotos,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -48,16 +52,12 @@ class AppDatabase extends _$AppDatabase {
         ),
       );
 
-  /// قاعدة ذاكرية للاختبارات على Android/Windows (متزامنة).
-  /// على الويب استخدم [AppDatabase.withExecutor] مع
-  /// `await openMemoryDatabaseAsync()` في الاختبارات.
   AppDatabase.inMemory() : super(_openSyncMemory());
 
-  /// قاعدة بمنفّذ جاهز (لاختبارات الويب حيث الفتح غير متزامن).
   AppDatabase.withExecutor(super.executor);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -88,6 +88,15 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(messageTemplates);
         await m.createTable(messageLog);
       }
+      if (from < 6) {
+        await m.createTable(solarPackages);
+        await m.createTable(solarPackageItems);
+        await m.createTable(projectQuotes);
+        await m.createTable(projectQuoteItems);
+        await m.createTable(projectMilestones);
+        await m.createTable(equipmentWarranties);
+        await m.createTable(projectPhotos);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -95,11 +104,6 @@ class AppDatabase extends _$AppDatabase {
   );
 }
 
-/// فتح متزامن للاختبارات على المنصات الأصلية فقط.
-/// على الويب يُستبدل بـ openMemoryDatabaseAsync + withExecutor.
 QueryExecutor _openSyncMemory() {
-  // تُستدعى openMemoryDatabaseImpl عبر الاستيراد الشرطي في memory_database
-  // لكن نوعها يختلف حسب المنصة؛ نستخدم المنفّذ غير المتزامن عند الحاجة
-  // عبر LazyDatabase كغلاف آمن لكل المنصات.
   return LazyDatabase(() async => await openMemoryDatabaseAsync());
 }

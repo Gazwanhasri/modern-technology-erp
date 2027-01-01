@@ -11103,6 +11103,3908 @@ class MessageLogCompanion extends UpdateCompanion<MessageLogData> {
   }
 }
 
+class $SolarPackagesTable extends SolarPackages
+    with TableInfo<$SolarPackagesTable, SolarPackage> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SolarPackagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('solar'),
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _defaultLaborCentsMeta = const VerificationMeta(
+    'defaultLaborCents',
+  );
+  @override
+  late final GeneratedColumn<int> defaultLaborCents = GeneratedColumn<int>(
+    'default_labor_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _isArchivedMeta = const VerificationMeta(
+    'isArchived',
+  );
+  @override
+  late final GeneratedColumn<bool> isArchived = GeneratedColumn<bool>(
+    'is_archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_archived" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    category,
+    description,
+    defaultLaborCents,
+    isArchived,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'solar_packages';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SolarPackage> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('default_labor_cents')) {
+      context.handle(
+        _defaultLaborCentsMeta,
+        defaultLaborCents.isAcceptableOrUnknown(
+          data['default_labor_cents']!,
+          _defaultLaborCentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_archived')) {
+      context.handle(
+        _isArchivedMeta,
+        isArchived.isAcceptableOrUnknown(data['is_archived']!, _isArchivedMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SolarPackage map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SolarPackage(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      )!,
+      defaultLaborCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}default_labor_cents'],
+      )!,
+      isArchived: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_archived'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SolarPackagesTable createAlias(String alias) {
+    return $SolarPackagesTable(attachedDatabase, alias);
+  }
+}
+
+class SolarPackage extends DataClass implements Insertable<SolarPackage> {
+  final String id;
+  final String name;
+  final String category;
+  final String description;
+  final int defaultLaborCents;
+  final bool isArchived;
+  final int updatedAt;
+  const SolarPackage({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.description,
+    required this.defaultLaborCents,
+    required this.isArchived,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['category'] = Variable<String>(category);
+    map['description'] = Variable<String>(description);
+    map['default_labor_cents'] = Variable<int>(defaultLaborCents);
+    map['is_archived'] = Variable<bool>(isArchived);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  SolarPackagesCompanion toCompanion(bool nullToAbsent) {
+    return SolarPackagesCompanion(
+      id: Value(id),
+      name: Value(name),
+      category: Value(category),
+      description: Value(description),
+      defaultLaborCents: Value(defaultLaborCents),
+      isArchived: Value(isArchived),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory SolarPackage.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SolarPackage(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      category: serializer.fromJson<String>(json['category']),
+      description: serializer.fromJson<String>(json['description']),
+      defaultLaborCents: serializer.fromJson<int>(json['defaultLaborCents']),
+      isArchived: serializer.fromJson<bool>(json['isArchived']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'category': serializer.toJson<String>(category),
+      'description': serializer.toJson<String>(description),
+      'defaultLaborCents': serializer.toJson<int>(defaultLaborCents),
+      'isArchived': serializer.toJson<bool>(isArchived),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  SolarPackage copyWith({
+    String? id,
+    String? name,
+    String? category,
+    String? description,
+    int? defaultLaborCents,
+    bool? isArchived,
+    int? updatedAt,
+  }) => SolarPackage(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    category: category ?? this.category,
+    description: description ?? this.description,
+    defaultLaborCents: defaultLaborCents ?? this.defaultLaborCents,
+    isArchived: isArchived ?? this.isArchived,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  SolarPackage copyWithCompanion(SolarPackagesCompanion data) {
+    return SolarPackage(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      category: data.category.present ? data.category.value : this.category,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      defaultLaborCents: data.defaultLaborCents.present
+          ? data.defaultLaborCents.value
+          : this.defaultLaborCents,
+      isArchived: data.isArchived.present
+          ? data.isArchived.value
+          : this.isArchived,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SolarPackage(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('category: $category, ')
+          ..write('description: $description, ')
+          ..write('defaultLaborCents: $defaultLaborCents, ')
+          ..write('isArchived: $isArchived, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    category,
+    description,
+    defaultLaborCents,
+    isArchived,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SolarPackage &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.category == this.category &&
+          other.description == this.description &&
+          other.defaultLaborCents == this.defaultLaborCents &&
+          other.isArchived == this.isArchived &&
+          other.updatedAt == this.updatedAt);
+}
+
+class SolarPackagesCompanion extends UpdateCompanion<SolarPackage> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> category;
+  final Value<String> description;
+  final Value<int> defaultLaborCents;
+  final Value<bool> isArchived;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const SolarPackagesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.category = const Value.absent(),
+    this.description = const Value.absent(),
+    this.defaultLaborCents = const Value.absent(),
+    this.isArchived = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SolarPackagesCompanion.insert({
+    required String id,
+    required String name,
+    this.category = const Value.absent(),
+    this.description = const Value.absent(),
+    this.defaultLaborCents = const Value.absent(),
+    this.isArchived = const Value.absent(),
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       updatedAt = Value(updatedAt);
+  static Insertable<SolarPackage> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? category,
+    Expression<String>? description,
+    Expression<int>? defaultLaborCents,
+    Expression<bool>? isArchived,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (category != null) 'category': category,
+      if (description != null) 'description': description,
+      if (defaultLaborCents != null) 'default_labor_cents': defaultLaborCents,
+      if (isArchived != null) 'is_archived': isArchived,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SolarPackagesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? category,
+    Value<String>? description,
+    Value<int>? defaultLaborCents,
+    Value<bool>? isArchived,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return SolarPackagesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      category: category ?? this.category,
+      description: description ?? this.description,
+      defaultLaborCents: defaultLaborCents ?? this.defaultLaborCents,
+      isArchived: isArchived ?? this.isArchived,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (defaultLaborCents.present) {
+      map['default_labor_cents'] = Variable<int>(defaultLaborCents.value);
+    }
+    if (isArchived.present) {
+      map['is_archived'] = Variable<bool>(isArchived.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SolarPackagesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('category: $category, ')
+          ..write('description: $description, ')
+          ..write('defaultLaborCents: $defaultLaborCents, ')
+          ..write('isArchived: $isArchived, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SolarPackageItemsTable extends SolarPackageItems
+    with TableInfo<$SolarPackageItemsTable, SolarPackageItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SolarPackageItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _packageIdMeta = const VerificationMeta(
+    'packageId',
+  );
+  @override
+  late final GeneratedColumn<String> packageId = GeneratedColumn<String>(
+    'package_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES solar_packages (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _productIdMeta = const VerificationMeta(
+    'productId',
+  );
+  @override
+  late final GeneratedColumn<String> productId = GeneratedColumn<String>(
+    'product_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<int> quantity = GeneratedColumn<int>(
+    'quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _unitPriceCentsMeta = const VerificationMeta(
+    'unitPriceCents',
+  );
+  @override
+  late final GeneratedColumn<int> unitPriceCents = GeneratedColumn<int>(
+    'unit_price_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _defaultWarrantyMonthsMeta =
+      const VerificationMeta('defaultWarrantyMonths');
+  @override
+  late final GeneratedColumn<int> defaultWarrantyMonths = GeneratedColumn<int>(
+    'default_warranty_months',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(12),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    packageId,
+    productId,
+    label,
+    quantity,
+    unitPriceCents,
+    defaultWarrantyMonths,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'solar_package_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SolarPackageItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('package_id')) {
+      context.handle(
+        _packageIdMeta,
+        packageId.isAcceptableOrUnknown(data['package_id']!, _packageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_packageIdMeta);
+    }
+    if (data.containsKey('product_id')) {
+      context.handle(
+        _productIdMeta,
+        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
+      );
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_labelMeta);
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    }
+    if (data.containsKey('unit_price_cents')) {
+      context.handle(
+        _unitPriceCentsMeta,
+        unitPriceCents.isAcceptableOrUnknown(
+          data['unit_price_cents']!,
+          _unitPriceCentsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_unitPriceCentsMeta);
+    }
+    if (data.containsKey('default_warranty_months')) {
+      context.handle(
+        _defaultWarrantyMonthsMeta,
+        defaultWarrantyMonths.isAcceptableOrUnknown(
+          data['default_warranty_months']!,
+          _defaultWarrantyMonthsMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SolarPackageItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SolarPackageItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      packageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}package_id'],
+      )!,
+      productId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}product_id'],
+      ),
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      )!,
+      quantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}quantity'],
+      )!,
+      unitPriceCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}unit_price_cents'],
+      )!,
+      defaultWarrantyMonths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}default_warranty_months'],
+      )!,
+    );
+  }
+
+  @override
+  $SolarPackageItemsTable createAlias(String alias) {
+    return $SolarPackageItemsTable(attachedDatabase, alias);
+  }
+}
+
+class SolarPackageItem extends DataClass
+    implements Insertable<SolarPackageItem> {
+  final String id;
+  final String packageId;
+  final String? productId;
+  final String label;
+  final int quantity;
+  final int unitPriceCents;
+  final int defaultWarrantyMonths;
+  const SolarPackageItem({
+    required this.id,
+    required this.packageId,
+    this.productId,
+    required this.label,
+    required this.quantity,
+    required this.unitPriceCents,
+    required this.defaultWarrantyMonths,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['package_id'] = Variable<String>(packageId);
+    if (!nullToAbsent || productId != null) {
+      map['product_id'] = Variable<String>(productId);
+    }
+    map['label'] = Variable<String>(label);
+    map['quantity'] = Variable<int>(quantity);
+    map['unit_price_cents'] = Variable<int>(unitPriceCents);
+    map['default_warranty_months'] = Variable<int>(defaultWarrantyMonths);
+    return map;
+  }
+
+  SolarPackageItemsCompanion toCompanion(bool nullToAbsent) {
+    return SolarPackageItemsCompanion(
+      id: Value(id),
+      packageId: Value(packageId),
+      productId: productId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(productId),
+      label: Value(label),
+      quantity: Value(quantity),
+      unitPriceCents: Value(unitPriceCents),
+      defaultWarrantyMonths: Value(defaultWarrantyMonths),
+    );
+  }
+
+  factory SolarPackageItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SolarPackageItem(
+      id: serializer.fromJson<String>(json['id']),
+      packageId: serializer.fromJson<String>(json['packageId']),
+      productId: serializer.fromJson<String?>(json['productId']),
+      label: serializer.fromJson<String>(json['label']),
+      quantity: serializer.fromJson<int>(json['quantity']),
+      unitPriceCents: serializer.fromJson<int>(json['unitPriceCents']),
+      defaultWarrantyMonths: serializer.fromJson<int>(
+        json['defaultWarrantyMonths'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'packageId': serializer.toJson<String>(packageId),
+      'productId': serializer.toJson<String?>(productId),
+      'label': serializer.toJson<String>(label),
+      'quantity': serializer.toJson<int>(quantity),
+      'unitPriceCents': serializer.toJson<int>(unitPriceCents),
+      'defaultWarrantyMonths': serializer.toJson<int>(defaultWarrantyMonths),
+    };
+  }
+
+  SolarPackageItem copyWith({
+    String? id,
+    String? packageId,
+    Value<String?> productId = const Value.absent(),
+    String? label,
+    int? quantity,
+    int? unitPriceCents,
+    int? defaultWarrantyMonths,
+  }) => SolarPackageItem(
+    id: id ?? this.id,
+    packageId: packageId ?? this.packageId,
+    productId: productId.present ? productId.value : this.productId,
+    label: label ?? this.label,
+    quantity: quantity ?? this.quantity,
+    unitPriceCents: unitPriceCents ?? this.unitPriceCents,
+    defaultWarrantyMonths: defaultWarrantyMonths ?? this.defaultWarrantyMonths,
+  );
+  SolarPackageItem copyWithCompanion(SolarPackageItemsCompanion data) {
+    return SolarPackageItem(
+      id: data.id.present ? data.id.value : this.id,
+      packageId: data.packageId.present ? data.packageId.value : this.packageId,
+      productId: data.productId.present ? data.productId.value : this.productId,
+      label: data.label.present ? data.label.value : this.label,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      unitPriceCents: data.unitPriceCents.present
+          ? data.unitPriceCents.value
+          : this.unitPriceCents,
+      defaultWarrantyMonths: data.defaultWarrantyMonths.present
+          ? data.defaultWarrantyMonths.value
+          : this.defaultWarrantyMonths,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SolarPackageItem(')
+          ..write('id: $id, ')
+          ..write('packageId: $packageId, ')
+          ..write('productId: $productId, ')
+          ..write('label: $label, ')
+          ..write('quantity: $quantity, ')
+          ..write('unitPriceCents: $unitPriceCents, ')
+          ..write('defaultWarrantyMonths: $defaultWarrantyMonths')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    packageId,
+    productId,
+    label,
+    quantity,
+    unitPriceCents,
+    defaultWarrantyMonths,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SolarPackageItem &&
+          other.id == this.id &&
+          other.packageId == this.packageId &&
+          other.productId == this.productId &&
+          other.label == this.label &&
+          other.quantity == this.quantity &&
+          other.unitPriceCents == this.unitPriceCents &&
+          other.defaultWarrantyMonths == this.defaultWarrantyMonths);
+}
+
+class SolarPackageItemsCompanion extends UpdateCompanion<SolarPackageItem> {
+  final Value<String> id;
+  final Value<String> packageId;
+  final Value<String?> productId;
+  final Value<String> label;
+  final Value<int> quantity;
+  final Value<int> unitPriceCents;
+  final Value<int> defaultWarrantyMonths;
+  final Value<int> rowid;
+  const SolarPackageItemsCompanion({
+    this.id = const Value.absent(),
+    this.packageId = const Value.absent(),
+    this.productId = const Value.absent(),
+    this.label = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.unitPriceCents = const Value.absent(),
+    this.defaultWarrantyMonths = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SolarPackageItemsCompanion.insert({
+    required String id,
+    required String packageId,
+    this.productId = const Value.absent(),
+    required String label,
+    this.quantity = const Value.absent(),
+    required int unitPriceCents,
+    this.defaultWarrantyMonths = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       packageId = Value(packageId),
+       label = Value(label),
+       unitPriceCents = Value(unitPriceCents);
+  static Insertable<SolarPackageItem> custom({
+    Expression<String>? id,
+    Expression<String>? packageId,
+    Expression<String>? productId,
+    Expression<String>? label,
+    Expression<int>? quantity,
+    Expression<int>? unitPriceCents,
+    Expression<int>? defaultWarrantyMonths,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (packageId != null) 'package_id': packageId,
+      if (productId != null) 'product_id': productId,
+      if (label != null) 'label': label,
+      if (quantity != null) 'quantity': quantity,
+      if (unitPriceCents != null) 'unit_price_cents': unitPriceCents,
+      if (defaultWarrantyMonths != null)
+        'default_warranty_months': defaultWarrantyMonths,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SolarPackageItemsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? packageId,
+    Value<String?>? productId,
+    Value<String>? label,
+    Value<int>? quantity,
+    Value<int>? unitPriceCents,
+    Value<int>? defaultWarrantyMonths,
+    Value<int>? rowid,
+  }) {
+    return SolarPackageItemsCompanion(
+      id: id ?? this.id,
+      packageId: packageId ?? this.packageId,
+      productId: productId ?? this.productId,
+      label: label ?? this.label,
+      quantity: quantity ?? this.quantity,
+      unitPriceCents: unitPriceCents ?? this.unitPriceCents,
+      defaultWarrantyMonths:
+          defaultWarrantyMonths ?? this.defaultWarrantyMonths,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (packageId.present) {
+      map['package_id'] = Variable<String>(packageId.value);
+    }
+    if (productId.present) {
+      map['product_id'] = Variable<String>(productId.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<int>(quantity.value);
+    }
+    if (unitPriceCents.present) {
+      map['unit_price_cents'] = Variable<int>(unitPriceCents.value);
+    }
+    if (defaultWarrantyMonths.present) {
+      map['default_warranty_months'] = Variable<int>(
+        defaultWarrantyMonths.value,
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SolarPackageItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('packageId: $packageId, ')
+          ..write('productId: $productId, ')
+          ..write('label: $label, ')
+          ..write('quantity: $quantity, ')
+          ..write('unitPriceCents: $unitPriceCents, ')
+          ..write('defaultWarrantyMonths: $defaultWarrantyMonths, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ProjectQuotesTable extends ProjectQuotes
+    with TableInfo<$ProjectQuotesTable, ProjectQuote> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProjectQuotesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quoteNumberMeta = const VerificationMeta(
+    'quoteNumber',
+  );
+  @override
+  late final GeneratedColumn<String> quoteNumber = GeneratedColumn<String>(
+    'quote_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _customerIdMeta = const VerificationMeta(
+    'customerId',
+  );
+  @override
+  late final GeneratedColumn<String> customerId = GeneratedColumn<String>(
+    'customer_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('draft'),
+  );
+  static const VerificationMeta _subtotalCentsMeta = const VerificationMeta(
+    'subtotalCents',
+  );
+  @override
+  late final GeneratedColumn<int> subtotalCents = GeneratedColumn<int>(
+    'subtotal_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _discountCentsMeta = const VerificationMeta(
+    'discountCents',
+  );
+  @override
+  late final GeneratedColumn<int> discountCents = GeneratedColumn<int>(
+    'discount_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _totalCentsMeta = const VerificationMeta(
+    'totalCents',
+  );
+  @override
+  late final GeneratedColumn<int> totalCents = GeneratedColumn<int>(
+    'total_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _validUntilMeta = const VerificationMeta(
+    'validUntil',
+  );
+  @override
+  late final GeneratedColumn<int> validUntil = GeneratedColumn<int>(
+    'valid_until',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _convertedProjectIdMeta =
+      const VerificationMeta('convertedProjectId');
+  @override
+  late final GeneratedColumn<String> convertedProjectId =
+      GeneratedColumn<String>(
+        'converted_project_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    quoteNumber,
+    customerId,
+    title,
+    status,
+    subtotalCents,
+    discountCents,
+    totalCents,
+    validUntil,
+    convertedProjectId,
+    notes,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'project_quotes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProjectQuote> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('quote_number')) {
+      context.handle(
+        _quoteNumberMeta,
+        quoteNumber.isAcceptableOrUnknown(
+          data['quote_number']!,
+          _quoteNumberMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_quoteNumberMeta);
+    }
+    if (data.containsKey('customer_id')) {
+      context.handle(
+        _customerIdMeta,
+        customerId.isAcceptableOrUnknown(data['customer_id']!, _customerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_customerIdMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('subtotal_cents')) {
+      context.handle(
+        _subtotalCentsMeta,
+        subtotalCents.isAcceptableOrUnknown(
+          data['subtotal_cents']!,
+          _subtotalCentsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_subtotalCentsMeta);
+    }
+    if (data.containsKey('discount_cents')) {
+      context.handle(
+        _discountCentsMeta,
+        discountCents.isAcceptableOrUnknown(
+          data['discount_cents']!,
+          _discountCentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('total_cents')) {
+      context.handle(
+        _totalCentsMeta,
+        totalCents.isAcceptableOrUnknown(data['total_cents']!, _totalCentsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_totalCentsMeta);
+    }
+    if (data.containsKey('valid_until')) {
+      context.handle(
+        _validUntilMeta,
+        validUntil.isAcceptableOrUnknown(data['valid_until']!, _validUntilMeta),
+      );
+    }
+    if (data.containsKey('converted_project_id')) {
+      context.handle(
+        _convertedProjectIdMeta,
+        convertedProjectId.isAcceptableOrUnknown(
+          data['converted_project_id']!,
+          _convertedProjectIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ProjectQuote map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProjectQuote(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      quoteNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}quote_number'],
+      )!,
+      customerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}customer_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      subtotalCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}subtotal_cents'],
+      )!,
+      discountCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}discount_cents'],
+      )!,
+      totalCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_cents'],
+      )!,
+      validUntil: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valid_until'],
+      ),
+      convertedProjectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}converted_project_id'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ProjectQuotesTable createAlias(String alias) {
+    return $ProjectQuotesTable(attachedDatabase, alias);
+  }
+}
+
+class ProjectQuote extends DataClass implements Insertable<ProjectQuote> {
+  final String id;
+  final String quoteNumber;
+  final String customerId;
+  final String title;
+  final String status;
+  final int subtotalCents;
+  final int discountCents;
+  final int totalCents;
+  final int? validUntil;
+  final String? convertedProjectId;
+  final String notes;
+  final int createdAt;
+  final int updatedAt;
+  const ProjectQuote({
+    required this.id,
+    required this.quoteNumber,
+    required this.customerId,
+    required this.title,
+    required this.status,
+    required this.subtotalCents,
+    required this.discountCents,
+    required this.totalCents,
+    this.validUntil,
+    this.convertedProjectId,
+    required this.notes,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['quote_number'] = Variable<String>(quoteNumber);
+    map['customer_id'] = Variable<String>(customerId);
+    map['title'] = Variable<String>(title);
+    map['status'] = Variable<String>(status);
+    map['subtotal_cents'] = Variable<int>(subtotalCents);
+    map['discount_cents'] = Variable<int>(discountCents);
+    map['total_cents'] = Variable<int>(totalCents);
+    if (!nullToAbsent || validUntil != null) {
+      map['valid_until'] = Variable<int>(validUntil);
+    }
+    if (!nullToAbsent || convertedProjectId != null) {
+      map['converted_project_id'] = Variable<String>(convertedProjectId);
+    }
+    map['notes'] = Variable<String>(notes);
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  ProjectQuotesCompanion toCompanion(bool nullToAbsent) {
+    return ProjectQuotesCompanion(
+      id: Value(id),
+      quoteNumber: Value(quoteNumber),
+      customerId: Value(customerId),
+      title: Value(title),
+      status: Value(status),
+      subtotalCents: Value(subtotalCents),
+      discountCents: Value(discountCents),
+      totalCents: Value(totalCents),
+      validUntil: validUntil == null && nullToAbsent
+          ? const Value.absent()
+          : Value(validUntil),
+      convertedProjectId: convertedProjectId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(convertedProjectId),
+      notes: Value(notes),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory ProjectQuote.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProjectQuote(
+      id: serializer.fromJson<String>(json['id']),
+      quoteNumber: serializer.fromJson<String>(json['quoteNumber']),
+      customerId: serializer.fromJson<String>(json['customerId']),
+      title: serializer.fromJson<String>(json['title']),
+      status: serializer.fromJson<String>(json['status']),
+      subtotalCents: serializer.fromJson<int>(json['subtotalCents']),
+      discountCents: serializer.fromJson<int>(json['discountCents']),
+      totalCents: serializer.fromJson<int>(json['totalCents']),
+      validUntil: serializer.fromJson<int?>(json['validUntil']),
+      convertedProjectId: serializer.fromJson<String?>(
+        json['convertedProjectId'],
+      ),
+      notes: serializer.fromJson<String>(json['notes']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'quoteNumber': serializer.toJson<String>(quoteNumber),
+      'customerId': serializer.toJson<String>(customerId),
+      'title': serializer.toJson<String>(title),
+      'status': serializer.toJson<String>(status),
+      'subtotalCents': serializer.toJson<int>(subtotalCents),
+      'discountCents': serializer.toJson<int>(discountCents),
+      'totalCents': serializer.toJson<int>(totalCents),
+      'validUntil': serializer.toJson<int?>(validUntil),
+      'convertedProjectId': serializer.toJson<String?>(convertedProjectId),
+      'notes': serializer.toJson<String>(notes),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  ProjectQuote copyWith({
+    String? id,
+    String? quoteNumber,
+    String? customerId,
+    String? title,
+    String? status,
+    int? subtotalCents,
+    int? discountCents,
+    int? totalCents,
+    Value<int?> validUntil = const Value.absent(),
+    Value<String?> convertedProjectId = const Value.absent(),
+    String? notes,
+    int? createdAt,
+    int? updatedAt,
+  }) => ProjectQuote(
+    id: id ?? this.id,
+    quoteNumber: quoteNumber ?? this.quoteNumber,
+    customerId: customerId ?? this.customerId,
+    title: title ?? this.title,
+    status: status ?? this.status,
+    subtotalCents: subtotalCents ?? this.subtotalCents,
+    discountCents: discountCents ?? this.discountCents,
+    totalCents: totalCents ?? this.totalCents,
+    validUntil: validUntil.present ? validUntil.value : this.validUntil,
+    convertedProjectId: convertedProjectId.present
+        ? convertedProjectId.value
+        : this.convertedProjectId,
+    notes: notes ?? this.notes,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  ProjectQuote copyWithCompanion(ProjectQuotesCompanion data) {
+    return ProjectQuote(
+      id: data.id.present ? data.id.value : this.id,
+      quoteNumber: data.quoteNumber.present
+          ? data.quoteNumber.value
+          : this.quoteNumber,
+      customerId: data.customerId.present
+          ? data.customerId.value
+          : this.customerId,
+      title: data.title.present ? data.title.value : this.title,
+      status: data.status.present ? data.status.value : this.status,
+      subtotalCents: data.subtotalCents.present
+          ? data.subtotalCents.value
+          : this.subtotalCents,
+      discountCents: data.discountCents.present
+          ? data.discountCents.value
+          : this.discountCents,
+      totalCents: data.totalCents.present
+          ? data.totalCents.value
+          : this.totalCents,
+      validUntil: data.validUntil.present
+          ? data.validUntil.value
+          : this.validUntil,
+      convertedProjectId: data.convertedProjectId.present
+          ? data.convertedProjectId.value
+          : this.convertedProjectId,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectQuote(')
+          ..write('id: $id, ')
+          ..write('quoteNumber: $quoteNumber, ')
+          ..write('customerId: $customerId, ')
+          ..write('title: $title, ')
+          ..write('status: $status, ')
+          ..write('subtotalCents: $subtotalCents, ')
+          ..write('discountCents: $discountCents, ')
+          ..write('totalCents: $totalCents, ')
+          ..write('validUntil: $validUntil, ')
+          ..write('convertedProjectId: $convertedProjectId, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    quoteNumber,
+    customerId,
+    title,
+    status,
+    subtotalCents,
+    discountCents,
+    totalCents,
+    validUntil,
+    convertedProjectId,
+    notes,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProjectQuote &&
+          other.id == this.id &&
+          other.quoteNumber == this.quoteNumber &&
+          other.customerId == this.customerId &&
+          other.title == this.title &&
+          other.status == this.status &&
+          other.subtotalCents == this.subtotalCents &&
+          other.discountCents == this.discountCents &&
+          other.totalCents == this.totalCents &&
+          other.validUntil == this.validUntil &&
+          other.convertedProjectId == this.convertedProjectId &&
+          other.notes == this.notes &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class ProjectQuotesCompanion extends UpdateCompanion<ProjectQuote> {
+  final Value<String> id;
+  final Value<String> quoteNumber;
+  final Value<String> customerId;
+  final Value<String> title;
+  final Value<String> status;
+  final Value<int> subtotalCents;
+  final Value<int> discountCents;
+  final Value<int> totalCents;
+  final Value<int?> validUntil;
+  final Value<String?> convertedProjectId;
+  final Value<String> notes;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const ProjectQuotesCompanion({
+    this.id = const Value.absent(),
+    this.quoteNumber = const Value.absent(),
+    this.customerId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.status = const Value.absent(),
+    this.subtotalCents = const Value.absent(),
+    this.discountCents = const Value.absent(),
+    this.totalCents = const Value.absent(),
+    this.validUntil = const Value.absent(),
+    this.convertedProjectId = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProjectQuotesCompanion.insert({
+    required String id,
+    required String quoteNumber,
+    required String customerId,
+    required String title,
+    this.status = const Value.absent(),
+    required int subtotalCents,
+    this.discountCents = const Value.absent(),
+    required int totalCents,
+    this.validUntil = const Value.absent(),
+    this.convertedProjectId = const Value.absent(),
+    this.notes = const Value.absent(),
+    required int createdAt,
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       quoteNumber = Value(quoteNumber),
+       customerId = Value(customerId),
+       title = Value(title),
+       subtotalCents = Value(subtotalCents),
+       totalCents = Value(totalCents),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<ProjectQuote> custom({
+    Expression<String>? id,
+    Expression<String>? quoteNumber,
+    Expression<String>? customerId,
+    Expression<String>? title,
+    Expression<String>? status,
+    Expression<int>? subtotalCents,
+    Expression<int>? discountCents,
+    Expression<int>? totalCents,
+    Expression<int>? validUntil,
+    Expression<String>? convertedProjectId,
+    Expression<String>? notes,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (quoteNumber != null) 'quote_number': quoteNumber,
+      if (customerId != null) 'customer_id': customerId,
+      if (title != null) 'title': title,
+      if (status != null) 'status': status,
+      if (subtotalCents != null) 'subtotal_cents': subtotalCents,
+      if (discountCents != null) 'discount_cents': discountCents,
+      if (totalCents != null) 'total_cents': totalCents,
+      if (validUntil != null) 'valid_until': validUntil,
+      if (convertedProjectId != null)
+        'converted_project_id': convertedProjectId,
+      if (notes != null) 'notes': notes,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProjectQuotesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? quoteNumber,
+    Value<String>? customerId,
+    Value<String>? title,
+    Value<String>? status,
+    Value<int>? subtotalCents,
+    Value<int>? discountCents,
+    Value<int>? totalCents,
+    Value<int?>? validUntil,
+    Value<String?>? convertedProjectId,
+    Value<String>? notes,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return ProjectQuotesCompanion(
+      id: id ?? this.id,
+      quoteNumber: quoteNumber ?? this.quoteNumber,
+      customerId: customerId ?? this.customerId,
+      title: title ?? this.title,
+      status: status ?? this.status,
+      subtotalCents: subtotalCents ?? this.subtotalCents,
+      discountCents: discountCents ?? this.discountCents,
+      totalCents: totalCents ?? this.totalCents,
+      validUntil: validUntil ?? this.validUntil,
+      convertedProjectId: convertedProjectId ?? this.convertedProjectId,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (quoteNumber.present) {
+      map['quote_number'] = Variable<String>(quoteNumber.value);
+    }
+    if (customerId.present) {
+      map['customer_id'] = Variable<String>(customerId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (subtotalCents.present) {
+      map['subtotal_cents'] = Variable<int>(subtotalCents.value);
+    }
+    if (discountCents.present) {
+      map['discount_cents'] = Variable<int>(discountCents.value);
+    }
+    if (totalCents.present) {
+      map['total_cents'] = Variable<int>(totalCents.value);
+    }
+    if (validUntil.present) {
+      map['valid_until'] = Variable<int>(validUntil.value);
+    }
+    if (convertedProjectId.present) {
+      map['converted_project_id'] = Variable<String>(convertedProjectId.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectQuotesCompanion(')
+          ..write('id: $id, ')
+          ..write('quoteNumber: $quoteNumber, ')
+          ..write('customerId: $customerId, ')
+          ..write('title: $title, ')
+          ..write('status: $status, ')
+          ..write('subtotalCents: $subtotalCents, ')
+          ..write('discountCents: $discountCents, ')
+          ..write('totalCents: $totalCents, ')
+          ..write('validUntil: $validUntil, ')
+          ..write('convertedProjectId: $convertedProjectId, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ProjectQuoteItemsTable extends ProjectQuoteItems
+    with TableInfo<$ProjectQuoteItemsTable, ProjectQuoteItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProjectQuoteItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quoteIdMeta = const VerificationMeta(
+    'quoteId',
+  );
+  @override
+  late final GeneratedColumn<String> quoteId = GeneratedColumn<String>(
+    'quote_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES project_quotes (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _productIdMeta = const VerificationMeta(
+    'productId',
+  );
+  @override
+  late final GeneratedColumn<String> productId = GeneratedColumn<String>(
+    'product_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<int> quantity = GeneratedColumn<int>(
+    'quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unitPriceCentsMeta = const VerificationMeta(
+    'unitPriceCents',
+  );
+  @override
+  late final GeneratedColumn<int> unitPriceCents = GeneratedColumn<int>(
+    'unit_price_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lineTotalCentsMeta = const VerificationMeta(
+    'lineTotalCents',
+  );
+  @override
+  late final GeneratedColumn<int> lineTotalCents = GeneratedColumn<int>(
+    'line_total_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _warrantyMonthsMeta = const VerificationMeta(
+    'warrantyMonths',
+  );
+  @override
+  late final GeneratedColumn<int> warrantyMonths = GeneratedColumn<int>(
+    'warranty_months',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    quoteId,
+    productId,
+    description,
+    quantity,
+    unitPriceCents,
+    lineTotalCents,
+    warrantyMonths,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'project_quote_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProjectQuoteItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('quote_id')) {
+      context.handle(
+        _quoteIdMeta,
+        quoteId.isAcceptableOrUnknown(data['quote_id']!, _quoteIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_quoteIdMeta);
+    }
+    if (data.containsKey('product_id')) {
+      context.handle(
+        _productIdMeta,
+        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
+      );
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_descriptionMeta);
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_quantityMeta);
+    }
+    if (data.containsKey('unit_price_cents')) {
+      context.handle(
+        _unitPriceCentsMeta,
+        unitPriceCents.isAcceptableOrUnknown(
+          data['unit_price_cents']!,
+          _unitPriceCentsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_unitPriceCentsMeta);
+    }
+    if (data.containsKey('line_total_cents')) {
+      context.handle(
+        _lineTotalCentsMeta,
+        lineTotalCents.isAcceptableOrUnknown(
+          data['line_total_cents']!,
+          _lineTotalCentsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_lineTotalCentsMeta);
+    }
+    if (data.containsKey('warranty_months')) {
+      context.handle(
+        _warrantyMonthsMeta,
+        warrantyMonths.isAcceptableOrUnknown(
+          data['warranty_months']!,
+          _warrantyMonthsMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ProjectQuoteItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProjectQuoteItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      quoteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}quote_id'],
+      )!,
+      productId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}product_id'],
+      ),
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      )!,
+      quantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}quantity'],
+      )!,
+      unitPriceCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}unit_price_cents'],
+      )!,
+      lineTotalCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}line_total_cents'],
+      )!,
+      warrantyMonths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}warranty_months'],
+      )!,
+    );
+  }
+
+  @override
+  $ProjectQuoteItemsTable createAlias(String alias) {
+    return $ProjectQuoteItemsTable(attachedDatabase, alias);
+  }
+}
+
+class ProjectQuoteItem extends DataClass
+    implements Insertable<ProjectQuoteItem> {
+  final String id;
+  final String quoteId;
+  final String? productId;
+  final String description;
+  final int quantity;
+  final int unitPriceCents;
+  final int lineTotalCents;
+  final int warrantyMonths;
+  const ProjectQuoteItem({
+    required this.id,
+    required this.quoteId,
+    this.productId,
+    required this.description,
+    required this.quantity,
+    required this.unitPriceCents,
+    required this.lineTotalCents,
+    required this.warrantyMonths,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['quote_id'] = Variable<String>(quoteId);
+    if (!nullToAbsent || productId != null) {
+      map['product_id'] = Variable<String>(productId);
+    }
+    map['description'] = Variable<String>(description);
+    map['quantity'] = Variable<int>(quantity);
+    map['unit_price_cents'] = Variable<int>(unitPriceCents);
+    map['line_total_cents'] = Variable<int>(lineTotalCents);
+    map['warranty_months'] = Variable<int>(warrantyMonths);
+    return map;
+  }
+
+  ProjectQuoteItemsCompanion toCompanion(bool nullToAbsent) {
+    return ProjectQuoteItemsCompanion(
+      id: Value(id),
+      quoteId: Value(quoteId),
+      productId: productId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(productId),
+      description: Value(description),
+      quantity: Value(quantity),
+      unitPriceCents: Value(unitPriceCents),
+      lineTotalCents: Value(lineTotalCents),
+      warrantyMonths: Value(warrantyMonths),
+    );
+  }
+
+  factory ProjectQuoteItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProjectQuoteItem(
+      id: serializer.fromJson<String>(json['id']),
+      quoteId: serializer.fromJson<String>(json['quoteId']),
+      productId: serializer.fromJson<String?>(json['productId']),
+      description: serializer.fromJson<String>(json['description']),
+      quantity: serializer.fromJson<int>(json['quantity']),
+      unitPriceCents: serializer.fromJson<int>(json['unitPriceCents']),
+      lineTotalCents: serializer.fromJson<int>(json['lineTotalCents']),
+      warrantyMonths: serializer.fromJson<int>(json['warrantyMonths']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'quoteId': serializer.toJson<String>(quoteId),
+      'productId': serializer.toJson<String?>(productId),
+      'description': serializer.toJson<String>(description),
+      'quantity': serializer.toJson<int>(quantity),
+      'unitPriceCents': serializer.toJson<int>(unitPriceCents),
+      'lineTotalCents': serializer.toJson<int>(lineTotalCents),
+      'warrantyMonths': serializer.toJson<int>(warrantyMonths),
+    };
+  }
+
+  ProjectQuoteItem copyWith({
+    String? id,
+    String? quoteId,
+    Value<String?> productId = const Value.absent(),
+    String? description,
+    int? quantity,
+    int? unitPriceCents,
+    int? lineTotalCents,
+    int? warrantyMonths,
+  }) => ProjectQuoteItem(
+    id: id ?? this.id,
+    quoteId: quoteId ?? this.quoteId,
+    productId: productId.present ? productId.value : this.productId,
+    description: description ?? this.description,
+    quantity: quantity ?? this.quantity,
+    unitPriceCents: unitPriceCents ?? this.unitPriceCents,
+    lineTotalCents: lineTotalCents ?? this.lineTotalCents,
+    warrantyMonths: warrantyMonths ?? this.warrantyMonths,
+  );
+  ProjectQuoteItem copyWithCompanion(ProjectQuoteItemsCompanion data) {
+    return ProjectQuoteItem(
+      id: data.id.present ? data.id.value : this.id,
+      quoteId: data.quoteId.present ? data.quoteId.value : this.quoteId,
+      productId: data.productId.present ? data.productId.value : this.productId,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      unitPriceCents: data.unitPriceCents.present
+          ? data.unitPriceCents.value
+          : this.unitPriceCents,
+      lineTotalCents: data.lineTotalCents.present
+          ? data.lineTotalCents.value
+          : this.lineTotalCents,
+      warrantyMonths: data.warrantyMonths.present
+          ? data.warrantyMonths.value
+          : this.warrantyMonths,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectQuoteItem(')
+          ..write('id: $id, ')
+          ..write('quoteId: $quoteId, ')
+          ..write('productId: $productId, ')
+          ..write('description: $description, ')
+          ..write('quantity: $quantity, ')
+          ..write('unitPriceCents: $unitPriceCents, ')
+          ..write('lineTotalCents: $lineTotalCents, ')
+          ..write('warrantyMonths: $warrantyMonths')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    quoteId,
+    productId,
+    description,
+    quantity,
+    unitPriceCents,
+    lineTotalCents,
+    warrantyMonths,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProjectQuoteItem &&
+          other.id == this.id &&
+          other.quoteId == this.quoteId &&
+          other.productId == this.productId &&
+          other.description == this.description &&
+          other.quantity == this.quantity &&
+          other.unitPriceCents == this.unitPriceCents &&
+          other.lineTotalCents == this.lineTotalCents &&
+          other.warrantyMonths == this.warrantyMonths);
+}
+
+class ProjectQuoteItemsCompanion extends UpdateCompanion<ProjectQuoteItem> {
+  final Value<String> id;
+  final Value<String> quoteId;
+  final Value<String?> productId;
+  final Value<String> description;
+  final Value<int> quantity;
+  final Value<int> unitPriceCents;
+  final Value<int> lineTotalCents;
+  final Value<int> warrantyMonths;
+  final Value<int> rowid;
+  const ProjectQuoteItemsCompanion({
+    this.id = const Value.absent(),
+    this.quoteId = const Value.absent(),
+    this.productId = const Value.absent(),
+    this.description = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.unitPriceCents = const Value.absent(),
+    this.lineTotalCents = const Value.absent(),
+    this.warrantyMonths = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProjectQuoteItemsCompanion.insert({
+    required String id,
+    required String quoteId,
+    this.productId = const Value.absent(),
+    required String description,
+    required int quantity,
+    required int unitPriceCents,
+    required int lineTotalCents,
+    this.warrantyMonths = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       quoteId = Value(quoteId),
+       description = Value(description),
+       quantity = Value(quantity),
+       unitPriceCents = Value(unitPriceCents),
+       lineTotalCents = Value(lineTotalCents);
+  static Insertable<ProjectQuoteItem> custom({
+    Expression<String>? id,
+    Expression<String>? quoteId,
+    Expression<String>? productId,
+    Expression<String>? description,
+    Expression<int>? quantity,
+    Expression<int>? unitPriceCents,
+    Expression<int>? lineTotalCents,
+    Expression<int>? warrantyMonths,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (quoteId != null) 'quote_id': quoteId,
+      if (productId != null) 'product_id': productId,
+      if (description != null) 'description': description,
+      if (quantity != null) 'quantity': quantity,
+      if (unitPriceCents != null) 'unit_price_cents': unitPriceCents,
+      if (lineTotalCents != null) 'line_total_cents': lineTotalCents,
+      if (warrantyMonths != null) 'warranty_months': warrantyMonths,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProjectQuoteItemsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? quoteId,
+    Value<String?>? productId,
+    Value<String>? description,
+    Value<int>? quantity,
+    Value<int>? unitPriceCents,
+    Value<int>? lineTotalCents,
+    Value<int>? warrantyMonths,
+    Value<int>? rowid,
+  }) {
+    return ProjectQuoteItemsCompanion(
+      id: id ?? this.id,
+      quoteId: quoteId ?? this.quoteId,
+      productId: productId ?? this.productId,
+      description: description ?? this.description,
+      quantity: quantity ?? this.quantity,
+      unitPriceCents: unitPriceCents ?? this.unitPriceCents,
+      lineTotalCents: lineTotalCents ?? this.lineTotalCents,
+      warrantyMonths: warrantyMonths ?? this.warrantyMonths,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (quoteId.present) {
+      map['quote_id'] = Variable<String>(quoteId.value);
+    }
+    if (productId.present) {
+      map['product_id'] = Variable<String>(productId.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<int>(quantity.value);
+    }
+    if (unitPriceCents.present) {
+      map['unit_price_cents'] = Variable<int>(unitPriceCents.value);
+    }
+    if (lineTotalCents.present) {
+      map['line_total_cents'] = Variable<int>(lineTotalCents.value);
+    }
+    if (warrantyMonths.present) {
+      map['warranty_months'] = Variable<int>(warrantyMonths.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectQuoteItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('quoteId: $quoteId, ')
+          ..write('productId: $productId, ')
+          ..write('description: $description, ')
+          ..write('quantity: $quantity, ')
+          ..write('unitPriceCents: $unitPriceCents, ')
+          ..write('lineTotalCents: $lineTotalCents, ')
+          ..write('warrantyMonths: $warrantyMonths, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ProjectMilestonesTable extends ProjectMilestones
+    with TableInfo<$ProjectMilestonesTable, ProjectMilestone> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProjectMilestonesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _projectIdMeta = const VerificationMeta(
+    'projectId',
+  );
+  @override
+  late final GeneratedColumn<String> projectId = GeneratedColumn<String>(
+    'project_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sequenceOrderMeta = const VerificationMeta(
+    'sequenceOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sequenceOrder = GeneratedColumn<int>(
+    'sequence_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountCentsMeta = const VerificationMeta(
+    'amountCents',
+  );
+  @override
+  late final GeneratedColumn<int> amountCents = GeneratedColumn<int>(
+    'amount_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dueDateMeta = const VerificationMeta(
+    'dueDate',
+  );
+  @override
+  late final GeneratedColumn<int> dueDate = GeneratedColumn<int>(
+    'due_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('pending'),
+  );
+  static const VerificationMeta _paidAtMeta = const VerificationMeta('paidAt');
+  @override
+  late final GeneratedColumn<int> paidAt = GeneratedColumn<int>(
+    'paid_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _linkedPaymentIdMeta = const VerificationMeta(
+    'linkedPaymentId',
+  );
+  @override
+  late final GeneratedColumn<String> linkedPaymentId = GeneratedColumn<String>(
+    'linked_payment_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    projectId,
+    title,
+    sequenceOrder,
+    amountCents,
+    dueDate,
+    status,
+    paidAt,
+    linkedPaymentId,
+    notes,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'project_milestones';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProjectMilestone> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('project_id')) {
+      context.handle(
+        _projectIdMeta,
+        projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_projectIdMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('sequence_order')) {
+      context.handle(
+        _sequenceOrderMeta,
+        sequenceOrder.isAcceptableOrUnknown(
+          data['sequence_order']!,
+          _sequenceOrderMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_sequenceOrderMeta);
+    }
+    if (data.containsKey('amount_cents')) {
+      context.handle(
+        _amountCentsMeta,
+        amountCents.isAcceptableOrUnknown(
+          data['amount_cents']!,
+          _amountCentsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountCentsMeta);
+    }
+    if (data.containsKey('due_date')) {
+      context.handle(
+        _dueDateMeta,
+        dueDate.isAcceptableOrUnknown(data['due_date']!, _dueDateMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('paid_at')) {
+      context.handle(
+        _paidAtMeta,
+        paidAt.isAcceptableOrUnknown(data['paid_at']!, _paidAtMeta),
+      );
+    }
+    if (data.containsKey('linked_payment_id')) {
+      context.handle(
+        _linkedPaymentIdMeta,
+        linkedPaymentId.isAcceptableOrUnknown(
+          data['linked_payment_id']!,
+          _linkedPaymentIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ProjectMilestone map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProjectMilestone(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      projectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}project_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      sequenceOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sequence_order'],
+      )!,
+      amountCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_cents'],
+      )!,
+      dueDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}due_date'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      paidAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}paid_at'],
+      ),
+      linkedPaymentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}linked_payment_id'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+    );
+  }
+
+  @override
+  $ProjectMilestonesTable createAlias(String alias) {
+    return $ProjectMilestonesTable(attachedDatabase, alias);
+  }
+}
+
+class ProjectMilestone extends DataClass
+    implements Insertable<ProjectMilestone> {
+  final String id;
+  final String projectId;
+  final String title;
+  final int sequenceOrder;
+  final int amountCents;
+  final int? dueDate;
+  final String status;
+  final int? paidAt;
+  final String? linkedPaymentId;
+  final String notes;
+  const ProjectMilestone({
+    required this.id,
+    required this.projectId,
+    required this.title,
+    required this.sequenceOrder,
+    required this.amountCents,
+    this.dueDate,
+    required this.status,
+    this.paidAt,
+    this.linkedPaymentId,
+    required this.notes,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['project_id'] = Variable<String>(projectId);
+    map['title'] = Variable<String>(title);
+    map['sequence_order'] = Variable<int>(sequenceOrder);
+    map['amount_cents'] = Variable<int>(amountCents);
+    if (!nullToAbsent || dueDate != null) {
+      map['due_date'] = Variable<int>(dueDate);
+    }
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || paidAt != null) {
+      map['paid_at'] = Variable<int>(paidAt);
+    }
+    if (!nullToAbsent || linkedPaymentId != null) {
+      map['linked_payment_id'] = Variable<String>(linkedPaymentId);
+    }
+    map['notes'] = Variable<String>(notes);
+    return map;
+  }
+
+  ProjectMilestonesCompanion toCompanion(bool nullToAbsent) {
+    return ProjectMilestonesCompanion(
+      id: Value(id),
+      projectId: Value(projectId),
+      title: Value(title),
+      sequenceOrder: Value(sequenceOrder),
+      amountCents: Value(amountCents),
+      dueDate: dueDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dueDate),
+      status: Value(status),
+      paidAt: paidAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paidAt),
+      linkedPaymentId: linkedPaymentId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedPaymentId),
+      notes: Value(notes),
+    );
+  }
+
+  factory ProjectMilestone.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProjectMilestone(
+      id: serializer.fromJson<String>(json['id']),
+      projectId: serializer.fromJson<String>(json['projectId']),
+      title: serializer.fromJson<String>(json['title']),
+      sequenceOrder: serializer.fromJson<int>(json['sequenceOrder']),
+      amountCents: serializer.fromJson<int>(json['amountCents']),
+      dueDate: serializer.fromJson<int?>(json['dueDate']),
+      status: serializer.fromJson<String>(json['status']),
+      paidAt: serializer.fromJson<int?>(json['paidAt']),
+      linkedPaymentId: serializer.fromJson<String?>(json['linkedPaymentId']),
+      notes: serializer.fromJson<String>(json['notes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'projectId': serializer.toJson<String>(projectId),
+      'title': serializer.toJson<String>(title),
+      'sequenceOrder': serializer.toJson<int>(sequenceOrder),
+      'amountCents': serializer.toJson<int>(amountCents),
+      'dueDate': serializer.toJson<int?>(dueDate),
+      'status': serializer.toJson<String>(status),
+      'paidAt': serializer.toJson<int?>(paidAt),
+      'linkedPaymentId': serializer.toJson<String?>(linkedPaymentId),
+      'notes': serializer.toJson<String>(notes),
+    };
+  }
+
+  ProjectMilestone copyWith({
+    String? id,
+    String? projectId,
+    String? title,
+    int? sequenceOrder,
+    int? amountCents,
+    Value<int?> dueDate = const Value.absent(),
+    String? status,
+    Value<int?> paidAt = const Value.absent(),
+    Value<String?> linkedPaymentId = const Value.absent(),
+    String? notes,
+  }) => ProjectMilestone(
+    id: id ?? this.id,
+    projectId: projectId ?? this.projectId,
+    title: title ?? this.title,
+    sequenceOrder: sequenceOrder ?? this.sequenceOrder,
+    amountCents: amountCents ?? this.amountCents,
+    dueDate: dueDate.present ? dueDate.value : this.dueDate,
+    status: status ?? this.status,
+    paidAt: paidAt.present ? paidAt.value : this.paidAt,
+    linkedPaymentId: linkedPaymentId.present
+        ? linkedPaymentId.value
+        : this.linkedPaymentId,
+    notes: notes ?? this.notes,
+  );
+  ProjectMilestone copyWithCompanion(ProjectMilestonesCompanion data) {
+    return ProjectMilestone(
+      id: data.id.present ? data.id.value : this.id,
+      projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      title: data.title.present ? data.title.value : this.title,
+      sequenceOrder: data.sequenceOrder.present
+          ? data.sequenceOrder.value
+          : this.sequenceOrder,
+      amountCents: data.amountCents.present
+          ? data.amountCents.value
+          : this.amountCents,
+      dueDate: data.dueDate.present ? data.dueDate.value : this.dueDate,
+      status: data.status.present ? data.status.value : this.status,
+      paidAt: data.paidAt.present ? data.paidAt.value : this.paidAt,
+      linkedPaymentId: data.linkedPaymentId.present
+          ? data.linkedPaymentId.value
+          : this.linkedPaymentId,
+      notes: data.notes.present ? data.notes.value : this.notes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectMilestone(')
+          ..write('id: $id, ')
+          ..write('projectId: $projectId, ')
+          ..write('title: $title, ')
+          ..write('sequenceOrder: $sequenceOrder, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('status: $status, ')
+          ..write('paidAt: $paidAt, ')
+          ..write('linkedPaymentId: $linkedPaymentId, ')
+          ..write('notes: $notes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    projectId,
+    title,
+    sequenceOrder,
+    amountCents,
+    dueDate,
+    status,
+    paidAt,
+    linkedPaymentId,
+    notes,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProjectMilestone &&
+          other.id == this.id &&
+          other.projectId == this.projectId &&
+          other.title == this.title &&
+          other.sequenceOrder == this.sequenceOrder &&
+          other.amountCents == this.amountCents &&
+          other.dueDate == this.dueDate &&
+          other.status == this.status &&
+          other.paidAt == this.paidAt &&
+          other.linkedPaymentId == this.linkedPaymentId &&
+          other.notes == this.notes);
+}
+
+class ProjectMilestonesCompanion extends UpdateCompanion<ProjectMilestone> {
+  final Value<String> id;
+  final Value<String> projectId;
+  final Value<String> title;
+  final Value<int> sequenceOrder;
+  final Value<int> amountCents;
+  final Value<int?> dueDate;
+  final Value<String> status;
+  final Value<int?> paidAt;
+  final Value<String?> linkedPaymentId;
+  final Value<String> notes;
+  final Value<int> rowid;
+  const ProjectMilestonesCompanion({
+    this.id = const Value.absent(),
+    this.projectId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.sequenceOrder = const Value.absent(),
+    this.amountCents = const Value.absent(),
+    this.dueDate = const Value.absent(),
+    this.status = const Value.absent(),
+    this.paidAt = const Value.absent(),
+    this.linkedPaymentId = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProjectMilestonesCompanion.insert({
+    required String id,
+    required String projectId,
+    required String title,
+    required int sequenceOrder,
+    required int amountCents,
+    this.dueDate = const Value.absent(),
+    this.status = const Value.absent(),
+    this.paidAt = const Value.absent(),
+    this.linkedPaymentId = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       projectId = Value(projectId),
+       title = Value(title),
+       sequenceOrder = Value(sequenceOrder),
+       amountCents = Value(amountCents);
+  static Insertable<ProjectMilestone> custom({
+    Expression<String>? id,
+    Expression<String>? projectId,
+    Expression<String>? title,
+    Expression<int>? sequenceOrder,
+    Expression<int>? amountCents,
+    Expression<int>? dueDate,
+    Expression<String>? status,
+    Expression<int>? paidAt,
+    Expression<String>? linkedPaymentId,
+    Expression<String>? notes,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (projectId != null) 'project_id': projectId,
+      if (title != null) 'title': title,
+      if (sequenceOrder != null) 'sequence_order': sequenceOrder,
+      if (amountCents != null) 'amount_cents': amountCents,
+      if (dueDate != null) 'due_date': dueDate,
+      if (status != null) 'status': status,
+      if (paidAt != null) 'paid_at': paidAt,
+      if (linkedPaymentId != null) 'linked_payment_id': linkedPaymentId,
+      if (notes != null) 'notes': notes,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProjectMilestonesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? projectId,
+    Value<String>? title,
+    Value<int>? sequenceOrder,
+    Value<int>? amountCents,
+    Value<int?>? dueDate,
+    Value<String>? status,
+    Value<int?>? paidAt,
+    Value<String?>? linkedPaymentId,
+    Value<String>? notes,
+    Value<int>? rowid,
+  }) {
+    return ProjectMilestonesCompanion(
+      id: id ?? this.id,
+      projectId: projectId ?? this.projectId,
+      title: title ?? this.title,
+      sequenceOrder: sequenceOrder ?? this.sequenceOrder,
+      amountCents: amountCents ?? this.amountCents,
+      dueDate: dueDate ?? this.dueDate,
+      status: status ?? this.status,
+      paidAt: paidAt ?? this.paidAt,
+      linkedPaymentId: linkedPaymentId ?? this.linkedPaymentId,
+      notes: notes ?? this.notes,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (projectId.present) {
+      map['project_id'] = Variable<String>(projectId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (sequenceOrder.present) {
+      map['sequence_order'] = Variable<int>(sequenceOrder.value);
+    }
+    if (amountCents.present) {
+      map['amount_cents'] = Variable<int>(amountCents.value);
+    }
+    if (dueDate.present) {
+      map['due_date'] = Variable<int>(dueDate.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (paidAt.present) {
+      map['paid_at'] = Variable<int>(paidAt.value);
+    }
+    if (linkedPaymentId.present) {
+      map['linked_payment_id'] = Variable<String>(linkedPaymentId.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectMilestonesCompanion(')
+          ..write('id: $id, ')
+          ..write('projectId: $projectId, ')
+          ..write('title: $title, ')
+          ..write('sequenceOrder: $sequenceOrder, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('status: $status, ')
+          ..write('paidAt: $paidAt, ')
+          ..write('linkedPaymentId: $linkedPaymentId, ')
+          ..write('notes: $notes, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $EquipmentWarrantiesTable extends EquipmentWarranties
+    with TableInfo<$EquipmentWarrantiesTable, EquipmentWarranty> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EquipmentWarrantiesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _projectIdMeta = const VerificationMeta(
+    'projectId',
+  );
+  @override
+  late final GeneratedColumn<String> projectId = GeneratedColumn<String>(
+    'project_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _customerIdMeta = const VerificationMeta(
+    'customerId',
+  );
+  @override
+  late final GeneratedColumn<String> customerId = GeneratedColumn<String>(
+    'customer_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deviceTypeMeta = const VerificationMeta(
+    'deviceType',
+  );
+  @override
+  late final GeneratedColumn<String> deviceType = GeneratedColumn<String>(
+    'device_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _brandModelMeta = const VerificationMeta(
+    'brandModel',
+  );
+  @override
+  late final GeneratedColumn<String> brandModel = GeneratedColumn<String>(
+    'brand_model',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _serialNumberMeta = const VerificationMeta(
+    'serialNumber',
+  );
+  @override
+  late final GeneratedColumn<String> serialNumber = GeneratedColumn<String>(
+    'serial_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _installedAtMeta = const VerificationMeta(
+    'installedAt',
+  );
+  @override
+  late final GeneratedColumn<int> installedAt = GeneratedColumn<int>(
+    'installed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _warrantyMonthsMeta = const VerificationMeta(
+    'warrantyMonths',
+  );
+  @override
+  late final GeneratedColumn<int> warrantyMonths = GeneratedColumn<int>(
+    'warranty_months',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _expiresAtMeta = const VerificationMeta(
+    'expiresAt',
+  );
+  @override
+  late final GeneratedColumn<int> expiresAt = GeneratedColumn<int>(
+    'expires_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    projectId,
+    customerId,
+    deviceType,
+    brandModel,
+    serialNumber,
+    installedAt,
+    warrantyMonths,
+    expiresAt,
+    notes,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'equipment_warranties';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EquipmentWarranty> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('project_id')) {
+      context.handle(
+        _projectIdMeta,
+        projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_projectIdMeta);
+    }
+    if (data.containsKey('customer_id')) {
+      context.handle(
+        _customerIdMeta,
+        customerId.isAcceptableOrUnknown(data['customer_id']!, _customerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_customerIdMeta);
+    }
+    if (data.containsKey('device_type')) {
+      context.handle(
+        _deviceTypeMeta,
+        deviceType.isAcceptableOrUnknown(data['device_type']!, _deviceTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deviceTypeMeta);
+    }
+    if (data.containsKey('brand_model')) {
+      context.handle(
+        _brandModelMeta,
+        brandModel.isAcceptableOrUnknown(data['brand_model']!, _brandModelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_brandModelMeta);
+    }
+    if (data.containsKey('serial_number')) {
+      context.handle(
+        _serialNumberMeta,
+        serialNumber.isAcceptableOrUnknown(
+          data['serial_number']!,
+          _serialNumberMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_serialNumberMeta);
+    }
+    if (data.containsKey('installed_at')) {
+      context.handle(
+        _installedAtMeta,
+        installedAt.isAcceptableOrUnknown(
+          data['installed_at']!,
+          _installedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_installedAtMeta);
+    }
+    if (data.containsKey('warranty_months')) {
+      context.handle(
+        _warrantyMonthsMeta,
+        warrantyMonths.isAcceptableOrUnknown(
+          data['warranty_months']!,
+          _warrantyMonthsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_warrantyMonthsMeta);
+    }
+    if (data.containsKey('expires_at')) {
+      context.handle(
+        _expiresAtMeta,
+        expiresAt.isAcceptableOrUnknown(data['expires_at']!, _expiresAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_expiresAtMeta);
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  EquipmentWarranty map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EquipmentWarranty(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      projectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}project_id'],
+      )!,
+      customerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}customer_id'],
+      )!,
+      deviceType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device_type'],
+      )!,
+      brandModel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}brand_model'],
+      )!,
+      serialNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}serial_number'],
+      )!,
+      installedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}installed_at'],
+      )!,
+      warrantyMonths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}warranty_months'],
+      )!,
+      expiresAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}expires_at'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+    );
+  }
+
+  @override
+  $EquipmentWarrantiesTable createAlias(String alias) {
+    return $EquipmentWarrantiesTable(attachedDatabase, alias);
+  }
+}
+
+class EquipmentWarranty extends DataClass
+    implements Insertable<EquipmentWarranty> {
+  final String id;
+  final String projectId;
+  final String customerId;
+  final String deviceType;
+  final String brandModel;
+  final String serialNumber;
+  final int installedAt;
+  final int warrantyMonths;
+  final int expiresAt;
+  final String notes;
+  const EquipmentWarranty({
+    required this.id,
+    required this.projectId,
+    required this.customerId,
+    required this.deviceType,
+    required this.brandModel,
+    required this.serialNumber,
+    required this.installedAt,
+    required this.warrantyMonths,
+    required this.expiresAt,
+    required this.notes,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['project_id'] = Variable<String>(projectId);
+    map['customer_id'] = Variable<String>(customerId);
+    map['device_type'] = Variable<String>(deviceType);
+    map['brand_model'] = Variable<String>(brandModel);
+    map['serial_number'] = Variable<String>(serialNumber);
+    map['installed_at'] = Variable<int>(installedAt);
+    map['warranty_months'] = Variable<int>(warrantyMonths);
+    map['expires_at'] = Variable<int>(expiresAt);
+    map['notes'] = Variable<String>(notes);
+    return map;
+  }
+
+  EquipmentWarrantiesCompanion toCompanion(bool nullToAbsent) {
+    return EquipmentWarrantiesCompanion(
+      id: Value(id),
+      projectId: Value(projectId),
+      customerId: Value(customerId),
+      deviceType: Value(deviceType),
+      brandModel: Value(brandModel),
+      serialNumber: Value(serialNumber),
+      installedAt: Value(installedAt),
+      warrantyMonths: Value(warrantyMonths),
+      expiresAt: Value(expiresAt),
+      notes: Value(notes),
+    );
+  }
+
+  factory EquipmentWarranty.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EquipmentWarranty(
+      id: serializer.fromJson<String>(json['id']),
+      projectId: serializer.fromJson<String>(json['projectId']),
+      customerId: serializer.fromJson<String>(json['customerId']),
+      deviceType: serializer.fromJson<String>(json['deviceType']),
+      brandModel: serializer.fromJson<String>(json['brandModel']),
+      serialNumber: serializer.fromJson<String>(json['serialNumber']),
+      installedAt: serializer.fromJson<int>(json['installedAt']),
+      warrantyMonths: serializer.fromJson<int>(json['warrantyMonths']),
+      expiresAt: serializer.fromJson<int>(json['expiresAt']),
+      notes: serializer.fromJson<String>(json['notes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'projectId': serializer.toJson<String>(projectId),
+      'customerId': serializer.toJson<String>(customerId),
+      'deviceType': serializer.toJson<String>(deviceType),
+      'brandModel': serializer.toJson<String>(brandModel),
+      'serialNumber': serializer.toJson<String>(serialNumber),
+      'installedAt': serializer.toJson<int>(installedAt),
+      'warrantyMonths': serializer.toJson<int>(warrantyMonths),
+      'expiresAt': serializer.toJson<int>(expiresAt),
+      'notes': serializer.toJson<String>(notes),
+    };
+  }
+
+  EquipmentWarranty copyWith({
+    String? id,
+    String? projectId,
+    String? customerId,
+    String? deviceType,
+    String? brandModel,
+    String? serialNumber,
+    int? installedAt,
+    int? warrantyMonths,
+    int? expiresAt,
+    String? notes,
+  }) => EquipmentWarranty(
+    id: id ?? this.id,
+    projectId: projectId ?? this.projectId,
+    customerId: customerId ?? this.customerId,
+    deviceType: deviceType ?? this.deviceType,
+    brandModel: brandModel ?? this.brandModel,
+    serialNumber: serialNumber ?? this.serialNumber,
+    installedAt: installedAt ?? this.installedAt,
+    warrantyMonths: warrantyMonths ?? this.warrantyMonths,
+    expiresAt: expiresAt ?? this.expiresAt,
+    notes: notes ?? this.notes,
+  );
+  EquipmentWarranty copyWithCompanion(EquipmentWarrantiesCompanion data) {
+    return EquipmentWarranty(
+      id: data.id.present ? data.id.value : this.id,
+      projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      customerId: data.customerId.present
+          ? data.customerId.value
+          : this.customerId,
+      deviceType: data.deviceType.present
+          ? data.deviceType.value
+          : this.deviceType,
+      brandModel: data.brandModel.present
+          ? data.brandModel.value
+          : this.brandModel,
+      serialNumber: data.serialNumber.present
+          ? data.serialNumber.value
+          : this.serialNumber,
+      installedAt: data.installedAt.present
+          ? data.installedAt.value
+          : this.installedAt,
+      warrantyMonths: data.warrantyMonths.present
+          ? data.warrantyMonths.value
+          : this.warrantyMonths,
+      expiresAt: data.expiresAt.present ? data.expiresAt.value : this.expiresAt,
+      notes: data.notes.present ? data.notes.value : this.notes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EquipmentWarranty(')
+          ..write('id: $id, ')
+          ..write('projectId: $projectId, ')
+          ..write('customerId: $customerId, ')
+          ..write('deviceType: $deviceType, ')
+          ..write('brandModel: $brandModel, ')
+          ..write('serialNumber: $serialNumber, ')
+          ..write('installedAt: $installedAt, ')
+          ..write('warrantyMonths: $warrantyMonths, ')
+          ..write('expiresAt: $expiresAt, ')
+          ..write('notes: $notes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    projectId,
+    customerId,
+    deviceType,
+    brandModel,
+    serialNumber,
+    installedAt,
+    warrantyMonths,
+    expiresAt,
+    notes,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EquipmentWarranty &&
+          other.id == this.id &&
+          other.projectId == this.projectId &&
+          other.customerId == this.customerId &&
+          other.deviceType == this.deviceType &&
+          other.brandModel == this.brandModel &&
+          other.serialNumber == this.serialNumber &&
+          other.installedAt == this.installedAt &&
+          other.warrantyMonths == this.warrantyMonths &&
+          other.expiresAt == this.expiresAt &&
+          other.notes == this.notes);
+}
+
+class EquipmentWarrantiesCompanion extends UpdateCompanion<EquipmentWarranty> {
+  final Value<String> id;
+  final Value<String> projectId;
+  final Value<String> customerId;
+  final Value<String> deviceType;
+  final Value<String> brandModel;
+  final Value<String> serialNumber;
+  final Value<int> installedAt;
+  final Value<int> warrantyMonths;
+  final Value<int> expiresAt;
+  final Value<String> notes;
+  final Value<int> rowid;
+  const EquipmentWarrantiesCompanion({
+    this.id = const Value.absent(),
+    this.projectId = const Value.absent(),
+    this.customerId = const Value.absent(),
+    this.deviceType = const Value.absent(),
+    this.brandModel = const Value.absent(),
+    this.serialNumber = const Value.absent(),
+    this.installedAt = const Value.absent(),
+    this.warrantyMonths = const Value.absent(),
+    this.expiresAt = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EquipmentWarrantiesCompanion.insert({
+    required String id,
+    required String projectId,
+    required String customerId,
+    required String deviceType,
+    required String brandModel,
+    required String serialNumber,
+    required int installedAt,
+    required int warrantyMonths,
+    required int expiresAt,
+    this.notes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       projectId = Value(projectId),
+       customerId = Value(customerId),
+       deviceType = Value(deviceType),
+       brandModel = Value(brandModel),
+       serialNumber = Value(serialNumber),
+       installedAt = Value(installedAt),
+       warrantyMonths = Value(warrantyMonths),
+       expiresAt = Value(expiresAt);
+  static Insertable<EquipmentWarranty> custom({
+    Expression<String>? id,
+    Expression<String>? projectId,
+    Expression<String>? customerId,
+    Expression<String>? deviceType,
+    Expression<String>? brandModel,
+    Expression<String>? serialNumber,
+    Expression<int>? installedAt,
+    Expression<int>? warrantyMonths,
+    Expression<int>? expiresAt,
+    Expression<String>? notes,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (projectId != null) 'project_id': projectId,
+      if (customerId != null) 'customer_id': customerId,
+      if (deviceType != null) 'device_type': deviceType,
+      if (brandModel != null) 'brand_model': brandModel,
+      if (serialNumber != null) 'serial_number': serialNumber,
+      if (installedAt != null) 'installed_at': installedAt,
+      if (warrantyMonths != null) 'warranty_months': warrantyMonths,
+      if (expiresAt != null) 'expires_at': expiresAt,
+      if (notes != null) 'notes': notes,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EquipmentWarrantiesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? projectId,
+    Value<String>? customerId,
+    Value<String>? deviceType,
+    Value<String>? brandModel,
+    Value<String>? serialNumber,
+    Value<int>? installedAt,
+    Value<int>? warrantyMonths,
+    Value<int>? expiresAt,
+    Value<String>? notes,
+    Value<int>? rowid,
+  }) {
+    return EquipmentWarrantiesCompanion(
+      id: id ?? this.id,
+      projectId: projectId ?? this.projectId,
+      customerId: customerId ?? this.customerId,
+      deviceType: deviceType ?? this.deviceType,
+      brandModel: brandModel ?? this.brandModel,
+      serialNumber: serialNumber ?? this.serialNumber,
+      installedAt: installedAt ?? this.installedAt,
+      warrantyMonths: warrantyMonths ?? this.warrantyMonths,
+      expiresAt: expiresAt ?? this.expiresAt,
+      notes: notes ?? this.notes,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (projectId.present) {
+      map['project_id'] = Variable<String>(projectId.value);
+    }
+    if (customerId.present) {
+      map['customer_id'] = Variable<String>(customerId.value);
+    }
+    if (deviceType.present) {
+      map['device_type'] = Variable<String>(deviceType.value);
+    }
+    if (brandModel.present) {
+      map['brand_model'] = Variable<String>(brandModel.value);
+    }
+    if (serialNumber.present) {
+      map['serial_number'] = Variable<String>(serialNumber.value);
+    }
+    if (installedAt.present) {
+      map['installed_at'] = Variable<int>(installedAt.value);
+    }
+    if (warrantyMonths.present) {
+      map['warranty_months'] = Variable<int>(warrantyMonths.value);
+    }
+    if (expiresAt.present) {
+      map['expires_at'] = Variable<int>(expiresAt.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EquipmentWarrantiesCompanion(')
+          ..write('id: $id, ')
+          ..write('projectId: $projectId, ')
+          ..write('customerId: $customerId, ')
+          ..write('deviceType: $deviceType, ')
+          ..write('brandModel: $brandModel, ')
+          ..write('serialNumber: $serialNumber, ')
+          ..write('installedAt: $installedAt, ')
+          ..write('warrantyMonths: $warrantyMonths, ')
+          ..write('expiresAt: $expiresAt, ')
+          ..write('notes: $notes, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ProjectPhotosTable extends ProjectPhotos
+    with TableInfo<$ProjectPhotosTable, ProjectPhoto> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProjectPhotosTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _projectIdMeta = const VerificationMeta(
+    'projectId',
+  );
+  @override
+  late final GeneratedColumn<String> projectId = GeneratedColumn<String>(
+    'project_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _phaseMeta = const VerificationMeta('phase');
+  @override
+  late final GeneratedColumn<String> phase = GeneratedColumn<String>(
+    'phase',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('after'),
+  );
+  static const VerificationMeta _localPathMeta = const VerificationMeta(
+    'localPath',
+  );
+  @override
+  late final GeneratedColumn<String> localPath = GeneratedColumn<String>(
+    'local_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _captionMeta = const VerificationMeta(
+    'caption',
+  );
+  @override
+  late final GeneratedColumn<String> caption = GeneratedColumn<String>(
+    'caption',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    projectId,
+    phase,
+    localPath,
+    caption,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'project_photos';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProjectPhoto> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('project_id')) {
+      context.handle(
+        _projectIdMeta,
+        projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_projectIdMeta);
+    }
+    if (data.containsKey('phase')) {
+      context.handle(
+        _phaseMeta,
+        phase.isAcceptableOrUnknown(data['phase']!, _phaseMeta),
+      );
+    }
+    if (data.containsKey('local_path')) {
+      context.handle(
+        _localPathMeta,
+        localPath.isAcceptableOrUnknown(data['local_path']!, _localPathMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_localPathMeta);
+    }
+    if (data.containsKey('caption')) {
+      context.handle(
+        _captionMeta,
+        caption.isAcceptableOrUnknown(data['caption']!, _captionMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ProjectPhoto map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProjectPhoto(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      projectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}project_id'],
+      )!,
+      phase: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}phase'],
+      )!,
+      localPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_path'],
+      )!,
+      caption: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}caption'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ProjectPhotosTable createAlias(String alias) {
+    return $ProjectPhotosTable(attachedDatabase, alias);
+  }
+}
+
+class ProjectPhoto extends DataClass implements Insertable<ProjectPhoto> {
+  final String id;
+  final String projectId;
+  final String phase;
+  final String localPath;
+  final String caption;
+  final int createdAt;
+  const ProjectPhoto({
+    required this.id,
+    required this.projectId,
+    required this.phase,
+    required this.localPath,
+    required this.caption,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['project_id'] = Variable<String>(projectId);
+    map['phase'] = Variable<String>(phase);
+    map['local_path'] = Variable<String>(localPath);
+    map['caption'] = Variable<String>(caption);
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  ProjectPhotosCompanion toCompanion(bool nullToAbsent) {
+    return ProjectPhotosCompanion(
+      id: Value(id),
+      projectId: Value(projectId),
+      phase: Value(phase),
+      localPath: Value(localPath),
+      caption: Value(caption),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory ProjectPhoto.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProjectPhoto(
+      id: serializer.fromJson<String>(json['id']),
+      projectId: serializer.fromJson<String>(json['projectId']),
+      phase: serializer.fromJson<String>(json['phase']),
+      localPath: serializer.fromJson<String>(json['localPath']),
+      caption: serializer.fromJson<String>(json['caption']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'projectId': serializer.toJson<String>(projectId),
+      'phase': serializer.toJson<String>(phase),
+      'localPath': serializer.toJson<String>(localPath),
+      'caption': serializer.toJson<String>(caption),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  ProjectPhoto copyWith({
+    String? id,
+    String? projectId,
+    String? phase,
+    String? localPath,
+    String? caption,
+    int? createdAt,
+  }) => ProjectPhoto(
+    id: id ?? this.id,
+    projectId: projectId ?? this.projectId,
+    phase: phase ?? this.phase,
+    localPath: localPath ?? this.localPath,
+    caption: caption ?? this.caption,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  ProjectPhoto copyWithCompanion(ProjectPhotosCompanion data) {
+    return ProjectPhoto(
+      id: data.id.present ? data.id.value : this.id,
+      projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      phase: data.phase.present ? data.phase.value : this.phase,
+      localPath: data.localPath.present ? data.localPath.value : this.localPath,
+      caption: data.caption.present ? data.caption.value : this.caption,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectPhoto(')
+          ..write('id: $id, ')
+          ..write('projectId: $projectId, ')
+          ..write('phase: $phase, ')
+          ..write('localPath: $localPath, ')
+          ..write('caption: $caption, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, projectId, phase, localPath, caption, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProjectPhoto &&
+          other.id == this.id &&
+          other.projectId == this.projectId &&
+          other.phase == this.phase &&
+          other.localPath == this.localPath &&
+          other.caption == this.caption &&
+          other.createdAt == this.createdAt);
+}
+
+class ProjectPhotosCompanion extends UpdateCompanion<ProjectPhoto> {
+  final Value<String> id;
+  final Value<String> projectId;
+  final Value<String> phase;
+  final Value<String> localPath;
+  final Value<String> caption;
+  final Value<int> createdAt;
+  final Value<int> rowid;
+  const ProjectPhotosCompanion({
+    this.id = const Value.absent(),
+    this.projectId = const Value.absent(),
+    this.phase = const Value.absent(),
+    this.localPath = const Value.absent(),
+    this.caption = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProjectPhotosCompanion.insert({
+    required String id,
+    required String projectId,
+    this.phase = const Value.absent(),
+    required String localPath,
+    this.caption = const Value.absent(),
+    required int createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       projectId = Value(projectId),
+       localPath = Value(localPath),
+       createdAt = Value(createdAt);
+  static Insertable<ProjectPhoto> custom({
+    Expression<String>? id,
+    Expression<String>? projectId,
+    Expression<String>? phase,
+    Expression<String>? localPath,
+    Expression<String>? caption,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (projectId != null) 'project_id': projectId,
+      if (phase != null) 'phase': phase,
+      if (localPath != null) 'local_path': localPath,
+      if (caption != null) 'caption': caption,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProjectPhotosCompanion copyWith({
+    Value<String>? id,
+    Value<String>? projectId,
+    Value<String>? phase,
+    Value<String>? localPath,
+    Value<String>? caption,
+    Value<int>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return ProjectPhotosCompanion(
+      id: id ?? this.id,
+      projectId: projectId ?? this.projectId,
+      phase: phase ?? this.phase,
+      localPath: localPath ?? this.localPath,
+      caption: caption ?? this.caption,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (projectId.present) {
+      map['project_id'] = Variable<String>(projectId.value);
+    }
+    if (phase.present) {
+      map['phase'] = Variable<String>(phase.value);
+    }
+    if (localPath.present) {
+      map['local_path'] = Variable<String>(localPath.value);
+    }
+    if (caption.present) {
+      map['caption'] = Variable<String>(caption.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectPhotosCompanion(')
+          ..write('id: $id, ')
+          ..write('projectId: $projectId, ')
+          ..write('phase: $phase, ')
+          ..write('localPath: $localPath, ')
+          ..write('caption: $caption, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -11133,6 +15035,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $MessageLogTable messageLog = $MessageLogTable(this);
+  late final $SolarPackagesTable solarPackages = $SolarPackagesTable(this);
+  late final $SolarPackageItemsTable solarPackageItems =
+      $SolarPackageItemsTable(this);
+  late final $ProjectQuotesTable projectQuotes = $ProjectQuotesTable(this);
+  late final $ProjectQuoteItemsTable projectQuoteItems =
+      $ProjectQuoteItemsTable(this);
+  late final $ProjectMilestonesTable projectMilestones =
+      $ProjectMilestonesTable(this);
+  late final $EquipmentWarrantiesTable equipmentWarranties =
+      $EquipmentWarrantiesTable(this);
+  late final $ProjectPhotosTable projectPhotos = $ProjectPhotosTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -11156,7 +15069,31 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     maintenanceParts,
     messageTemplates,
     messageLog,
+    solarPackages,
+    solarPackageItems,
+    projectQuotes,
+    projectQuoteItems,
+    projectMilestones,
+    equipmentWarranties,
+    projectPhotos,
   ];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'solar_packages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('solar_package_items', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'project_quotes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('project_quote_items', kind: UpdateKind.delete)],
+    ),
+  ]);
 }
 
 typedef $$CustomersTableCreateCompanionBuilder = CustomersCompanion Function({
@@ -18306,6 +22243,2491 @@ typedef $$MessageLogTableProcessedTableManager =
       MessageLogData,
       PrefetchHooks Function()
     >;
+typedef $$SolarPackagesTableCreateCompanionBuilder =
+    SolarPackagesCompanion Function({
+      required String id,
+      required String name,
+      Value<String> category,
+      Value<String> description,
+      Value<int> defaultLaborCents,
+      Value<bool> isArchived,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $$SolarPackagesTableUpdateCompanionBuilder =
+    SolarPackagesCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> category,
+      Value<String> description,
+      Value<int> defaultLaborCents,
+      Value<bool> isArchived,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$SolarPackagesTableReferences
+    extends BaseReferences<_$AppDatabase, $SolarPackagesTable, SolarPackage> {
+  $$SolarPackagesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<$SolarPackageItemsTable, List<SolarPackageItem>>
+  _solarPackageItemsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.solarPackageItems,
+        aliasName: 'solar_packages__id__solar_package_items__package_id',
+      );
+
+  $$SolarPackageItemsTableProcessedTableManager get solarPackageItemsRefs {
+    final manager = $$SolarPackageItemsTableTableManager(
+      $_db,
+      $_db.solarPackageItems,
+    ).filter((f) => f.packageId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _solarPackageItemsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$SolarPackagesTableFilterComposer
+    extends Composer<_$AppDatabase, $SolarPackagesTable> {
+  $$SolarPackagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get defaultLaborCents => $composableBuilder(
+    column: $table.defaultLaborCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> solarPackageItemsRefs(
+    Expression<bool> Function($$SolarPackageItemsTableFilterComposer f) f,
+  ) {
+    final $$SolarPackageItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.solarPackageItems,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SolarPackageItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.solarPackageItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$SolarPackagesTableOrderingComposer
+    extends Composer<_$AppDatabase, $SolarPackagesTable> {
+  $$SolarPackagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get defaultLaborCents => $composableBuilder(
+    column: $table.defaultLaborCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SolarPackagesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SolarPackagesTable> {
+  $$SolarPackagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get defaultLaborCents => $composableBuilder(
+    column: $table.defaultLaborCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  Expression<T> solarPackageItemsRefs<T extends Object>(
+    Expression<T> Function($$SolarPackageItemsTableAnnotationComposer a) f,
+  ) {
+    final $$SolarPackageItemsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.solarPackageItems,
+          getReferencedColumn: (t) => t.packageId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$SolarPackageItemsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.solarPackageItems,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$SolarPackagesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SolarPackagesTable,
+          SolarPackage,
+          $$SolarPackagesTableFilterComposer,
+          $$SolarPackagesTableOrderingComposer,
+          $$SolarPackagesTableAnnotationComposer,
+          $$SolarPackagesTableCreateCompanionBuilder,
+          $$SolarPackagesTableUpdateCompanionBuilder,
+          (SolarPackage, $$SolarPackagesTableReferences),
+          SolarPackage,
+          PrefetchHooks Function({bool solarPackageItemsRefs})
+        > {
+  $$SolarPackagesTableTableManager(_$AppDatabase db, $SolarPackagesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SolarPackagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SolarPackagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SolarPackagesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<int> defaultLaborCents = const Value.absent(),
+                Value<bool> isArchived = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SolarPackagesCompanion(
+                id: id,
+                name: name,
+                category: category,
+                description: description,
+                defaultLaborCents: defaultLaborCents,
+                isArchived: isArchived,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String> category = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<int> defaultLaborCents = const Value.absent(),
+                Value<bool> isArchived = const Value.absent(),
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => SolarPackagesCompanion.insert(
+                id: id,
+                name: name,
+                category: category,
+                description: description,
+                defaultLaborCents: defaultLaborCents,
+                isArchived: isArchived,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SolarPackagesTable, SolarPackage>(table),
+                  $$SolarPackagesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({solarPackageItemsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (solarPackageItemsRefs) db.solarPackageItems,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (solarPackageItemsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      SolarPackage,
+                      $SolarPackagesTable,
+                      SolarPackageItem,
+                      $SolarPackageItemsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$SolarPackagesTableReferences
+                          ._solarPackageItemsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$SolarPackagesTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).solarPackageItemsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'package_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SolarPackagesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SolarPackagesTable,
+      SolarPackage,
+      $$SolarPackagesTableFilterComposer,
+      $$SolarPackagesTableOrderingComposer,
+      $$SolarPackagesTableAnnotationComposer,
+      $$SolarPackagesTableCreateCompanionBuilder,
+      $$SolarPackagesTableUpdateCompanionBuilder,
+      (SolarPackage, $$SolarPackagesTableReferences),
+      SolarPackage,
+      PrefetchHooks Function({bool solarPackageItemsRefs})
+    >;
+typedef $$SolarPackageItemsTableCreateCompanionBuilder =
+    SolarPackageItemsCompanion Function({
+      required String id,
+      required String packageId,
+      Value<String?> productId,
+      required String label,
+      Value<int> quantity,
+      required int unitPriceCents,
+      Value<int> defaultWarrantyMonths,
+      Value<int> rowid,
+    });
+typedef $$SolarPackageItemsTableUpdateCompanionBuilder =
+    SolarPackageItemsCompanion Function({
+      Value<String> id,
+      Value<String> packageId,
+      Value<String?> productId,
+      Value<String> label,
+      Value<int> quantity,
+      Value<int> unitPriceCents,
+      Value<int> defaultWarrantyMonths,
+      Value<int> rowid,
+    });
+
+final class $$SolarPackageItemsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $SolarPackageItemsTable,
+          SolarPackageItem
+        > {
+  $$SolarPackageItemsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $SolarPackagesTable _packageIdTable(_$AppDatabase db) => db
+      .solarPackages
+      .createAlias('solar_package_items__package_id__solar_packages__id');
+
+  $$SolarPackagesTableProcessedTableManager get packageId {
+    final $_column = $_itemColumn<String>('package_id')!;
+
+    final manager = $$SolarPackagesTableTableManager(
+      $_db,
+      $_db.solarPackages,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_packageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SolarPackageItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $SolarPackageItemsTable> {
+  $$SolarPackageItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get productId => $composableBuilder(
+    column: $table.productId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get unitPriceCents => $composableBuilder(
+    column: $table.unitPriceCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get defaultWarrantyMonths => $composableBuilder(
+    column: $table.defaultWarrantyMonths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SolarPackagesTableFilterComposer get packageId {
+    final $$SolarPackagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.solarPackages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SolarPackagesTableFilterComposer(
+            $db: $db,
+            $table: $db.solarPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SolarPackageItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SolarPackageItemsTable> {
+  $$SolarPackageItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get productId => $composableBuilder(
+    column: $table.productId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get unitPriceCents => $composableBuilder(
+    column: $table.unitPriceCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get defaultWarrantyMonths => $composableBuilder(
+    column: $table.defaultWarrantyMonths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SolarPackagesTableOrderingComposer get packageId {
+    final $$SolarPackagesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.solarPackages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SolarPackagesTableOrderingComposer(
+            $db: $db,
+            $table: $db.solarPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SolarPackageItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SolarPackageItemsTable> {
+  $$SolarPackageItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get productId =>
+      $composableBuilder(column: $table.productId, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<int> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<int> get unitPriceCents => $composableBuilder(
+    column: $table.unitPriceCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get defaultWarrantyMonths => $composableBuilder(
+    column: $table.defaultWarrantyMonths,
+    builder: (column) => column,
+  );
+
+  $$SolarPackagesTableAnnotationComposer get packageId {
+    final $$SolarPackagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.solarPackages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SolarPackagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.solarPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SolarPackageItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SolarPackageItemsTable,
+          SolarPackageItem,
+          $$SolarPackageItemsTableFilterComposer,
+          $$SolarPackageItemsTableOrderingComposer,
+          $$SolarPackageItemsTableAnnotationComposer,
+          $$SolarPackageItemsTableCreateCompanionBuilder,
+          $$SolarPackageItemsTableUpdateCompanionBuilder,
+          (SolarPackageItem, $$SolarPackageItemsTableReferences),
+          SolarPackageItem,
+          PrefetchHooks Function({bool packageId})
+        > {
+  $$SolarPackageItemsTableTableManager(
+    _$AppDatabase db,
+    $SolarPackageItemsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SolarPackageItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SolarPackageItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SolarPackageItemsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> packageId = const Value.absent(),
+                Value<String?> productId = const Value.absent(),
+                Value<String> label = const Value.absent(),
+                Value<int> quantity = const Value.absent(),
+                Value<int> unitPriceCents = const Value.absent(),
+                Value<int> defaultWarrantyMonths = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SolarPackageItemsCompanion(
+                id: id,
+                packageId: packageId,
+                productId: productId,
+                label: label,
+                quantity: quantity,
+                unitPriceCents: unitPriceCents,
+                defaultWarrantyMonths: defaultWarrantyMonths,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String packageId,
+                Value<String?> productId = const Value.absent(),
+                required String label,
+                Value<int> quantity = const Value.absent(),
+                required int unitPriceCents,
+                Value<int> defaultWarrantyMonths = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SolarPackageItemsCompanion.insert(
+                id: id,
+                packageId: packageId,
+                productId: productId,
+                label: label,
+                quantity: quantity,
+                unitPriceCents: unitPriceCents,
+                defaultWarrantyMonths: defaultWarrantyMonths,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SolarPackageItemsTable, SolarPackageItem>(table),
+                  $$SolarPackageItemsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({packageId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (packageId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.packageId,
+                        referencedTable: $$SolarPackageItemsTableReferences
+                            ._packageIdTable(db),
+                        referencedColumn: $$SolarPackageItemsTableReferences
+                            ._packageIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SolarPackageItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SolarPackageItemsTable,
+      SolarPackageItem,
+      $$SolarPackageItemsTableFilterComposer,
+      $$SolarPackageItemsTableOrderingComposer,
+      $$SolarPackageItemsTableAnnotationComposer,
+      $$SolarPackageItemsTableCreateCompanionBuilder,
+      $$SolarPackageItemsTableUpdateCompanionBuilder,
+      (SolarPackageItem, $$SolarPackageItemsTableReferences),
+      SolarPackageItem,
+      PrefetchHooks Function({bool packageId})
+    >;
+typedef $$ProjectQuotesTableCreateCompanionBuilder =
+    ProjectQuotesCompanion Function({
+      required String id,
+      required String quoteNumber,
+      required String customerId,
+      required String title,
+      Value<String> status,
+      required int subtotalCents,
+      Value<int> discountCents,
+      required int totalCents,
+      Value<int?> validUntil,
+      Value<String?> convertedProjectId,
+      Value<String> notes,
+      required int createdAt,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $$ProjectQuotesTableUpdateCompanionBuilder =
+    ProjectQuotesCompanion Function({
+      Value<String> id,
+      Value<String> quoteNumber,
+      Value<String> customerId,
+      Value<String> title,
+      Value<String> status,
+      Value<int> subtotalCents,
+      Value<int> discountCents,
+      Value<int> totalCents,
+      Value<int?> validUntil,
+      Value<String?> convertedProjectId,
+      Value<String> notes,
+      Value<int> createdAt,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$ProjectQuotesTableReferences
+    extends BaseReferences<_$AppDatabase, $ProjectQuotesTable, ProjectQuote> {
+  $$ProjectQuotesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<$ProjectQuoteItemsTable, List<ProjectQuoteItem>>
+  _projectQuoteItemsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.projectQuoteItems,
+        aliasName: 'project_quotes__id__project_quote_items__quote_id',
+      );
+
+  $$ProjectQuoteItemsTableProcessedTableManager get projectQuoteItemsRefs {
+    final manager = $$ProjectQuoteItemsTableTableManager(
+      $_db,
+      $_db.projectQuoteItems,
+    ).filter((f) => f.quoteId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _projectQuoteItemsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ProjectQuotesTableFilterComposer
+    extends Composer<_$AppDatabase, $ProjectQuotesTable> {
+  $$ProjectQuotesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get quoteNumber => $composableBuilder(
+    column: $table.quoteNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get customerId => $composableBuilder(
+    column: $table.customerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get subtotalCents => $composableBuilder(
+    column: $table.subtotalCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get discountCents => $composableBuilder(
+    column: $table.discountCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalCents => $composableBuilder(
+    column: $table.totalCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get validUntil => $composableBuilder(
+    column: $table.validUntil,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get convertedProjectId => $composableBuilder(
+    column: $table.convertedProjectId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> projectQuoteItemsRefs(
+    Expression<bool> Function($$ProjectQuoteItemsTableFilterComposer f) f,
+  ) {
+    final $$ProjectQuoteItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.projectQuoteItems,
+      getReferencedColumn: (t) => t.quoteId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectQuoteItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.projectQuoteItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ProjectQuotesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProjectQuotesTable> {
+  $$ProjectQuotesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get quoteNumber => $composableBuilder(
+    column: $table.quoteNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get customerId => $composableBuilder(
+    column: $table.customerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get subtotalCents => $composableBuilder(
+    column: $table.subtotalCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get discountCents => $composableBuilder(
+    column: $table.discountCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalCents => $composableBuilder(
+    column: $table.totalCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get validUntil => $composableBuilder(
+    column: $table.validUntil,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get convertedProjectId => $composableBuilder(
+    column: $table.convertedProjectId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ProjectQuotesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProjectQuotesTable> {
+  $$ProjectQuotesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get quoteNumber => $composableBuilder(
+    column: $table.quoteNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get customerId => $composableBuilder(
+    column: $table.customerId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get subtotalCents => $composableBuilder(
+    column: $table.subtotalCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get discountCents => $composableBuilder(
+    column: $table.discountCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get totalCents => $composableBuilder(
+    column: $table.totalCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get validUntil => $composableBuilder(
+    column: $table.validUntil,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get convertedProjectId => $composableBuilder(
+    column: $table.convertedProjectId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  Expression<T> projectQuoteItemsRefs<T extends Object>(
+    Expression<T> Function($$ProjectQuoteItemsTableAnnotationComposer a) f,
+  ) {
+    final $$ProjectQuoteItemsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.projectQuoteItems,
+          getReferencedColumn: (t) => t.quoteId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ProjectQuoteItemsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.projectQuoteItems,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$ProjectQuotesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProjectQuotesTable,
+          ProjectQuote,
+          $$ProjectQuotesTableFilterComposer,
+          $$ProjectQuotesTableOrderingComposer,
+          $$ProjectQuotesTableAnnotationComposer,
+          $$ProjectQuotesTableCreateCompanionBuilder,
+          $$ProjectQuotesTableUpdateCompanionBuilder,
+          (ProjectQuote, $$ProjectQuotesTableReferences),
+          ProjectQuote,
+          PrefetchHooks Function({bool projectQuoteItemsRefs})
+        > {
+  $$ProjectQuotesTableTableManager(_$AppDatabase db, $ProjectQuotesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProjectQuotesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProjectQuotesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProjectQuotesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> quoteNumber = const Value.absent(),
+                Value<String> customerId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int> subtotalCents = const Value.absent(),
+                Value<int> discountCents = const Value.absent(),
+                Value<int> totalCents = const Value.absent(),
+                Value<int?> validUntil = const Value.absent(),
+                Value<String?> convertedProjectId = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectQuotesCompanion(
+                id: id,
+                quoteNumber: quoteNumber,
+                customerId: customerId,
+                title: title,
+                status: status,
+                subtotalCents: subtotalCents,
+                discountCents: discountCents,
+                totalCents: totalCents,
+                validUntil: validUntil,
+                convertedProjectId: convertedProjectId,
+                notes: notes,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String quoteNumber,
+                required String customerId,
+                required String title,
+                Value<String> status = const Value.absent(),
+                required int subtotalCents,
+                Value<int> discountCents = const Value.absent(),
+                required int totalCents,
+                Value<int?> validUntil = const Value.absent(),
+                Value<String?> convertedProjectId = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                required int createdAt,
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectQuotesCompanion.insert(
+                id: id,
+                quoteNumber: quoteNumber,
+                customerId: customerId,
+                title: title,
+                status: status,
+                subtotalCents: subtotalCents,
+                discountCents: discountCents,
+                totalCents: totalCents,
+                validUntil: validUntil,
+                convertedProjectId: convertedProjectId,
+                notes: notes,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProjectQuotesTable, ProjectQuote>(table),
+                  $$ProjectQuotesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({projectQuoteItemsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (projectQuoteItemsRefs) db.projectQuoteItems,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (projectQuoteItemsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      ProjectQuote,
+                      $ProjectQuotesTable,
+                      ProjectQuoteItem,
+                      $ProjectQuoteItemsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$ProjectQuotesTableReferences
+                          ._projectQuoteItemsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$ProjectQuotesTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).projectQuoteItemsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'quote_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ProjectQuotesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProjectQuotesTable,
+      ProjectQuote,
+      $$ProjectQuotesTableFilterComposer,
+      $$ProjectQuotesTableOrderingComposer,
+      $$ProjectQuotesTableAnnotationComposer,
+      $$ProjectQuotesTableCreateCompanionBuilder,
+      $$ProjectQuotesTableUpdateCompanionBuilder,
+      (ProjectQuote, $$ProjectQuotesTableReferences),
+      ProjectQuote,
+      PrefetchHooks Function({bool projectQuoteItemsRefs})
+    >;
+typedef $$ProjectQuoteItemsTableCreateCompanionBuilder =
+    ProjectQuoteItemsCompanion Function({
+      required String id,
+      required String quoteId,
+      Value<String?> productId,
+      required String description,
+      required int quantity,
+      required int unitPriceCents,
+      required int lineTotalCents,
+      Value<int> warrantyMonths,
+      Value<int> rowid,
+    });
+typedef $$ProjectQuoteItemsTableUpdateCompanionBuilder =
+    ProjectQuoteItemsCompanion Function({
+      Value<String> id,
+      Value<String> quoteId,
+      Value<String?> productId,
+      Value<String> description,
+      Value<int> quantity,
+      Value<int> unitPriceCents,
+      Value<int> lineTotalCents,
+      Value<int> warrantyMonths,
+      Value<int> rowid,
+    });
+
+final class $$ProjectQuoteItemsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $ProjectQuoteItemsTable,
+          ProjectQuoteItem
+        > {
+  $$ProjectQuoteItemsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ProjectQuotesTable _quoteIdTable(_$AppDatabase db) => db.projectQuotes
+      .createAlias('project_quote_items__quote_id__project_quotes__id');
+
+  $$ProjectQuotesTableProcessedTableManager get quoteId {
+    final $_column = $_itemColumn<String>('quote_id')!;
+
+    final manager = $$ProjectQuotesTableTableManager(
+      $_db,
+      $_db.projectQuotes,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_quoteIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ProjectQuoteItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $ProjectQuoteItemsTable> {
+  $$ProjectQuoteItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get productId => $composableBuilder(
+    column: $table.productId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get unitPriceCents => $composableBuilder(
+    column: $table.unitPriceCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lineTotalCents => $composableBuilder(
+    column: $table.lineTotalCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get warrantyMonths => $composableBuilder(
+    column: $table.warrantyMonths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ProjectQuotesTableFilterComposer get quoteId {
+    final $$ProjectQuotesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.quoteId,
+      referencedTable: $db.projectQuotes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectQuotesTableFilterComposer(
+            $db: $db,
+            $table: $db.projectQuotes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProjectQuoteItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProjectQuoteItemsTable> {
+  $$ProjectQuoteItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get productId => $composableBuilder(
+    column: $table.productId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get unitPriceCents => $composableBuilder(
+    column: $table.unitPriceCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lineTotalCents => $composableBuilder(
+    column: $table.lineTotalCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get warrantyMonths => $composableBuilder(
+    column: $table.warrantyMonths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ProjectQuotesTableOrderingComposer get quoteId {
+    final $$ProjectQuotesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.quoteId,
+      referencedTable: $db.projectQuotes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectQuotesTableOrderingComposer(
+            $db: $db,
+            $table: $db.projectQuotes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProjectQuoteItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProjectQuoteItemsTable> {
+  $$ProjectQuoteItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get productId =>
+      $composableBuilder(column: $table.productId, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<int> get unitPriceCents => $composableBuilder(
+    column: $table.unitPriceCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lineTotalCents => $composableBuilder(
+    column: $table.lineTotalCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get warrantyMonths => $composableBuilder(
+    column: $table.warrantyMonths,
+    builder: (column) => column,
+  );
+
+  $$ProjectQuotesTableAnnotationComposer get quoteId {
+    final $$ProjectQuotesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.quoteId,
+      referencedTable: $db.projectQuotes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectQuotesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.projectQuotes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProjectQuoteItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProjectQuoteItemsTable,
+          ProjectQuoteItem,
+          $$ProjectQuoteItemsTableFilterComposer,
+          $$ProjectQuoteItemsTableOrderingComposer,
+          $$ProjectQuoteItemsTableAnnotationComposer,
+          $$ProjectQuoteItemsTableCreateCompanionBuilder,
+          $$ProjectQuoteItemsTableUpdateCompanionBuilder,
+          (ProjectQuoteItem, $$ProjectQuoteItemsTableReferences),
+          ProjectQuoteItem,
+          PrefetchHooks Function({bool quoteId})
+        > {
+  $$ProjectQuoteItemsTableTableManager(
+    _$AppDatabase db,
+    $ProjectQuoteItemsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProjectQuoteItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProjectQuoteItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProjectQuoteItemsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> quoteId = const Value.absent(),
+                Value<String?> productId = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<int> quantity = const Value.absent(),
+                Value<int> unitPriceCents = const Value.absent(),
+                Value<int> lineTotalCents = const Value.absent(),
+                Value<int> warrantyMonths = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectQuoteItemsCompanion(
+                id: id,
+                quoteId: quoteId,
+                productId: productId,
+                description: description,
+                quantity: quantity,
+                unitPriceCents: unitPriceCents,
+                lineTotalCents: lineTotalCents,
+                warrantyMonths: warrantyMonths,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String quoteId,
+                Value<String?> productId = const Value.absent(),
+                required String description,
+                required int quantity,
+                required int unitPriceCents,
+                required int lineTotalCents,
+                Value<int> warrantyMonths = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectQuoteItemsCompanion.insert(
+                id: id,
+                quoteId: quoteId,
+                productId: productId,
+                description: description,
+                quantity: quantity,
+                unitPriceCents: unitPriceCents,
+                lineTotalCents: lineTotalCents,
+                warrantyMonths: warrantyMonths,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProjectQuoteItemsTable, ProjectQuoteItem>(table),
+                  $$ProjectQuoteItemsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({quoteId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (quoteId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.quoteId,
+                        referencedTable: $$ProjectQuoteItemsTableReferences
+                            ._quoteIdTable(db),
+                        referencedColumn: $$ProjectQuoteItemsTableReferences
+                            ._quoteIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ProjectQuoteItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProjectQuoteItemsTable,
+      ProjectQuoteItem,
+      $$ProjectQuoteItemsTableFilterComposer,
+      $$ProjectQuoteItemsTableOrderingComposer,
+      $$ProjectQuoteItemsTableAnnotationComposer,
+      $$ProjectQuoteItemsTableCreateCompanionBuilder,
+      $$ProjectQuoteItemsTableUpdateCompanionBuilder,
+      (ProjectQuoteItem, $$ProjectQuoteItemsTableReferences),
+      ProjectQuoteItem,
+      PrefetchHooks Function({bool quoteId})
+    >;
+typedef $$ProjectMilestonesTableCreateCompanionBuilder =
+    ProjectMilestonesCompanion Function({
+      required String id,
+      required String projectId,
+      required String title,
+      required int sequenceOrder,
+      required int amountCents,
+      Value<int?> dueDate,
+      Value<String> status,
+      Value<int?> paidAt,
+      Value<String?> linkedPaymentId,
+      Value<String> notes,
+      Value<int> rowid,
+    });
+typedef $$ProjectMilestonesTableUpdateCompanionBuilder =
+    ProjectMilestonesCompanion Function({
+      Value<String> id,
+      Value<String> projectId,
+      Value<String> title,
+      Value<int> sequenceOrder,
+      Value<int> amountCents,
+      Value<int?> dueDate,
+      Value<String> status,
+      Value<int?> paidAt,
+      Value<String?> linkedPaymentId,
+      Value<String> notes,
+      Value<int> rowid,
+    });
+
+class $$ProjectMilestonesTableFilterComposer
+    extends Composer<_$AppDatabase, $ProjectMilestonesTable> {
+  $$ProjectMilestonesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get projectId => $composableBuilder(
+    column: $table.projectId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sequenceOrder => $composableBuilder(
+    column: $table.sequenceOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get paidAt => $composableBuilder(
+    column: $table.paidAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get linkedPaymentId => $composableBuilder(
+    column: $table.linkedPaymentId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ProjectMilestonesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProjectMilestonesTable> {
+  $$ProjectMilestonesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get projectId => $composableBuilder(
+    column: $table.projectId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sequenceOrder => $composableBuilder(
+    column: $table.sequenceOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get paidAt => $composableBuilder(
+    column: $table.paidAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get linkedPaymentId => $composableBuilder(
+    column: $table.linkedPaymentId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ProjectMilestonesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProjectMilestonesTable> {
+  $$ProjectMilestonesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get projectId =>
+      $composableBuilder(column: $table.projectId, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<int> get sequenceOrder => $composableBuilder(
+    column: $table.sequenceOrder,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get dueDate =>
+      $composableBuilder(column: $table.dueDate, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get paidAt =>
+      $composableBuilder(column: $table.paidAt, builder: (column) => column);
+
+  GeneratedColumn<String> get linkedPaymentId => $composableBuilder(
+    column: $table.linkedPaymentId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+}
+
+class $$ProjectMilestonesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProjectMilestonesTable,
+          ProjectMilestone,
+          $$ProjectMilestonesTableFilterComposer,
+          $$ProjectMilestonesTableOrderingComposer,
+          $$ProjectMilestonesTableAnnotationComposer,
+          $$ProjectMilestonesTableCreateCompanionBuilder,
+          $$ProjectMilestonesTableUpdateCompanionBuilder,
+          (
+            ProjectMilestone,
+            BaseReferences<
+              _$AppDatabase,
+              $ProjectMilestonesTable,
+              ProjectMilestone
+            >,
+          ),
+          ProjectMilestone,
+          PrefetchHooks Function()
+        > {
+  $$ProjectMilestonesTableTableManager(
+    _$AppDatabase db,
+    $ProjectMilestonesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProjectMilestonesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProjectMilestonesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProjectMilestonesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> projectId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<int> sequenceOrder = const Value.absent(),
+                Value<int> amountCents = const Value.absent(),
+                Value<int?> dueDate = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int?> paidAt = const Value.absent(),
+                Value<String?> linkedPaymentId = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectMilestonesCompanion(
+                id: id,
+                projectId: projectId,
+                title: title,
+                sequenceOrder: sequenceOrder,
+                amountCents: amountCents,
+                dueDate: dueDate,
+                status: status,
+                paidAt: paidAt,
+                linkedPaymentId: linkedPaymentId,
+                notes: notes,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String projectId,
+                required String title,
+                required int sequenceOrder,
+                required int amountCents,
+                Value<int?> dueDate = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int?> paidAt = const Value.absent(),
+                Value<String?> linkedPaymentId = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectMilestonesCompanion.insert(
+                id: id,
+                projectId: projectId,
+                title: title,
+                sequenceOrder: sequenceOrder,
+                amountCents: amountCents,
+                dueDate: dueDate,
+                status: status,
+                paidAt: paidAt,
+                linkedPaymentId: linkedPaymentId,
+                notes: notes,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProjectMilestonesTable, ProjectMilestone>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ProjectMilestonesTable,
+                    ProjectMilestone
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ProjectMilestonesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProjectMilestonesTable,
+      ProjectMilestone,
+      $$ProjectMilestonesTableFilterComposer,
+      $$ProjectMilestonesTableOrderingComposer,
+      $$ProjectMilestonesTableAnnotationComposer,
+      $$ProjectMilestonesTableCreateCompanionBuilder,
+      $$ProjectMilestonesTableUpdateCompanionBuilder,
+      (
+        ProjectMilestone,
+        BaseReferences<
+          _$AppDatabase,
+          $ProjectMilestonesTable,
+          ProjectMilestone
+        >,
+      ),
+      ProjectMilestone,
+      PrefetchHooks Function()
+    >;
+typedef $$EquipmentWarrantiesTableCreateCompanionBuilder =
+    EquipmentWarrantiesCompanion Function({
+      required String id,
+      required String projectId,
+      required String customerId,
+      required String deviceType,
+      required String brandModel,
+      required String serialNumber,
+      required int installedAt,
+      required int warrantyMonths,
+      required int expiresAt,
+      Value<String> notes,
+      Value<int> rowid,
+    });
+typedef $$EquipmentWarrantiesTableUpdateCompanionBuilder =
+    EquipmentWarrantiesCompanion Function({
+      Value<String> id,
+      Value<String> projectId,
+      Value<String> customerId,
+      Value<String> deviceType,
+      Value<String> brandModel,
+      Value<String> serialNumber,
+      Value<int> installedAt,
+      Value<int> warrantyMonths,
+      Value<int> expiresAt,
+      Value<String> notes,
+      Value<int> rowid,
+    });
+
+class $$EquipmentWarrantiesTableFilterComposer
+    extends Composer<_$AppDatabase, $EquipmentWarrantiesTable> {
+  $$EquipmentWarrantiesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get projectId => $composableBuilder(
+    column: $table.projectId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get customerId => $composableBuilder(
+    column: $table.customerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deviceType => $composableBuilder(
+    column: $table.deviceType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get brandModel => $composableBuilder(
+    column: $table.brandModel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serialNumber => $composableBuilder(
+    column: $table.serialNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get installedAt => $composableBuilder(
+    column: $table.installedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get warrantyMonths => $composableBuilder(
+    column: $table.warrantyMonths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get expiresAt => $composableBuilder(
+    column: $table.expiresAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$EquipmentWarrantiesTableOrderingComposer
+    extends Composer<_$AppDatabase, $EquipmentWarrantiesTable> {
+  $$EquipmentWarrantiesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get projectId => $composableBuilder(
+    column: $table.projectId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get customerId => $composableBuilder(
+    column: $table.customerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deviceType => $composableBuilder(
+    column: $table.deviceType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get brandModel => $composableBuilder(
+    column: $table.brandModel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get serialNumber => $composableBuilder(
+    column: $table.serialNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get installedAt => $composableBuilder(
+    column: $table.installedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get warrantyMonths => $composableBuilder(
+    column: $table.warrantyMonths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get expiresAt => $composableBuilder(
+    column: $table.expiresAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$EquipmentWarrantiesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EquipmentWarrantiesTable> {
+  $$EquipmentWarrantiesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get projectId =>
+      $composableBuilder(column: $table.projectId, builder: (column) => column);
+
+  GeneratedColumn<String> get customerId => $composableBuilder(
+    column: $table.customerId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get deviceType => $composableBuilder(
+    column: $table.deviceType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get brandModel => $composableBuilder(
+    column: $table.brandModel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get serialNumber => $composableBuilder(
+    column: $table.serialNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get installedAt => $composableBuilder(
+    column: $table.installedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get warrantyMonths => $composableBuilder(
+    column: $table.warrantyMonths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get expiresAt =>
+      $composableBuilder(column: $table.expiresAt, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+}
+
+class $$EquipmentWarrantiesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $EquipmentWarrantiesTable,
+          EquipmentWarranty,
+          $$EquipmentWarrantiesTableFilterComposer,
+          $$EquipmentWarrantiesTableOrderingComposer,
+          $$EquipmentWarrantiesTableAnnotationComposer,
+          $$EquipmentWarrantiesTableCreateCompanionBuilder,
+          $$EquipmentWarrantiesTableUpdateCompanionBuilder,
+          (
+            EquipmentWarranty,
+            BaseReferences<
+              _$AppDatabase,
+              $EquipmentWarrantiesTable,
+              EquipmentWarranty
+            >,
+          ),
+          EquipmentWarranty,
+          PrefetchHooks Function()
+        > {
+  $$EquipmentWarrantiesTableTableManager(
+    _$AppDatabase db,
+    $EquipmentWarrantiesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EquipmentWarrantiesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EquipmentWarrantiesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$EquipmentWarrantiesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> projectId = const Value.absent(),
+                Value<String> customerId = const Value.absent(),
+                Value<String> deviceType = const Value.absent(),
+                Value<String> brandModel = const Value.absent(),
+                Value<String> serialNumber = const Value.absent(),
+                Value<int> installedAt = const Value.absent(),
+                Value<int> warrantyMonths = const Value.absent(),
+                Value<int> expiresAt = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EquipmentWarrantiesCompanion(
+                id: id,
+                projectId: projectId,
+                customerId: customerId,
+                deviceType: deviceType,
+                brandModel: brandModel,
+                serialNumber: serialNumber,
+                installedAt: installedAt,
+                warrantyMonths: warrantyMonths,
+                expiresAt: expiresAt,
+                notes: notes,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String projectId,
+                required String customerId,
+                required String deviceType,
+                required String brandModel,
+                required String serialNumber,
+                required int installedAt,
+                required int warrantyMonths,
+                required int expiresAt,
+                Value<String> notes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EquipmentWarrantiesCompanion.insert(
+                id: id,
+                projectId: projectId,
+                customerId: customerId,
+                deviceType: deviceType,
+                brandModel: brandModel,
+                serialNumber: serialNumber,
+                installedAt: installedAt,
+                warrantyMonths: warrantyMonths,
+                expiresAt: expiresAt,
+                notes: notes,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$EquipmentWarrantiesTable, EquipmentWarranty>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $EquipmentWarrantiesTable,
+                    EquipmentWarranty
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$EquipmentWarrantiesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $EquipmentWarrantiesTable,
+      EquipmentWarranty,
+      $$EquipmentWarrantiesTableFilterComposer,
+      $$EquipmentWarrantiesTableOrderingComposer,
+      $$EquipmentWarrantiesTableAnnotationComposer,
+      $$EquipmentWarrantiesTableCreateCompanionBuilder,
+      $$EquipmentWarrantiesTableUpdateCompanionBuilder,
+      (
+        EquipmentWarranty,
+        BaseReferences<
+          _$AppDatabase,
+          $EquipmentWarrantiesTable,
+          EquipmentWarranty
+        >,
+      ),
+      EquipmentWarranty,
+      PrefetchHooks Function()
+    >;
+typedef $$ProjectPhotosTableCreateCompanionBuilder =
+    ProjectPhotosCompanion Function({
+      required String id,
+      required String projectId,
+      Value<String> phase,
+      required String localPath,
+      Value<String> caption,
+      required int createdAt,
+      Value<int> rowid,
+    });
+typedef $$ProjectPhotosTableUpdateCompanionBuilder =
+    ProjectPhotosCompanion Function({
+      Value<String> id,
+      Value<String> projectId,
+      Value<String> phase,
+      Value<String> localPath,
+      Value<String> caption,
+      Value<int> createdAt,
+      Value<int> rowid,
+    });
+
+class $$ProjectPhotosTableFilterComposer
+    extends Composer<_$AppDatabase, $ProjectPhotosTable> {
+  $$ProjectPhotosTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get projectId => $composableBuilder(
+    column: $table.projectId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get phase => $composableBuilder(
+    column: $table.phase,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localPath => $composableBuilder(
+    column: $table.localPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get caption => $composableBuilder(
+    column: $table.caption,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ProjectPhotosTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProjectPhotosTable> {
+  $$ProjectPhotosTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get projectId => $composableBuilder(
+    column: $table.projectId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get phase => $composableBuilder(
+    column: $table.phase,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localPath => $composableBuilder(
+    column: $table.localPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get caption => $composableBuilder(
+    column: $table.caption,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ProjectPhotosTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProjectPhotosTable> {
+  $$ProjectPhotosTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get projectId =>
+      $composableBuilder(column: $table.projectId, builder: (column) => column);
+
+  GeneratedColumn<String> get phase =>
+      $composableBuilder(column: $table.phase, builder: (column) => column);
+
+  GeneratedColumn<String> get localPath =>
+      $composableBuilder(column: $table.localPath, builder: (column) => column);
+
+  GeneratedColumn<String> get caption =>
+      $composableBuilder(column: $table.caption, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$ProjectPhotosTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProjectPhotosTable,
+          ProjectPhoto,
+          $$ProjectPhotosTableFilterComposer,
+          $$ProjectPhotosTableOrderingComposer,
+          $$ProjectPhotosTableAnnotationComposer,
+          $$ProjectPhotosTableCreateCompanionBuilder,
+          $$ProjectPhotosTableUpdateCompanionBuilder,
+          (
+            ProjectPhoto,
+            BaseReferences<_$AppDatabase, $ProjectPhotosTable, ProjectPhoto>,
+          ),
+          ProjectPhoto,
+          PrefetchHooks Function()
+        > {
+  $$ProjectPhotosTableTableManager(_$AppDatabase db, $ProjectPhotosTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProjectPhotosTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProjectPhotosTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProjectPhotosTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> projectId = const Value.absent(),
+                Value<String> phase = const Value.absent(),
+                Value<String> localPath = const Value.absent(),
+                Value<String> caption = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectPhotosCompanion(
+                id: id,
+                projectId: projectId,
+                phase: phase,
+                localPath: localPath,
+                caption: caption,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String projectId,
+                Value<String> phase = const Value.absent(),
+                required String localPath,
+                Value<String> caption = const Value.absent(),
+                required int createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectPhotosCompanion.insert(
+                id: id,
+                projectId: projectId,
+                phase: phase,
+                localPath: localPath,
+                caption: caption,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProjectPhotosTable, ProjectPhoto>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ProjectPhotosTable,
+                    ProjectPhoto
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ProjectPhotosTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProjectPhotosTable,
+      ProjectPhoto,
+      $$ProjectPhotosTableFilterComposer,
+      $$ProjectPhotosTableOrderingComposer,
+      $$ProjectPhotosTableAnnotationComposer,
+      $$ProjectPhotosTableCreateCompanionBuilder,
+      $$ProjectPhotosTableUpdateCompanionBuilder,
+      (
+        ProjectPhoto,
+        BaseReferences<_$AppDatabase, $ProjectPhotosTable, ProjectPhoto>,
+      ),
+      ProjectPhoto,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -18346,4 +24768,18 @@ class $AppDatabaseManager {
       $$MessageTemplatesTableTableManager(_db, _db.messageTemplates);
   $$MessageLogTableTableManager get messageLog =>
       $$MessageLogTableTableManager(_db, _db.messageLog);
+  $$SolarPackagesTableTableManager get solarPackages =>
+      $$SolarPackagesTableTableManager(_db, _db.solarPackages);
+  $$SolarPackageItemsTableTableManager get solarPackageItems =>
+      $$SolarPackageItemsTableTableManager(_db, _db.solarPackageItems);
+  $$ProjectQuotesTableTableManager get projectQuotes =>
+      $$ProjectQuotesTableTableManager(_db, _db.projectQuotes);
+  $$ProjectQuoteItemsTableTableManager get projectQuoteItems =>
+      $$ProjectQuoteItemsTableTableManager(_db, _db.projectQuoteItems);
+  $$ProjectMilestonesTableTableManager get projectMilestones =>
+      $$ProjectMilestonesTableTableManager(_db, _db.projectMilestones);
+  $$EquipmentWarrantiesTableTableManager get equipmentWarranties =>
+      $$EquipmentWarrantiesTableTableManager(_db, _db.equipmentWarranties);
+  $$ProjectPhotosTableTableManager get projectPhotos =>
+      $$ProjectPhotosTableTableManager(_db, _db.projectPhotos);
 }
