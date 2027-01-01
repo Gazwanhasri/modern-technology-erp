@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/sync_settings.dart';
 import '../../app/theme_controller.dart';
+import '../../core/app_version.dart';
 import '../../core/currency/currency_service.dart';
 import '../../data/app_database.dart';
 import '../../data/backup_encryption_service.dart';
@@ -399,6 +400,17 @@ class _SettingsPageState extends State<SettingsPage> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            const Card(
+              child: ListTile(
+                leading: Icon(Icons.info_outline),
+                title: Text('إصدار التطبيق'),
+                subtitle: Text(
+                  '$appVersion+$appBuild',
+                  textDirection: TextDirection.ltr,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
             Text('المظهر', style: text.titleLarge),
             const SizedBox(height: 8),
             Card(
