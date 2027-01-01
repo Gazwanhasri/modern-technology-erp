@@ -5,6 +5,7 @@ import 'app/app.dart';
 import 'app/sync_settings.dart';
 import 'app/theme_controller.dart';
 import 'data/app_database.dart';
+import 'ui/screens/erp_onboarding_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,11 +18,14 @@ Future<void> main() async {
     // متاحًا وتعرض الإعدادات أن المزامنة غير مهيأة.
     syncSettings.continueWithoutSecureStorage();
   }
+  final onboardingDone = await ErpOnboardingScreen.isCompleted();
   runApp(
     ModernTechApp(
       theme: ThemeController(prefs),
       syncSettings: syncSettings,
       database: AppDatabase(),
+      showAnimatedIntro: true,
+      showOnboarding: !onboardingDone,
     ),
   );
 }
