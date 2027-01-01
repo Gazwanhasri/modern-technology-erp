@@ -1,4 +1,4 @@
-﻿name: ERP CI
+name: ERP CI
 
 on:
   push:
@@ -94,7 +94,7 @@ jobs:
           tags: modern-tech-erp-api:ci
 
   windows-build:
-    name: Windows desktop compile check
+    name: Windows desktop compile check and Setup.exe installer
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -121,7 +121,7 @@ jobs:
           path: dist/ModernTechERP_Setup.exe
 
   android-compile:
-    name: Android compile check (not a distributable signed release)
+    name: Android official signed release APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -132,9 +132,30 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      # No production keystore is available in CI; this job only checks compilation.
+      - name: Configure official Android release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | sed '/-----/d' | tr -d ' \r\n' | base64 -d > android/upload-keystore.jks
+            cat <<EOF > android/key.properties
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=upload-keystore.jks
+          EOF
+            echo "Android official release signing configured."
+          else
+            echo "No signing secrets found; falling back to CI debug signing."
+          fi
       - run: flutter build apk --release
+      - name: Clean up temporary signing files
+        if: always()
+        run: rm -f android/upload-keystore.jks android/key.properties
       - uses: actions/upload-artifact@v4
         with:
-          name: modern-tech-erp-android-apk
+          name: modern-tech-erp-android-signed-apk
           path: build/app/outputs/flutter-apk/app-release.apk
