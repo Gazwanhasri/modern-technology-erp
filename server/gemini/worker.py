@@ -3,6 +3,7 @@
 The worker binds to loopback and is called only by the Dart API. It never logs
 request bodies, model output, credentials, or financial values.
 """
+
 from __future__ import annotations
 
 import json
@@ -126,7 +127,9 @@ def analyze_report(
         raise WorkerProviderError(type(exc).__name__) from None
 
 
-def _send_json(handler: BaseHTTPRequestHandler, status: int, body: dict[str, object]) -> None:
+def _send_json(
+    handler: BaseHTTPRequestHandler, status: int, body: dict[str, object]
+) -> None:
     raw = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     handler.send_response(status)
     handler.send_header("Content-Type", "application/json; charset=utf-8")

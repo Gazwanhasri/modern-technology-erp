@@ -134,14 +134,14 @@ class ProjectQuotesPage extends StatelessWidget {
   }
 
   Future<void> _setStatus(ProjectQuote q, String status) async {
-    await (database.update(database.projectQuotes)
-          ..where((t) => t.id.equals(q.id)))
-        .write(
-          ProjectQuotesCompanion(
-            status: Value(status),
-            updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
-          ),
-        );
+    await (database.update(
+      database.projectQuotes,
+    )..where((t) => t.id.equals(q.id))).write(
+      ProjectQuotesCompanion(
+        status: Value(status),
+        updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+      ),
+    );
   }
 
   @override

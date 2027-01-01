@@ -11,11 +11,15 @@ class InvoiceNumberGenerator {
     final prefs = await SharedPreferences.getInstance();
     final year = DateTime.now().year;
     final storedYear = prefs.getInt(_yearKey);
-    final storedCounter =
-        storedYear == year ? (prefs.getInt(_counterKey) ?? 0) : 0;
+    final storedCounter = storedYear == year
+        ? (prefs.getInt(_counterKey) ?? 0)
+        : 0;
 
     final next =
-        (storedCounter > existingMaxForYear ? storedCounter : existingMaxForYear) + 1;
+        (storedCounter > existingMaxForYear
+            ? storedCounter
+            : existingMaxForYear) +
+        1;
     await prefs.setInt(_yearKey, year);
     await prefs.setInt(_counterKey, next);
 

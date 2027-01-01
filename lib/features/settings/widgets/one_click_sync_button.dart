@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../../app/sync_settings.dart';
 import '../../../data/app_database.dart';
 import '../../../sync/one_click_sync_service.dart';
@@ -82,17 +83,15 @@ class _OneClickSyncButtonState extends State<OneClickSyncButton> {
           : 'تمت المزامنة بنجاح: ${result.summary}';
       widget.onStatus?.call(message);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
       }
     } catch (e) {
       final message = 'تعذرت المزامنة: $e';
       widget.onStatus?.call(message);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
       }
     } finally {
       service.close();

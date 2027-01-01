@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../animations/erp_animations.dart';
 
 class ErpSplashScreen extends StatefulWidget {
@@ -31,9 +32,10 @@ class _ErpSplashScreenState extends State<ErpSplashScreen>
       duration: const Duration(milliseconds: 900),
     )..forward();
 
-    _scale = Tween<double>(begin: 0.86, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
-    );
+    _scale = Tween<double>(
+      begin: 0.86,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
     _fade = CurvedAnimation(parent: _controller, curve: Curves.easeIn);
 
     Future<void>.delayed(const Duration(milliseconds: 1600), () {
@@ -103,9 +105,8 @@ class _ErpSplashScreenState extends State<ErpSplashScreen>
                     Text(
                       widget.subtitle,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
                     const SizedBox(height: 28),
                     const SizedBox(

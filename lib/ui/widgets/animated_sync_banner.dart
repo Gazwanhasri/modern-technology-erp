@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AnimatedSyncBanner extends StatelessWidget {
   const AnimatedSyncBanner({
@@ -44,7 +44,10 @@ class AnimatedSyncBanner extends StatelessWidget {
                     Expanded(
                       child: Text(
                         message,
-                        style: TextStyle(color: fg, fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                          color: fg,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
