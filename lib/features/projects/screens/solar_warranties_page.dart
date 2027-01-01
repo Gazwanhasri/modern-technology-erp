@@ -60,8 +60,7 @@ class SolarWarrantiesPage extends StatelessWidget {
                 child: ListTile(
                   leading: const Icon(Icons.verified_user_outlined),
                   title: Text('${_deviceLabel(w.deviceType)} • ${w.brandModel}'),
-                  subtitle: Text('السيريال: ${w.serialNumber}
-تنتهي: $dateText'),
+                  subtitle: Text('السيريال: ${w.serialNumber}\nتنتهي: $dateText'),
                   isThreeLine: true,
                   trailing: Chip(label: Text(statusText)),
                 ),
