@@ -1,6 +1,6 @@
 ﻿[Setup]
 AppName=Modern Technology ERP
-AppVersion=1.0.0
+AppVersion=1.0.1
 DefaultDirName={autopf}\ModernTechERP
 DefaultGroupName=Modern Technology ERP
 OutputDir=..\dist

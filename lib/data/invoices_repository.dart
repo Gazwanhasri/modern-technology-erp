@@ -108,6 +108,11 @@ class InvoicesRepository {
     if (draft.lines.isEmpty) {
       throw ArgumentError('الفاتورة تحتاج بندًا واحدًا على الأقل');
     }
+    for (final line in draft.lines) {
+      if (line.quantityMilli <= 0 || line.unitPriceMinor < 0) {
+        throw ArgumentError('كمية البند يجب أن تكون موجبة وسعره غير سالب');
+      }
+    }
     final subtotal = draft.lines.fold<int>(
       0,
       (sum, l) => sum + l.lineTotalMinor,
