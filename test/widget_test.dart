@@ -6,6 +6,7 @@ import 'package:modern_tech_erp/app/app_shell.dart';
 import 'package:modern_tech_erp/app/sections.dart';
 import 'package:modern_tech_erp/app/sync_settings.dart';
 import 'package:modern_tech_erp/app/theme_controller.dart';
+import 'package:modern_tech_erp/core/app_version.dart';
 import 'package:modern_tech_erp/data/app_database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -148,5 +149,14 @@ void main() {
       Brightness.dark,
     );
     expect(ThemeController(prefs).value, ThemeMode.dark);
+  });
+
+  testWidgets('الإعدادات تعرض رقم الإصدار والبناء', (tester) async {
+    await pumpApp(tester, const Size(1280, 800));
+    await tester.tap(find.widgetWithText(ListTile, 'الإعدادات'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('إصدار التطبيق'), findsOneWidget);
+    expect(find.text('$appVersion+$appBuild'), findsOneWidget);
   });
 }
