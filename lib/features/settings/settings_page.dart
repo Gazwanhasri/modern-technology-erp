@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +9,7 @@ import '../../data/app_database.dart';
 import '../../data/backup_encryption_service.dart';
 import '../../data/backup_service.dart';
 import '../../sync/sync_client.dart';
+import 'widgets/one_click_sync_button.dart';
 
 /// صفحة الإعدادات: المظهر، المزامنة مع الخادم، النسخ الاحتياطي، والأمان.
 class SettingsPage extends StatefulWidget {
@@ -445,6 +446,13 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                       value: _autoSync,
                       onChanged: (v) => setState(() => _autoSync = v),
+                    ),
+                    const SizedBox(height: 8),
+                    OneClickSyncButton(
+                      database: widget.database,
+                      syncSettings: widget.syncSettings,
+                      beforeSync: _saveSync,
+                      onStatus: _setStatus,
                     ),
                     const SizedBox(height: 8),
                     Wrap(
