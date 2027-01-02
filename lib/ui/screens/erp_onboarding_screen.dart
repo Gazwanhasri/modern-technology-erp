@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../animations/erp_animations.dart';
 
 class _OnboardingSlideData {
@@ -48,24 +49,21 @@ class _ErpOnboardingScreenState extends State<ErpOnboardingScreen> {
   static const _slides = <_OnboardingSlideData>[
     _OnboardingSlideData(
       title: 'مشاريع الطاقة الشمسية والكهرباء',
-      description:
-          'أدر باقاتك الجاهزة، عروض الأسعار، وتكاليف الألواح والإنفرتر والبطاريات مع حساب صافي الربح لكل ورشة.',
+      description: 'أدر باقاتك الجاهزة، عروض الأسعار، وتكاليف الألواح والإنفرتر والبطاريات مع حساب صافي الربح لكل ورشة.',
       icon: Icons.solar_power_rounded,
       highlights: ['باقات جاهزة', 'عروض أسعار سريعة', 'تقسيط مراحل الدفع'],
       accent: Color(0xFF0F766E),
     ),
     _OnboardingSlideData(
       title: 'بطاقات الكفالة والصيانة MNT',
-      description:
-          'سجّل الرقم التسلسلي وتاريخ انتهاء الكفالة لكل إنفرتر وبطارية، وتابع أعطال الكهرباء المنزلية بسهولة.',
+      description: 'سجّل الرقم التسلسلي وتاريخ انتهاء الكفالة لكل إنفرتر وبطارية، وتابع أعطال الكهرباء المنزلية بسهولة.',
       icon: Icons.verified_user_rounded,
       highlights: ['سيريال الأجهزة', 'تنبيه انتهاء الكفالة', 'تذاكر صيانة MNT'],
       accent: Color(0xFF1D4ED8),
     ),
     _OnboardingSlideData(
       title: 'فواتير واتساب ومزامنة بكبسة زر',
-      description:
-          'أرسل عروض الأسعار وبطاقات الكفالة عبر واتساب فوراً، واحفظ عملك بدون إنترنت مع مزامنة آمنة.',
+      description: 'أرسل عروض الأسعار وبطاقات الكفالة عبر واتساب فوراً، واحفظ عملك بدون إنترنت مع مزامنة آمنة.',
       icon: Icons.sync_lock_rounded,
       highlights: ['USD + LBP', 'قوالب WhatsApp', 'مزامنة بكبسة زر'],
       accent: Color(0xFF7C3AED),
@@ -123,10 +121,7 @@ class _ErpOnboardingScreenState extends State<ErpOnboardingScreen> {
             gradient: LinearGradient(
               begin: Alignment.topRight,
               end: Alignment.bottomLeft,
-              colors: [
-                scheme.surface,
-                activeColor.withValues(alpha: 0.14),
-              ],
+              colors: [scheme.surface, activeColor.withValues(alpha: 0.14)],
             ),
           ),
           child: SafeArea(
@@ -160,9 +155,16 @@ class _ErpOnboardingScreenState extends State<ErpOnboardingScreen> {
                         setState(() => _currentIndex = index),
                     itemBuilder: (context, index) {
                       final slide = _slides[index];
-                      final distance = (index - _pageOffset).abs().clamp(0.0, 1.0);
-                      final scale = reduceMotion ? 1.0 : 1.0 - (distance * 0.12);
-                      final opacity = reduceMotion ? 1.0 : 1.0 - (distance * 0.45);
+                      final distance = (index - _pageOffset).abs().clamp(
+                        0.0,
+                        1.0,
+                      );
+                      final scale = reduceMotion
+                          ? 1.0
+                          : 1.0 - (distance * 0.12);
+                      final opacity = reduceMotion
+                          ? 1.0
+                          : 1.0 - (distance * 0.45);
                       final shiftY = reduceMotion ? 0.0 : distance * 22.0;
 
                       return Padding(
@@ -181,10 +183,14 @@ class _ErpOnboardingScreenState extends State<ErpOnboardingScreen> {
                                     height: 128,
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
-                                      color: slide.accent.withValues(alpha: 0.14),
+                                      color: slide.accent.withValues(
+                                        alpha: 0.14,
+                                      ),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: slide.accent.withValues(alpha: 0.22),
+                                          color: slide.accent.withValues(
+                                            alpha: 0.22,
+                                          ),
                                           blurRadius: 28,
                                           offset: const Offset(0, 12),
                                         ),
@@ -196,7 +202,9 @@ class _ErpOnboardingScreenState extends State<ErpOnboardingScreen> {
                                         height: 88,
                                         decoration: BoxDecoration(
                                           color: slide.accent,
-                                          borderRadius: BorderRadius.circular(26),
+                                          borderRadius: BorderRadius.circular(
+                                            26,
+                                          ),
                                         ),
                                         child: Icon(
                                           slide.icon,

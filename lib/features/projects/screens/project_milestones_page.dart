@@ -99,23 +99,21 @@ class ProjectMilestonesPage extends StatelessWidget {
 
   Future<void> _togglePaid(ProjectMilestone m) async {
     final markPaid = m.status != 'paid';
-    await (database.update(database.projectMilestones)
-          ..where((t) => t.id.equals(m.id)))
-        .write(
-          ProjectMilestonesCompanion(
-            status: Value(markPaid ? 'paid' : 'pending'),
-            paidAt: Value(
-              markPaid ? DateTime.now().millisecondsSinceEpoch : null,
-            ),
-          ),
-        );
+    await (database.update(
+      database.projectMilestones,
+    )..where((t) => t.id.equals(m.id))).write(
+      ProjectMilestonesCompanion(
+        status: Value(markPaid ? 'paid' : 'pending'),
+        paidAt: Value(markPaid ? DateTime.now().millisecondsSinceEpoch : null),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final stream = (database.select(database.projectMilestones)
-          ..where((t) => t.projectId.equals(projectId)))
-        .watch();
+    final stream = (database.select(
+      database.projectMilestones,
+    )..where((t) => t.projectId.equals(projectId))).watch();
 
     return StreamBuilder<List<ProjectMilestone>>(
       stream: stream,

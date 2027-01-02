@@ -43,6 +43,7 @@ class SyncSettings extends ChangeNotifier {
   static const _autoSyncKey = 'sync_auto';
   static const _serverRevisionKey = 'sync_server_revision';
   static const _lastSyncMessageKey = 'sync_last_message';
+  static const _autoCheckpointKey = 'sync_auto_checkpoint';
 
   String _apiKey = '';
   bool _initialized = false;
@@ -97,7 +98,7 @@ class SyncSettings extends ChangeNotifier {
 
   String get baseUrl => (_prefs.getString(_baseUrlKey) ?? '').trim();
   String get apiKey => _apiKey;
-  bool get autoSync => _prefs.getBool(_autoSyncKey) ?? false;
+  bool get autoSync => _prefs.getBool(_autoSyncKey) ?? true;
   bool get isConfigured => normalizedBaseUrl != null && apiKey.isNotEmpty;
   int? get serverRevision => _prefs.getInt(_serverRevisionKey);
   String? get lastSyncMessage =>
@@ -196,9 +197,26 @@ class SyncSettings extends ChangeNotifier {
       _lastSyncMessage = null;
       writes.add(_prefs.remove(_serverRevisionKey));
       writes.add(_prefs.remove(_lastSyncMessageKey));
+      writes.add(_prefs.remove(_autoCheckpointKey));
     }
     await Future.wait(writes);
     notifyListeners();
+  }
+
+  /// آخر نسخة محلية اكتملت مزامنتها، دون حفظ محتوى السجلات في التفضيلات.
+  (int, String)? get autoCheckpoint {
+    final value = _prefs.getString(_autoCheckpointKey);
+    if (value == null) return null;
+    final separator = value.indexOf(':');
+    if (separator < 1) return null;
+    final revision = int.tryParse(value.substring(0, separator));
+    final fingerprint = value.substring(separator + 1);
+    if (revision == null || revision < 0 || fingerprint.isEmpty) return null;
+    return (revision, fingerprint);
+  }
+
+  Future<void> saveAutoCheckpoint(int revision, String fingerprint) async {
+    await _prefs.setString(_autoCheckpointKey, '$revision:$fingerprint');
   }
 
   /// يسجل revision فقط إذا كانت الوجهة لا تزال هي التي بدأ معها الطلب.
@@ -236,6 +254,7 @@ class SyncSettings extends ChangeNotifier {
     await _prefs.remove(_autoSyncKey);
     await _prefs.remove(_serverRevisionKey);
     await _prefs.remove(_lastSyncMessageKey);
+    await _prefs.remove(_autoCheckpointKey);
     _lastSyncMessage = null;
     notifyListeners();
   }

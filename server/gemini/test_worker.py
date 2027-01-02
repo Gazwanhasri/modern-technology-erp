@@ -74,7 +74,9 @@ class GeminiWorkerTests(unittest.TestCase):
                 }
             ],
         )
-        models = FakeModels(SimpleNamespace(parsed=result, text=result.model_dump_json()))
+        models = FakeModels(
+            SimpleNamespace(parsed=result, text=result.model_dump_json())
+        )
         client = SimpleNamespace(models=models)
         output = analyze_report(VALID_REPORT, client=client)
 

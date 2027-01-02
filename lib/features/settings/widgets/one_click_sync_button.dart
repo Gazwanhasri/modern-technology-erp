@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../../app/sync_settings.dart';
 import '../../../data/app_database.dart';
 import '../../../sync/one_click_sync_service.dart';
@@ -50,16 +51,16 @@ class _OneClickSyncButtonState extends State<OneClickSyncButton> {
           setState(() => _label = msg);
           widget.onStatus?.call(msg);
         },
-        confirmInitialMerge: (rev) async {
+        confirmMerge: (rev) async {
           if (!mounted) return false;
           final approved = await showDialog<bool>(
             context: context,
             builder: (ctx) => AlertDialog(
-              title: const Text('أول مزامنة مع الخادم'),
+              title: const Text('مراجعة دمج بيانات الخادم'),
               content: Text(
-                'الخادم يحتوي بيانات حالية (revision $rev). '
-                'ستُدمج مع هذا الجهاز أولاً دون حذف السجلات المحلية، ثم تُرفع '
-                'بيانات الجهاز الموحّدة. متابعة؟',
+                'توجد نسخة أحدث أو أول نسخة من الخادم (revision $rev). '
+                'قد تستبدل بيانات الخادم قيماً محلية للسجلات ذات المعرف نفسه. '
+                'راجع التغييرات قبل المتابعة. هل تريد الدمج والرفع؟',
               ),
               actions: [
                 TextButton(
@@ -82,17 +83,15 @@ class _OneClickSyncButtonState extends State<OneClickSyncButton> {
           : 'تمت المزامنة بنجاح: ${result.summary}';
       widget.onStatus?.call(message);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
       }
     } catch (e) {
       final message = 'تعذرت المزامنة: $e';
       widget.onStatus?.call(message);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
       }
     } finally {
       service.close();

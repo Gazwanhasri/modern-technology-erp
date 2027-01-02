@@ -36,7 +36,8 @@ class CloudApiWhatsAppSender implements WhatsAppSender {
     String message,
     String? templateName,
     List<String>? templateParams,
-  ) sendViaServer;
+  )
+  sendViaServer;
 
   @override
   Future<Uri?> prepareOrSend({

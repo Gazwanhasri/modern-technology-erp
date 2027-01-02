@@ -1,10 +1,11 @@
-﻿[Setup]
+[Setup]
 AppName=Modern Technology ERP
-AppVersion=1.0.0
+#define AppRelease "1.0.4"
+AppVersion={#AppRelease}
 DefaultDirName={autopf}\ModernTechERP
 DefaultGroupName=Modern Technology ERP
 OutputDir=..\dist
-OutputBaseFilename=ModernTechERP_Setup
+OutputBaseFilename=ModernTechERP_Setup_{#AppRelease}
 Compression=lzma2
 SolidCompression=yes
 UninstallDisplayIcon={app}\modern_tech_erp.exe

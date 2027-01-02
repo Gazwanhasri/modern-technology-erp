@@ -52,3 +52,11 @@ server/.dart_tool/
 server/build/
 server/*.db
 *.db
+
+# Kotlin and Python tool caches
+**/.kotlin/
+**/__pycache__/
+*.py[cod]
+**/.pytest_cache/
+**/.ruff_cache/
+**/.venv/

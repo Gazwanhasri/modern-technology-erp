@@ -23,7 +23,7 @@ class OneClickSyncResult {
   final bool cancelled;
 
   String get summary {
-    if (cancelled) return 'أُلغيت المزامنة دون تعديل البيانات المحلية';
+    if (cancelled) return 'أُلغيت المزامنة قبل دمج بيانات الخادم';
     final parts = <String>[];
     if (pulledRows > 0) parts.add('دُمج $pulledRows صفاً من الخادم');
     if (conflictRetried) parts.add('حُلّ تعارض revision تلقائياً');
@@ -41,7 +41,7 @@ class OneClickSyncService {
     required this.database,
     required this.syncSettings,
     SyncClient? client,
-    this.maxConflictRetries = 1,
+    this.maxConflictRetries = 0,
     bool Function(Object error)? isConflictError,
   }) : _client = client ?? SyncClient(syncSettings),
        _ownsClient = client == null,
@@ -61,8 +61,7 @@ class OneClickSyncService {
   }
 
   static bool _defaultIsConflictError(Object error) {
-    final text = error.toString().toLowerCase();
-    return text.contains('409') || text.contains('sync_conflict');
+    return error is SyncConflictException;
   }
 
   void _ensureTargetUnchanged(String expectedIdentity) {
@@ -75,7 +74,7 @@ class OneClickSyncService {
 
   Future<OneClickSyncResult> syncNow({
     void Function(SyncStep step, String message)? onProgress,
-    Future<bool> Function(int serverRevision)? confirmInitialMerge,
+    Future<bool> Function(int serverRevision)? confirmMerge,
   }) {
     final existing = _activeSync;
     if (existing != null) {
@@ -84,7 +83,7 @@ class OneClickSyncService {
 
     final future = _runProtected(
       onProgress: onProgress,
-      confirmInitialMerge: confirmInitialMerge,
+      confirmMerge: confirmMerge,
     );
     _activeSync = future;
     return future.whenComplete(() {
@@ -96,7 +95,7 @@ class OneClickSyncService {
 
   Future<OneClickSyncResult> _runProtected({
     void Function(SyncStep step, String message)? onProgress,
-    Future<bool> Function(int serverRevision)? confirmInitialMerge,
+    Future<bool> Function(int serverRevision)? confirmMerge,
   }) async {
     final expectedIdentity = syncSettings.connectionIdentity;
     final backupService = BackupService(database);
@@ -117,18 +116,16 @@ class OneClickSyncService {
 
     var pulledRows = 0;
     if (needsPull) {
-      if (localRevision == null && confirmInitialMerge != null) {
-        final ok = await confirmInitialMerge(status.revision);
-        if (!ok) {
-          return OneClickSyncResult(
-            pulledRows: 0,
-            pushedRows: 0,
-            serverRevision: status.revision,
-            baselineSaved: false,
-            conflictRetried: false,
-            cancelled: true,
-          );
-        }
+      final ok = confirmMerge != null && await confirmMerge(status.revision);
+      if (!ok) {
+        return OneClickSyncResult(
+          pulledRows: 0,
+          pushedRows: 0,
+          serverRevision: status.revision,
+          baselineSaved: false,
+          conflictRetried: false,
+          cancelled: true,
+        );
       }
 
       pulledRows += await _pullAndMerge(
@@ -163,6 +160,11 @@ class OneClickSyncService {
           rethrow;
         }
         attempt++;
+        final latest = await _client.fetchStatus();
+        _ensureTargetUnchanged(expectedIdentity);
+        if (confirmMerge == null || !await confirmMerge(latest.revision)) {
+          rethrow;
+        }
         conflictRetried = true;
         pulledRows += await _pullAndMerge(
           backupService: backupService,

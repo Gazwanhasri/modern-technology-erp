@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import 'currency_service.dart';
 
 /// Displays a USD amount alongside its exact LBP equivalent using integer math.
@@ -25,9 +26,8 @@ class DualCurrencyBadge extends StatelessWidget {
     if (compact) {
       return Text(
         '$usdText  •  $lbpText',
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-          fontWeight: FontWeight.w600,
-        ),
+        style: Theme.of(context).textTheme.bodyMedium
+            ?.copyWith(fontWeight: FontWeight.w600),
       );
     }
 
@@ -50,9 +50,8 @@ class DualCurrencyBadge extends StatelessWidget {
           ),
           Text(
             lbpText,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ],
       ),

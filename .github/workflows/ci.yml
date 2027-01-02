@@ -27,6 +27,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - run: python tools/check_app_version.py
       - run: flutter analyze lib test
       - run: flutter test
       - run: flutter build web --release --no-web-resources-cdn --no-wasm-dry-run
@@ -118,7 +119,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: modern-tech-erp-windows-setup
-          path: dist/ModernTechERP_Setup.exe
+          path: dist/ModernTechERP_Setup_*.exe
 
   android-compile:
     name: Android official signed release APK

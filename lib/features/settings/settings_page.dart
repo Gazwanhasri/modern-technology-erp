@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/sync_settings.dart';
 import '../../app/theme_controller.dart';
+import '../../core/app_version.dart';
 import '../../core/currency/currency_service.dart';
 import '../../data/app_database.dart';
 import '../../data/backup_encryption_service.dart';
@@ -399,6 +400,17 @@ class _SettingsPageState extends State<SettingsPage> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            const Card(
+              child: ListTile(
+                leading: Icon(Icons.info_outline),
+                title: Text('إصدار التطبيق'),
+                subtitle: Text(
+                  '$appVersion+$appBuild',
+                  textDirection: TextDirection.ltr,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
             Text('المظهر', style: text.titleLarge),
             const SizedBox(height: 8),
             Card(
@@ -489,12 +501,10 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('المزامنة التلقائية عند فتح التطبيق'),
+                      title: const Text('المزامنة التلقائية'),
                       subtitle: const Text(
-                        'عند الفتح تُرفع نسخة كاملة بعد فحص revision. '
-                        'إذا كان الخادم غير فارغ ولا يوجد baseline، يتوقف الرفع '
-                        'حتى تدمج نسخة الخادم يدويًا. أي تعارض يرفض الرفع؛ لا '
-                        'توجد مزامنة تفاضلية.',
+                        'يتحقق التطبيق من التغييرات أثناء تشغيله ويزامنها تلقائياً. '
+                        'إذا تغيرت البيانات على الجهازين معاً، تُطلب مراجعتها يدوياً.',
                       ),
                       value: _autoSync,
                       onChanged: (v) => setState(() => _autoSync = v),

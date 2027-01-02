@@ -13,8 +13,9 @@ class MessageTemplates extends Table {
   TextColumn get id => text()();
   TextColumn get name => text().withLength(min: 1, max: 100)();
   TextColumn get body => text().withLength(min: 1, max: 2000)();
-  TextColumn get category =>
-      text().withDefault(const Constant('عام'))(); // عام | فاتورة | صيانة | تذكير
+  TextColumn get category => text().withDefault(
+    const Constant('عام'),
+  )(); // عام | فاتورة | صيانة | تذكير
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get archivedAt => dateTime().nullable()();
@@ -31,10 +32,10 @@ class MessageLog extends Table {
   TextColumn get recipientPhone => text()(); // بصيغة دولية بعد التنقية
   TextColumn get body => text().withLength(min: 1, max: 4000)();
   TextColumn get channel => text().withDefault(const Constant('whatsapp'))();
-  TextColumn get status => text().withDefault(
-    const Constant('opened'),
-  )(); // opened | sent | failed
-  TextColumn get referenceType => text().nullable()(); // invoice | maintenance | party
+  TextColumn get status =>
+      text().withDefault(const Constant('opened'))(); // opened | sent | failed
+  TextColumn get referenceType =>
+      text().nullable()(); // invoice | maintenance | party
   TextColumn get referenceId => text().nullable()();
   DateTimeColumn get sentAt => dateTime()();
   DateTimeColumn get createdAt => dateTime()();

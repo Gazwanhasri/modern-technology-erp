@@ -1,11 +1,7 @@
 /// Models for future differential (delta) sync and conflict resolution (#7).
 enum DeltaOperation { upsert, softDelete }
 
-enum ConflictResolutionStrategy {
-  keepLocal,
-  keepServer,
-  manualReview,
-}
+enum ConflictResolutionStrategy { keepLocal, keepServer, manualReview }
 
 class DeltaChange {
   const DeltaChange({
@@ -56,8 +52,7 @@ class SyncConflictRecord {
       table == 'cash_movements' ||
       table == 'project_milestones';
 
-  ConflictResolutionStrategy get recommendedStrategy =>
-      isFinancialTable
-          ? ConflictResolutionStrategy.manualReview
-          : ConflictResolutionStrategy.keepServer;
+  ConflictResolutionStrategy get recommendedStrategy => isFinancialTable
+      ? ConflictResolutionStrategy.manualReview
+      : ConflictResolutionStrategy.keepServer;
 }

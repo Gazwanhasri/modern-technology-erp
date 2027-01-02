@@ -121,21 +121,21 @@ class SolarPackagesPage extends StatelessWidget {
   }
 
   Future<void> _archivePackage(SolarPackage pkg) async {
-    await (database.update(database.solarPackages)
-          ..where((t) => t.id.equals(pkg.id)))
-        .write(
-          SolarPackagesCompanion(
-            isArchived: const Value(true),
-            updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
-          ),
-        );
+    await (database.update(
+      database.solarPackages,
+    )..where((t) => t.id.equals(pkg.id))).write(
+      SolarPackagesCompanion(
+        isArchived: const Value(true),
+        updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final stream = (database.select(database.solarPackages)
-          ..where((t) => t.isArchived.equals(false)))
-        .watch();
+    final stream = (database.select(
+      database.solarPackages,
+    )..where((t) => t.isArchived.equals(false))).watch();
 
     return Scaffold(
       appBar: AppBar(title: const Text('الباقات الجاهزة')),

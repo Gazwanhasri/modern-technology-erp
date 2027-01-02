@@ -275,8 +275,7 @@ class ReportsRepository {
     final summary = values[0] as FinancialSummary;
     final monthly = values[1] as List<MonthlyPoint>;
     final lowStockItems = values[2] as List<LowStockItem>;
-    final operations =
-        values[3] as ({int activeProjects, int openMaintenance});
+    final operations = values[3] as ({int activeProjects, int openMaintenance});
     return {
       'salesTotalMinor': summary.salesTotalMinor,
       'salesPaidMinor': summary.salesPaidMinor,

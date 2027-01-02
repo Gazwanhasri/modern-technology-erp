@@ -7,6 +7,7 @@ import '../../data/app_database.dart';
 import '../../data/parties_repository.dart';
 import '../../shared/empty_state.dart';
 import '../../shared/entity_list.dart';
+import '../../shared/load_error.dart';
 
 /// صفحة الصندوق والحسابات (المرحلة 5): رصيد الصندوق، حركات نقدية،
 /// ميزان مراجعة، أرصدة الأطراف، وكشوف حساب العميل/المورد.
@@ -275,6 +276,7 @@ class _TrialBalanceTab extends StatelessWidget {
     return FutureBuilder<List<({Account account, int balanceMinor})>>(
       future: accounting.trialBalance(),
       builder: (context, snapshot) {
+        if (snapshot.hasError) return const LoadError();
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
@@ -335,6 +337,7 @@ class _BalancesTab extends StatelessWidget {
     >(
       future: accounting.partyBalances(),
       builder: (context, snapshot) {
+        if (snapshot.hasError) return const LoadError();
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
@@ -612,6 +615,7 @@ class _StatementSheet extends StatelessWidget {
     return FutureBuilder<PartyStatement>(
       future: _load(),
       builder: (context, snapshot) {
+        if (snapshot.hasError) return const LoadError();
         if (!snapshot.hasData) {
           return const SizedBox(
             height: 240,

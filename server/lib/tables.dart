@@ -225,7 +225,8 @@ class MaintenanceOrders extends Table {
   TextColumn get faultDescription => text().nullable()();
   TextColumn get diagnosis => text().nullable()();
   TextColumn get status => text().withDefault(const Constant('received'))();
-  IntColumn get estimatedCostMinor => integer().withDefault(const Constant(0))();
+  IntColumn get estimatedCostMinor =>
+      integer().withDefault(const Constant(0))();
   IntColumn get laborCostMinor => integer().withDefault(const Constant(0))();
   DateTimeColumn get receivedAt => dateTime()();
   DateTimeColumn get promisedAt => dateTime().nullable()();
